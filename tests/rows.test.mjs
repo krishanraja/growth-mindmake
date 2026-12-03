@@ -263,6 +263,11 @@ test('a dispatch run against Control Center 1.6.0: the rows reach the report, re
   assert.equal(new Set(rows.map(p => `${p.row}:${p.rank}`)).size, rows.length, 'one rank per place in a row');
   const printed = JSON.stringify(result);
   assert.equal(/Avery|Robin|Sam|Pat/.test(printed), false, 'the printed outcome carries counts, never a name');
+  // The sentiment counts reach the report as one line of counts: the topic posts read, the stranger who commented, worried and an executive.
+  const sentiment = report.activity.map(a => a.line).filter(l => l.startsWith('Sentiment counts '));
+  assert.equal(sentiment.length, 1);
+  assert.match(sentiment[0], /\d{4}-W\d{2} [a-z-]+ 1 post, 1 commenter, 1 worried, 1 executive/);
+  assert.equal(/Sam|Stranger|stranger-ceo|linkedin|keeps me up/i.test(sentiment[0]), false, 'counts only, never a name, handle, comment or link');
   assert.equal(result.rows.prepared, rows.length);
   assert.ok(rows.every(p => !('because' in p) && !('brief' in p) && !('card' in p)), 'a 1.6.0 Control Center gets the rows without their reasons or their cards');
 

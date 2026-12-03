@@ -224,3 +224,75 @@ export function signalRows({ context, research, weekGoals, canon, files, at, tit
   }
   return { rows: out, held };
 }
+
+// ── Sentiment counts (the seed of the AI-sentiment series) ─────────────────
+
+/** A topic's stable slug: our own words, never anything someone wrote. Pure. */
+export const topicSlug = topic => String(topic).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const TOPIC_READ = /^posts:topic:(\d+):(\d{4}-W\d{2})$/;
+/** The two tags, by the rules icpOf already uses: worried is the comment's worry words with no expert words; executive is a headline seniority other than `other`. Pure. */
+export const worriedComment = text => { const t = clean(text ?? ''); return !!t && !EXPERT.test(t) && (t.match(WORRY) ?? []).length > 0; };
+export const executiveHeadline = headline => seniorityOf(clean(headline ?? '')) !== 'other';
+
+/**
+ * Counts only, per ISO week and topic slug, from the weekly topic reads (`posts:topic:<i>:<week>`) and the
+ * commenters read under those posts: posts read, commenters read, commenters tagged worried and commenters tagged
+ * executive. Never a name, a handle, a comment or a link: the tags are counted and the words stay where they were
+ * read. A commenter is counted once per post (by handle, else by name). A post found by two topics in a week counts
+ * for the first. A voice's posts are not a topic and are not counted here. Sorted by week, then topic. Pure.
+ */
+export function sentimentCounts(research) {
+  const rows = [...new Map((Array.isArray(research) ? research : []).filter(r => r && typeof r.request_id === 'string').map(r => [r.request_id, r])).values()];
+  const tally = new Map(), postOf = new Map();
+  for (const r of rows) {
+    if (r.kind !== 'posts' || !answered(r)) continue;
+    const m = TOPIC_READ.exec(r.request_id), topic = m ? TOPICS[Number(m[1])] : null;
+    if (!topic) continue;
+    const key = `${m[2]}|${topicSlug(topic)}`;
+    const t = tally.get(key) ?? { week: m[2], topic: topicSlug(topic), posts_read: 0, commenters_read: 0, worried: 0, executive: 0 };
+    tally.set(key, t);
+    for (const e of r.evidence ?? []) {
+      const url = typeof e?.url === 'string' ? e.url.trim() : '';
+      if (!url || postOf.has(url)) continue;
+      postOf.set(url, key); t.posts_read++;
+    }
+  }
+  const counted = new Set();
+  for (const r of rows) {
+    if (r.kind !== 'post_engagers' || !answered(r)) continue;
+    const post = typeof r.query === 'string' ? r.query.trim() : '', key = postOf.get(post);
+    if (!key) continue;
+    const t = tally.get(key);
+    for (const e of r.evidence ?? []) {
+      const p = e?.person;
+      if (!p || typeof p !== 'object') continue;
+      const who = String(p.handle ?? p.name ?? '').trim().toLowerCase();
+      const id = `${post}|${who}`;
+      if (who && counted.has(id)) continue;
+      if (who) counted.add(id);
+      t.commenters_read++;
+      if (worriedComment(e.snippet)) t.worried++;
+      if (executiveHeadline(p.headline)) t.executive++;
+    }
+  }
+  return [...tally.values()].sort((a, b) => a.week.localeCompare(b.week) || a.topic.localeCompare(b.topic));
+}
+
+/** The sentiment line, matched by the golden reports so it is left out of their digests like the other supporting readings. */
+export const SENTIMENT_LINE = /^Sentiment counts \(topic reads, counts only\): /;
+/** The report's one line for the sentiment counts, newest week first, as many as fit; null when no topic was read. Pure. */
+export function sentimentLine(counts, max = 500) {
+  if (!Array.isArray(counts) || !counts.length) return null;
+  const head = 'Sentiment counts (topic reads, counts only): ';
+  const parts = [...counts].reverse().map(c => `${c.week} ${c.topic} ${c.posts_read} post${c.posts_read === 1 ? '' : 's'}, ${c.commenters_read} commenter${c.commenters_read === 1 ? '' : 's'}, ${c.worried} worried, ${c.executive} executive`);
+  const kept = [];
+  for (const p of parts) {
+    const left = parts.length - kept.length - 1;
+    const tail = left ? `; ${left} older left out.` : '.';
+    if ((head + [...kept, p].join('; ') + tail).length > max) break;
+    kept.push(p);
+  }
+  if (!kept.length) return null;
+  const left = parts.length - kept.length;
+  return `${head}${kept.join('; ')}${left ? `; ${left} older left out.` : '.'}`;
+}
