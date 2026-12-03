@@ -238,8 +238,8 @@ export const executiveHeadline = headline => seniorityOf(clean(headline ?? '')) 
  * Counts only, per ISO week and topic slug, from the weekly topic reads (`posts:topic:<i>:<week>`) and the
  * commenters read under those posts: posts read, commenters read, commenters tagged worried and commenters tagged
  * executive. Never a name, a handle, a comment or a link: the tags are counted and the words stay where they were
- * read. A commenter is counted once per post (by handle, else by name). A post found by two topics in a week counts
- * for the first. A voice's posts are not a topic and are not counted here. Sorted by week, then topic. Pure.
+ * read. A commenter is counted once per post (by handle, else by name). A post found by more than one topic read counts
+ * once, for the first read in research order, across all weeks. A voice's posts are not a topic and are not counted here. Sorted by week, then topic. Pure.
  */
 export function sentimentCounts(research) {
   const rows = [...new Map((Array.isArray(research) ? research : []).filter(r => r && typeof r.request_id === 'string').map(r => [r.request_id, r])).values()];
