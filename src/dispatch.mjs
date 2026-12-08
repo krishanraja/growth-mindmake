@@ -53,7 +53,7 @@ import { voiceHolds, voiceHoldLine } from './stages/voice.mjs';
 import { unnamedHeld, unnamedHoldLine, decisionNamesUnnamed } from './stages/unnamed.mjs';
 import { readGate, coldGateFor, gateLine, isColdHold, footerOf } from './stages/compliance.mjs';
 import { coldRows, coldLine, coldHolds, takesCold, isColdProposal, COLD_VERSION } from './stages/cold.mjs';
-import { askRows, askHolds, askLine, leaveForAsks, askOutcomes, askTest, batchProposal, isAskProposal, askWordText, parseBatch, talkLinkOn, ASK_LANE } from './stages/asks.mjs';
+import { askRows, askHolds, askLine, leaveForAsks, askOutcomes, askTest, batchProposal, isAskProposal, askWordText, parseBatch, talkLinkOn, takesAsks, ASK_LANE, ASKS_MAX, LANE_A_VERSION } from './stages/asks.mjs';
 import { recoveryStep, consensusStep } from './stages/divergent.mjs';
 import { readInstruction, takesEngineState, rowGoals, instructionSeen, lastAck, instructionWork, priorities, obsessions, nextSteps, engineState, ENGINE_STATE_VERSION, ENGINE_STATE_KEYS } from './stages/instruction.mjs';
 
@@ -721,7 +721,8 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, at,
     let left = searchesLeft({ capabilities, research, at });
     const fit = list => { const kept = withinSearches(list, lookupIds, left); left -= kept.filter(r => r.kind === 'search').length; return kept; };
     // The circle lane's daily questions come after the addresses and the sourcing (Ruling, Krish, 2026-11-05), only where Control Center files what they find.
-    const circleAsks = takesCircle(capabilities, REPORT_SCHEMA) ? circleRequests({ research, at }) : [];
+    // A signed asks-only week (GET-GOING 1.11) pauses the circle lane with every other lane: no question asked, nobody sent.
+    const circleAsks = takesCircle(capabilities, REPORT_SCHEMA) && !caps.asks?.only ? circleRequests({ research, at }) : [];
     // The openings come straight after the lookups (Ruling, Krish, 2026-10-31: lookups first in the round); any the round cannot take go in the next.
     const openings = [...pitchOpenings, ...amplifiersFirst.research.filter(isOpening), ...pilotsFirst.research.filter(isOpening)];
     // A warm buyer's trigger question comes straight after the lookups, ahead of the openings, the row people's lookups and every
@@ -951,7 +952,7 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, at,
   if (pitched.jonny?.used) activity.push(`Jonny's Gmail already holds ${pitched.jonny.used} draft${pitched.jonny.used === 1 ? '' : 's'} made today, so this run writes at most ${pitched.jonny.room} more.`);
   // 1.19.0: the circle lane's people from every answered circle lookup, ten a run, and the mirror's questions.
   // The strangers first, then up to ten from his own network by contact id (Krish, 2026-11-05).
-  const circle = mode === 'live' && takesCircle(capabilities, REPORT_SCHEMA) ? [...circlePeople(research, { at }), ...circleFromNetwork(ctx)] : [];
+  const circle = mode === 'live' && takesCircle(capabilities, REPORT_SCHEMA) && !caps.asks?.only ? [...circlePeople(research, { at }), ...circleFromNetwork(ctx)] : [];
   if (counts.circle_asked || circle.length) activity.push(`Circle lane: ${counts.circle_asked ?? 0} questions asked this run; ${circle.length} people sent for Control Center to match to his network or file with no address (strangers by their pages, his own network by contact). Someone he knows goes on his own row; only a stranger is ever Jonny's.`);
   return { proposals, holds, activity, counts, asks, canonFiles: canon.files, canon, research, cold: cold ? { counts: counts.cold, before: cold.before } : null, found_routes: takesRoutes ? foundRoutesField([...(pitched.found ?? []), ...(personRoutes ? amplifiers.found ?? [] : [])]) : null, circle: circle.length ? circle : null, mirror: takesMirror(capabilities, REPORT_SCHEMA) ? mirrorPlan() : null };
 }
@@ -1293,10 +1294,10 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     const sourcing = suppliedContext ? sourcingRequests({ flat: poolFlat({ pool, history }), research: suppliedContext.research ?? [], at, weekOf: thisWeek.start, lanesOn: { visibility: caps.rows.visibility?.on, events: caps.rows.events?.on } }) : [];
     // GET-GOING 1.11: Lane A's batch, read only when the signed spec turns the lane on and Control Center serves it (features.lane_a):
     // the recipients, the notes and his approved offer lines are private and live in Control Center, never in this repository.
-    const askServed = capabilities?.features?.lane_a === true;
+    const askServed = takesAsks(capabilities);
     let askBatch = null;
     if (caps.asks?.on) {
-      if (!askServed) holds.push({ reason: 'lane_a_not_served', detail: "The week spec he signed turns Lane A on, but Control Center does not serve the lane yet (features.lane_a: the batch in the context, a Gmail lane that is not binned after 3 days, and one batch approval with its send window), so no ask was proposed." });
+      if (!askServed) holds.push({ reason: 'lane_a_not_served', detail: `The week spec he signed turns Lane A on, but Control Center does not serve the lane yet (features.lane_a at protocol ${LANE_A_VERSION}: the batch in the context, a Gmail lane that is not binned after 3 days, and one batch approval with its send window), so no ask was proposed.` });
       else if (suppliedContext?.lane_a === undefined || suppliedContext?.lane_a === null) holds.push({ reason: 'lane_a_no_batch', detail: 'The week spec he signed turns Lane A on and Control Center serves the lane, but no batch is filed yet, so no ask was proposed.' });
       else {
         const parsed = parseBatch(suppliedContext.lane_a);
@@ -1330,12 +1331,16 @@ export async function runDispatch({ cc, source, context = null, policy, registry
       // 5.13: once the rows are built, the deals line counts the catch-ups they proposed.
       if (dealsAt >= 0 && Number.isInteger(rows?.counts?.deal_catchups)) activity[dealsAt] = dealsLine(dealsRead, rows.counts.deal_catchups);
     }
+    // The batch is read but the rows phase never ran (features.rows at the rows version not served): say so, never a silent lane.
+    if (askBatch && !rowsRun) holds.push({ reason: 'lane_a_needs_rows', detail: `The week spec he signed turns Lane A on and a batch is filed, but Control Center does not serve the rows phase the asks run in (features.rows at protocol ${ROWS_VERSION}), so no ask was proposed.` });
     if (won) activity.push(winsLine(won));
     // GET-GOING 1.11: Lane A's outcomes, counts only, whenever the lane is on or has drafts on record: drafted, sent, replied, session agreed, paid by ref.
     const askDrafts = Array.isArray(suppliedContext?.records?.drafts) && suppliedContext.records.drafts.some(d => d?.job === ASK_LANE);
     if (suppliedContext && (caps.asks?.on || askDrafts)) {
       const outcomes = askOutcomes({ context: suppliedContext, features: capabilities?.features, refs: rowsRun?.asks?.refs ?? new Map() });
-      const askNow = askLine({ run: rowsRun?.asks?.run ?? null, outcomes, test: askTest(outcomes, at), served: askServed });
+      // The pass bar's size is the batch the lane proposed (at most the spec's max), and its sends are counted inside the batch's window.
+      const testSize = askBatch ? Math.min(askBatch.asks.length, Number.isInteger(caps.asks?.max) ? caps.asks.max : 0, ASKS_MAX) : null;
+      const askNow = askLine({ run: rowsRun?.asks?.run ?? null, outcomes, test: askTest(outcomes, at, { size: testSize, window: askBatch?.send_window ?? null }), served: askServed });
       if (askNow) activity.push(askNow);
       outcome.asks = { ...(rowsRun?.asks?.run?.counts ?? {}), outcomes: outcomes.read ? outcomes.counts : null };
     }

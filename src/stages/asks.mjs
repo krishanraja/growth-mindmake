@@ -50,7 +50,8 @@ export const ASK_WINDOW_MAX_DAYS = 3;
  */
 export const TALK_LINK_ON = false;
 export const TALK_URL = 'https://mindmake.co/talk';
-export const ASK_PREFIX = 'gma-';
+// Not `gma-`: that prefix already names campaign exact-email proposals and dispatch attempt ids (src/dispatch.mjs, src/cli.mjs).
+export const ASK_PREFIX = 'gmq-';
 export const ASK_BATCH_PREFIX = 'gmab-';
 /** Past clients from the proof records first, then the drafted network list. */
 export const ASK_ORDER = Object.freeze(['past_client', 'network']);
@@ -59,6 +60,19 @@ export const ASK_REF = /^ask_[0-9a-f]{16}$/;
 export const ASKS_PATH = 'runtime/lane-a/asks.json';
 /** The objective the asks serve: a paid first session is the first paid proof. */
 export const ASK_OBJECTIVE = 'paid_proofs';
+/**
+ * The protocol minor at which Control Center takes a Lane A action's own
+ * fields (`lane`, `ask_ref`, `send_window`) and the batch approval. The lane
+ * runs only where it is served at this version and features.lane_a is on
+ * (takesAsks). Control Center was at 1.59.0 on 8 December 2026; if it ships
+ * the lane under another minor, this one line changes.
+ */
+export const LANE_A_VERSION = '1.60.0';
+
+/** Whether Control Center takes Lane A: features.lane_a at LANE_A_VERSION. Pure. */
+export function takesAsks(capabilities) {
+  return capabilities?.features?.lane_a === true && Array.isArray(capabilities?.schema_versions) && capabilities.schema_versions.includes(LANE_A_VERSION);
+}
 
 const EM_DASH = String.fromCharCode(8212);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -85,8 +99,8 @@ export function talkLinkOn({ switchOn = TALK_LINK_ON, offerRuled = false } = {})
   return switchOn === true && offerRuled === true;
 }
 
-// A link is any web address with a scheme, a www. host, or a host with a path.
-const LINKS = /\bhttps?:\/\/[^\s<>"]+|\bwww\.[^\s<>"]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:co|com|ai|io|org|net|uk)\/[^\s<>"]*/gi;
+// A link is any web address with a scheme, a www. host, or a bare host with or without a path: Gmail links "mindmake.co" as readily as "mindmake.co/talk".
+const LINKS = /\bhttps?:\/\/[^\s<>"]+|\bwww\.[^\s<>"]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:co|com|ai|io|org|net|uk)\b(?:\/[^\s<>"]*)?/gi;
 const trailing = s => s.replace(/[.,;:!?)\]]+$/, '');
 
 /** Every link in a text, trailing punctuation off. Pure. */
@@ -143,6 +157,28 @@ function personRows(context, id) {
 }
 
 /**
+ * Who has a Lane A draft on record already, and how many distinct people were
+ * drafted inside this lane's window: from Control Center's drafts (job
+ * `lane_a`), by contact id and by ask ref. A person is asked once, across
+ * every batch; and the lane's cap counts the people already drafted in it, so
+ * two batches can never ask more than the spec's max in one lane. Pure.
+ */
+export function priorAsks(context, { endsOn } = {}) {
+  const ids = new Set(), refs = new Set(), inLane = new Set();
+  const end = typeof endsOn === 'string' && DATE.test(endsOn) ? time(`${endsOn}T23:59:59Z`) : null;
+  const start = end === null ? null : end - ASK_LANE_DAYS * DAY;
+  for (const [i, d] of list(context?.records?.drafts).entries()) {
+    if (d?.job !== ASK_LANE) continue;
+    const id = lc(d.contact_id);
+    if (id) ids.add(id);
+    if (ASK_REF.test(String(d.ask_ref))) refs.add(d.ask_ref);
+    const t = time(d.created_at) ?? time(d.drafted_at);
+    if (start !== null && t !== null && t > start && t <= end) inLane.add(id || d.ask_ref || d.proposal_id || `row:${i}`);
+  }
+  return { ids, refs, in_lane: inLane.size };
+}
+
+/**
  * Why the lane cannot run this batch at all, or null: the spec's lane off or
  * ended, or the send window outside the rules. Pure.
  */
@@ -178,7 +214,8 @@ export function askRows({ batch, context, caps, at, talkOn = false }) {
     counts.held = held.length;
     return { rows: [], held, counts, lane };
   }
-  const max = Math.min(Number.isInteger(caps.max) ? caps.max : 0, ASKS_MAX);
+  const prior = priorAsks(context, { endsOn: caps.ends_on });
+  const max = Math.max(0, Math.min(Number.isInteger(caps.max) ? caps.max : 0, ASKS_MAX) - prior.in_lane);
   const optedOut = mailOutcomes(context?.records?.drafts).optedOut;
   const bounced = mailOutcomes(context?.records?.drafts).bounced;
   const takers = briefTakers(context);
@@ -193,6 +230,7 @@ export function askRows({ batch, context, caps, at, talkOn = false }) {
     if (!UUID.test(id)) { hold('ask_contact_invalid'); continue; }
     if (seen.has(id)) { hold('ask_same_person'); continue; }
     seen.add(id);
+    if (prior.ids.has(id) || prior.refs.has(askRef({ batch: batch.batch, contactId: id }))) { hold('ask_already_asked'); continue; }
     if (rows.length >= max) { hold('ask_over_cap'); continue; }
     const subject = String(a.subject).trim(), body = String(a.body).replace(/\r\n?/g, '\n').trim();
     if (!subject || subject.length > 120 || /[\r\n]/.test(subject) || !body || body.length > 4000) { hold('ask_words_invalid'); continue; }
@@ -214,8 +252,8 @@ export function askRows({ batch, context, caps, at, talkOn = false }) {
     counts[a.order === 'past_client' ? 'past_clients' : 'network']++;
     rows.push({
       proposal_id: `${ASK_PREFIX}${seal({ lane: ASK_LANE, batch: batch.batch, contact: id }).slice(0, 32)}`,
-      title: `Lane A ask: a paid first session on one AI call (${a.order === 'past_client' ? 'a past client' : 'his network'})`,
-      why: `One of the Lane A asks: a note in Krish's own words from his own box, asking for a paid first session on one AI call, with the fee, what they leave with and the credit to the Sprint written in the note. ${talkOn ? 'It links to the Talk page by its ask ref only.' : 'It asks only for a reply: no link until the Talk rulings merge.'} Lane A drafts are not binned after 3 days; his own press in Gmail sends it.`,
+      title: `Personal ask: a paid first session on one AI call (${a.order === 'past_client' ? 'a past client' : 'your network'})`,
+      why: `One of your personal asks: a note in your own words from your own box, asking for a paid first session on one AI call, with the fee, what they leave with and the credit to the Sprint written in the note. ${talkOn ? 'Its one link is the Talk page, carrying only the note\'s own reference.' : 'It asks only for a reply, with no link, until the Talk page\'s offer is settled.'} These drafts are not binned after 3 days, and you send it yourself from Gmail.`,
       kind: 'prepared', wall: 'send', channel: 'email', amount_usd: 0, objective_key: ASK_OBJECTIVE,
       exact_payload: JSON.stringify(action), target: id, evidence: [],
       close_condition: { event: 'outreach_sent', reference: `${ASK_LANE}:${ref}` },
@@ -263,8 +301,8 @@ export function batchProposal({ batch, asks, caps }) {
   const exact = { lane: ASK_LANE, batch: batch.batch, send_window: { opens_at: window.opens_at, closes_at: window.closes_at }, lane_ends_on: caps.ends_on, asks: items };
   return {
     proposal_id: `${ASK_BATCH_PREFIX}${batch.batch}`,
-    title: `Approve Lane A: draft ${plural(items.length, 'ask')} into your Gmail, to send ${window.opens_at.slice(0, 10)} to ${window.closes_at.slice(0, 10)}`,
-    why: `One Clear lets Control Center draft exactly these ${plural(items.length, 'note')} into your Gmail in the Lane A lane, which is not binned after 3 days, each matched to its words by its digest. It sends nothing: you send each note yourself from Gmail inside the window. A changed note comes back to you with a new digest. On a yes from a recipient, the payment link you send carries the note's ask ref.`,
+    title: `Approve your personal asks: draft ${plural(items.length, 'note')} into your Gmail, to send ${window.opens_at.slice(0, 10)} to ${window.closes_at.slice(0, 10)}`,
+    why: `One Clear lets Control Center draft exactly these ${plural(items.length, 'note')} into your Gmail, each matched to the words you approved, and these drafts are not binned after 3 days. It sends nothing: you send each note yourself from Gmail between those dates. A changed note comes back to you to approve again. If someone says yes, the payment link you send them carries that note's reference.`,
     kind: 'prepared', wall: 'strategy', channel: null, amount_usd: 0, objective_key: ASK_OBJECTIVE,
     exact_payload: JSON.stringify(exact, null, 2), evidence: [],
     close_condition: { event: 'lane_a_approved', reference: `${ASK_LANE}:${batch.batch}` },
@@ -288,13 +326,14 @@ export const ASK_STATES = Object.freeze(['paid', 'session_agreed', 'replied', 's
  * What became of each ask, from Control Center's drafts (features.mail_outcomes)
  * and, only where it serves revenue by ask ref (features.revenue_by_ref), its
  * revenue_events. A draft is a Lane A draft by its job (`lane_a`) or its
- * proposal id; its ref is the draft's own `ask_ref`, else the one this run
+ * proposal id this run gave an ask (`refs`); its ref is the draft's own `ask_ref`, else the one this run
  * gave its proposal (`refs`, proposal id to ref). Paid is unknown, never
  * zero, until revenue by ref is served. Counts only. Pure.
  */
 export function askOutcomes({ context, features = {}, refs = new Map() }) {
   if (features?.mail_outcomes !== true || !Array.isArray(context?.records?.drafts)) return { read: false, reason: 'mail_outcomes_not_served' };
-  const drafts = context.records.drafts.filter(d => d?.job === ASK_LANE || (typeof d?.proposal_id === 'string' && d.proposal_id.startsWith(ASK_PREFIX)));
+  // By the job, or a proposal id this run gave an ask: never by a prefix alone, which another lane's id could share.
+  const drafts = context.records.drafts.filter(d => d?.job === ASK_LANE || (typeof d?.proposal_id === 'string' && refs.has(d.proposal_id)));
   const paidServed = features?.revenue_by_ref === true && Array.isArray(context?.records?.revenue_events);
   const paidRefs = new Map();
   if (paidServed) for (const r of context.records.revenue_events) {
@@ -325,34 +364,47 @@ export function askOutcomes({ context, features = {}, refs = new Map() }) {
 
 /**
  * The plan's seven-day test, read from the outcomes: day 0 is the first
- * send. Pass so far: three or more replies by day 4. Kill: no reply by day 7,
- * which means stall diagnosis (strategist methods/stall-diagnosis.md) before
- * any copy is rewritten. Proof by day 14: one or more paid by ask ref. Pure.
+ * send. The pass bar has three parts, all needed: every note of the batch
+ * (`size`) sent inside its send window (`window`), every one with a recorded
+ * outcome, and three or more replies by day 4. Kill: no reply by day 7, which
+ * means stall diagnosis (strategist methods/stall-diagnosis.md) before any
+ * copy is rewritten. Proof by day 14: one or more paid by ask ref. Without the
+ * batch's size and window, the sends and outcomes are unread, never met. Pure.
  */
-export function askTest(outcomes, at) {
+export function askTest(outcomes, at, { size = null, window = null } = {}) {
   if (!outcomes?.read) return { state: 'unread' };
+  const now = time(at);
+  if (now === null) return { state: 'unread', reason: 'clock_unread' };
   const sent = outcomes.asks.map(a => a.sent).filter(t => t !== null);
   if (!sent.length) return { state: 'not_started' };
-  const first = Math.min(...sent), now = time(at);
+  const first = Math.min(...sent);
   const day = Math.floor((now - first) / DAY);
   const by = d => outcomes.asks.filter(a => a.replied !== null && a.replied - first <= d * DAY).length;
   const replies4 = by(4), replies7 = by(7);
+  const opens = time(window?.opens_at), closes = time(window?.closes_at);
+  const target = Number.isInteger(size) && size > 0 ? size : null;
+  const sentInWindow = opens === null || closes === null ? null : outcomes.asks.filter(a => a.sent !== null && a.sent >= opens && a.sent <= closes).length;
+  const withOutcome = Number.isInteger(outcomes.counts?.with_outcome) ? outcomes.counts.with_outcome : null;
+  const sendsMet = target !== null && sentInWindow !== null && sentInWindow >= target;
+  const outcomesMet = target !== null && withOutcome !== null && withOutcome >= target;
   const paid = outcomes.counts.paid;
   const proof = paid === null ? 'unknown' : paid >= 1 ? 'met' : day >= 14 ? 'missed' : 'open';
   let state;
   if (day >= 7 && replies7 === 0) state = 'kill';
-  else if (replies4 >= 3) state = 'pass_so_far';
+  else if (replies4 >= 3 && sendsMet && outcomesMet) state = 'pass_so_far';
   else if (day > 4) state = 'below_pass';
+  else if (replies4 >= 3) state = 'replies_met';
   else state = 'reading';
-  return { state, day, replies_by_day_4: replies4, replies_by_day_7: replies7, proof };
+  return { state, day, replies_by_day_4: replies4, replies_by_day_7: replies7, size: target, sent_in_window: sentInWindow, with_outcome: withOutcome, proof };
 }
 
 const TEST_WORDS = {
   unread: 'not read (Control Center does not serve mail outcomes)',
   not_started: 'not started: no ask sent yet',
   reading: 'reading',
-  pass_so_far: 'pass bar met so far (3 or more replies by day 4)',
-  below_pass: 'under the pass bar (fewer than 3 replies by day 4)',
+  pass_so_far: 'pass bar met so far (every note sent in its window, each with an outcome, and 3 or more replies by day 4)',
+  replies_met: '3 or more replies by day 4, but not yet every note sent in its window with an outcome recorded',
+  below_pass: 'under the pass bar (every note sent in its window, each with an outcome, and 3 or more replies by day 4)',
   kill: 'kill bar hit: no reply by day 7, so stall diagnosis comes before any copy is rewritten',
 };
 
@@ -367,6 +419,6 @@ export function askLine({ run = null, outcomes = null, test = null, served = fal
     parts.push(`${c.drafted} drafted, ${c.sent} sent, ${c.replied} replied, ${c.session_agreed} with a session agreed, ${c.paid === null ? 'paid unknown (revenue by ask ref is not served yet)' : `${c.paid} paid`}; ${c.with_outcome} sent with an outcome recorded`);
     if (c.binned) parts.push(`${plural(c.binned, 'draft')} binned, which Lane A should never be`);
   } else if (outcomes) parts.push('outcomes unread');
-  if (test && test.state !== 'unread') parts.push(`test: ${TEST_WORDS[test.state]}${Number.isInteger(test.day) ? `, day ${test.day} of 14, ${test.replies_by_day_4} replies by day 4` : ''}${test.proof && test.proof !== 'open' && test.state !== 'not_started' ? `, paid proof ${test.proof}` : ''}`);
+  if (test && test.state !== 'unread') parts.push(`test: ${TEST_WORDS[test.state]}${Number.isInteger(test.day) ? `, day ${test.day} of 14, ${test.replies_by_day_4} replies by day 4${test.size ? `, ${test.sent_in_window ?? 'unread'} of ${test.size} sent in the window` : ''}` : ''}${test.proof && test.proof !== 'open' && test.state !== 'not_started' ? `, paid proof ${test.proof}` : ''}`);
   return parts.length ? `Lane A asks: ${parts.join('; ')}.` : null;
 }

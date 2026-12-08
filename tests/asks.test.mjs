@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import {
   askRef, talkLink, talkLinkOn, askLinkHold, linksIn, parseBatch, laneHold, askRows, isAskProposal, askWordText, batchProposal, askHolds,
-  askOutcomes, askTest, askLine, leaveForAsks, TALK_LINK_ON, ASKS_MAX, ASK_LANE, ASK_PREFIX, ASK_BATCH_PREFIX, ASK_REF, ASK_LANE_DAYS
+  askOutcomes, askTest, askLine, leaveForAsks, priorAsks, takesAsks, TALK_LINK_ON, ASKS_MAX, ASK_LANE, ASK_PREFIX, ASK_BATCH_PREFIX, ASK_REF, ASK_LANE_DAYS, ASK_WINDOW_MAX_DAYS, LANE_A_VERSION
 } from '../src/stages/asks.mjs';
 import { compile, defaultSpec, summary, NO_ASKS, STAGE_CAPS, WEEK_SCHEMA } from '../src/crew/compile.mjs';
 import { schemaErrors, payloadDigest } from '../src/guards.mjs';
@@ -55,6 +55,10 @@ test('reply-only until the M2 phase-2 rulings: the switch is off, and a /talk li
   assert.equal(askLinkHold(note(' See mindmake.co/talk for more.'), ref), 'ask_talk_link_before_ruling', 'a bare /talk link too');
   assert.equal(askLinkHold(note(' See https://mindmake.co/ai-brain.'), ref), 'ask_link_before_ruling', 'reply-only means no link at all');
   assert.equal(askLinkHold(note(' See www.example.org/page.'), ref), 'ask_link_before_ruling');
+  // A bare host is a link too: Gmail links it on its own.
+  assert.equal(askLinkHold(note(' Book at mindmake.co if you like.'), ref), 'ask_link_before_ruling');
+  assert.equal(askLinkHold(note(' See krishraja.com.'), ref), 'ask_link_before_ruling');
+  assert.deepEqual(linksIn('See krishraja.com. Or mindmake.co/talk, and sam.example.org'), ['krishraja.com', 'mindmake.co/talk', 'sam.example.org']);
   // And through the lane itself: the /talk link is refused while the offer holds its pre-ruling values.
   const run = askRows({ batch: batch([ask(1, { body: note(` Book at ${talkLink(askRef({ batch: '2026-12-09-a', contactId: id(1) }))}.`) })]), context: ctxFor([1]), caps: LANE, at: NOW });
   assert.equal(run.rows.length, 0);
@@ -120,6 +124,8 @@ test('each note is his box, the Lane A lane, its ask ref and send window, and ex
   const [p] = run.rows;
   assert.ok(isAskProposal(p));
   assert.ok(p.proposal_id.startsWith(ASK_PREFIX));
+  assert.equal(ASK_PREFIX, 'gmq-', "never gma-: campaign exact emails and attempt ids already use it");
+  assert.equal(isAskProposal({ proposal_id: 'gma-0123456789abcdef0123456789abcdef' }), false, 'a campaign exact email is not an ask');
   const a = action(p);
   assert.equal(a.version, 2); assert.equal(a.channel, 'email'); assert.equal(a.mailbox, undefined, "his own box, never Jonny's");
   assert.equal(a.lane, ASK_LANE);
@@ -130,6 +136,7 @@ test('each note is his box, the Lane A lane, its ask ref and send window, and ex
   assert.ok(Date.parse(p.expires_at) - Date.parse(NOW) > 3 * 86400000, 'longer than the morning lane\'s 3-day bin');
   assert.equal(p.close_condition.reference, `lane_a:${a.ask_ref}`);
   assert.doesNotMatch(`${p.title} ${p.why}`, /Sam|00000000-/, 'the title and why name nobody');
+  assert.doesNotMatch(`${p.title} ${p.why}`, /Lane A|ask ref|digest|rulings/, 'plain words on his list, not the engine\'s own');
   assert.equal(p.row, undefined, 'an ask is not a row action: it never competes for a row slot');
 });
 
@@ -171,6 +178,7 @@ test('the batch approval lists each note by its ask ref and digest, behind the s
   assert.deepEqual(exact.asks.map(a => a.payload_sha256), finished.map(f => f.payload_sha256));
   assert.doesNotMatch(p.exact_payload, /Hi Sam|synthetic fee/, 'the words travel in the notes, never in the batch approval');
   assert.match(p.title, /to send 2026-12-10 to 2026-12-12/);
+  assert.doesNotMatch(`${p.title} ${p.why}`, /Lane A|ask ref|digest/, 'plain words on his list');
   assert.equal(askWordText(b), JSON.stringify(LINES));
 });
 
@@ -182,6 +190,9 @@ test('outcomes join each draft to its ask ref: drafted, sent, replied, session a
     { job: 'lane_a', ask_ref: r(3), created_at: '2026-12-10T05:00:00Z', sent_at: '2026-12-10T14:00:00Z', replied_at: '2026-12-11T09:00:00Z' },
     { job: 'lane_a', proposal_id: 'gma-four', created_at: '2026-12-10T05:00:00Z', sent_at: '2026-12-10T14:00:00Z', replied_at: '2026-12-11T09:00:00Z', booked_at: '2026-12-12T09:00:00Z' },
     { job: 'morning', proposal_id: 'gmw-other', sent_at: '2026-12-10T14:00:00Z' },
+    // A campaign's approved exact email drafted by the executor, under the older gma- prefix: never a Lane A ask.
+    { job: 'executor', proposal_id: 'gma-0123456789abcdef0123456789abcdef', created_at: '2026-12-10T05:00:00Z', sent_at: '2026-12-10T14:00:00Z', binned_at: '2026-12-13T14:00:00Z' },
+    { job: 'executor', proposal_id: 'gmq-not-this-runs', created_at: '2026-12-10T05:00:00Z', sent_at: '2026-12-10T14:00:00Z' },
   ];
   const refs = new Map([['gma-four', r(4)]]);
   const context = { records: { drafts, revenue_events: [{ ask_ref: r(4), paid_at: '2026-12-15T10:00:00Z', amount: 1 }, { ask_ref: 'Sam Sample', paid_at: '2026-12-15T10:00:00Z' }] } };
@@ -198,20 +209,31 @@ test('outcomes join each draft to its ask ref: drafted, sent, replied, session a
   assert.match(askLine({ outcomes: unknownPaid }), /paid unknown \(revenue by ask ref is not served yet\)/);
 });
 
-test("the seven-day test: 3 replies by day 4 passes so far, none by day 7 is the kill bar, and paid by day 14 is the proof", () => {
+test("the seven-day test: every note sent in its window, each with an outcome, and 3 replies by day 4 passes so far; none by day 7 is the kill bar; paid by day 14 is the proof", () => {
   const sent = '2026-12-10T14:00:00Z';
-  const make = (replies, paid = null) => ({ read: true, counts: { paid }, asks: Array.from({ length: 15 }, (_, i) => ({ sent: Date.parse(sent), replied: i < replies ? Date.parse('2026-12-12T09:00:00Z') : null })) });
+  const window = { opens_at: '2026-12-10T13:00:00Z', closes_at: '2026-12-12T22:00:00Z' };
+  const make = (replies, paid = null, { n = 15, sentAt = sent, outcomes = n } = {}) => ({ read: true, counts: { paid, with_outcome: outcomes }, asks: Array.from({ length: n }, (_, i) => ({ sent: Date.parse(sentAt), replied: i < replies ? Date.parse('2026-12-12T09:00:00Z') : null })) });
+  const of15 = { size: 15, window };
   assert.deepEqual(askTest({ read: false }, NOW), { state: 'unread' });
+  assert.equal(askTest(make(3), 'not a time', of15).state, 'unread', 'an unread clock is unread, never day -20000');
   assert.equal(askTest({ read: true, counts: { paid: null }, asks: [{ sent: null, replied: null }] }, NOW).state, 'not_started');
-  assert.equal(askTest(make(1), '2026-12-12T12:00:00Z').state, 'reading');
-  assert.equal(askTest(make(3), '2026-12-13T12:00:00Z').state, 'pass_so_far');
-  assert.equal(askTest(make(1), '2026-12-16T12:00:00Z').state, 'below_pass');
-  const kill = askTest(make(0), '2026-12-17T15:00:00Z');
+  assert.equal(askTest(make(1), '2026-12-12T12:00:00Z', of15).state, 'reading');
+  const pass = askTest(make(3), '2026-12-13T12:00:00Z', of15);
+  assert.equal(pass.state, 'pass_so_far');
+  assert.deepEqual([pass.sent_in_window, pass.with_outcome, pass.size], [15, 15, 15]);
+  // Each part of the bar is needed: replies alone are not a pass.
+  assert.equal(askTest(make(3), '2026-12-13T12:00:00Z').state, 'replies_met', 'without the batch size and window the sends are unread, never met');
+  assert.equal(askTest(make(3, null, { n: 12 }), '2026-12-13T12:00:00Z', of15).state, 'replies_met', 'twelve of fifteen sent is not the bar');
+  assert.equal(askTest(make(3, null, { sentAt: '2026-12-14T09:00:00Z' }), '2026-12-15T12:00:00Z', of15).state, 'replies_met', 'sent after the window closed');
+  assert.equal(askTest(make(3, null, { outcomes: 9 }), '2026-12-13T12:00:00Z', of15).state, 'replies_met', 'six with no outcome recorded');
+  assert.equal(askTest(make(3, null, { outcomes: 9 }), '2026-12-16T12:00:00Z', of15).state, 'below_pass');
+  assert.equal(askTest(make(1), '2026-12-16T12:00:00Z', of15).state, 'below_pass');
+  const kill = askTest(make(0), '2026-12-17T15:00:00Z', of15);
   assert.equal(kill.state, 'kill');
-  assert.match(askLine({ outcomes: { read: true, counts: { drafted: 15, sent: 15, replied: 0, session_agreed: 0, paid: null, bounced: 0, opted_out: 0, binned: 0, with_outcome: 0 } }, test: kill }), /kill bar hit: no reply by day 7, so stall diagnosis comes before any copy is rewritten, day 7 of 14/);
-  assert.equal(askTest(make(3, 1), '2026-12-24T15:00:00Z').proof, 'met');
-  assert.equal(askTest(make(3, 0), '2026-12-24T15:00:00Z').proof, 'missed');
-  assert.equal(askTest(make(3, null), '2026-12-24T15:00:00Z').proof, 'unknown', 'paid unknown is never zero');
+  assert.match(askLine({ outcomes: { read: true, counts: { drafted: 15, sent: 15, replied: 0, session_agreed: 0, paid: null, bounced: 0, opted_out: 0, binned: 0, with_outcome: 0 } }, test: kill }), /kill bar hit: no reply by day 7, so stall diagnosis comes before any copy is rewritten, day 7 of 14, 0 replies by day 4, 15 of 15 sent in the window/);
+  assert.equal(askTest(make(3, 1), '2026-12-24T15:00:00Z', of15).proof, 'met');
+  assert.equal(askTest(make(3, 0), '2026-12-24T15:00:00Z', of15).proof, 'missed');
+  assert.equal(askTest(make(3, null), '2026-12-24T15:00:00Z', of15).proof, 'unknown', 'paid unknown is never zero');
 });
 
 // ── The week spec's Lane A block ────────────────────────────────────────────
@@ -255,6 +277,7 @@ test('no spec, the default spec and the stages\' own caps all leave Lane A off; 
   const raised = intensify(compile(defaultSpec({ weekOf: WEEK }), policy, { weekOf: WEEK }).caps, { urgency: 5, source: 'default', policy });
   assert.deepEqual(raised.caps.asks, NO_ASKS);
   assert.equal(policy.lane_a.max_days, ASK_LANE_DAYS);
+  assert.equal(policy.lane_a.send_window_max_days, ASK_WINDOW_MAX_DAYS);
   assert.equal(policy.bounds['asks.max'].max, ASKS_MAX);
   assert.doesNotMatch(JSON.stringify(policy.lane_a), /\$|\d+ ?(usd|gbp|dollars|pounds)/i, 'the fee is never in the policy');
 });
@@ -314,6 +337,55 @@ test('through the rows: an untraced claim in a note holds it, while his approved
   assert.equal(bad.proposals.some(p => p.proposal_id.startsWith(ASK_BATCH_PREFIX)), false, 'no batch approval with nothing in it');
 });
 
+test('a person is asked once across every batch, and the lane\'s cap counts the people already drafted in it', () => {
+  const drafted = (n, extra = {}) => ({ job: 'lane_a', contact_id: id(n), ask_ref: askRef({ batch: 'first-batch', contactId: id(n) }), created_at: '2026-12-09T05:00:00Z', sent_at: '2026-12-09T14:00:00Z', ...extra });
+  // The first batch drafted person 1 (sent and replied); a second batch asks them again.
+  const again = askRows({ batch: batch([ask(1), ask(2)], { batch: 'second-batch' }), context: ctxFor([1, 2], { records: { brief_takers: [], drafts: [drafted(1, { replied_at: '2026-12-10T09:00:00Z' })] } }), caps: LANE, at: NOW });
+  assert.deepEqual(again.rows.map(p => action(p).recipient_contact_id), [id(2)]);
+  assert.deepEqual(again.held, [{ reason: 'ask_already_asked' }]);
+  // Known by the draft's ask ref alone, when Control Center serves no contact id on it.
+  const byRef = askRows({ batch: batch([ask(1)], { batch: 'first-batch' }), context: ctxFor([1], { records: { brief_takers: [], drafts: [drafted(1, { contact_id: null })] } }), caps: LANE, at: NOW });
+  assert.deepEqual(byRef.held, [{ reason: 'ask_already_asked' }]);
+  // A morning email to the same person is not a personal ask.
+  const morning = askRows({ batch: batch([ask(1)]), context: ctxFor([1], { records: { brief_takers: [], drafts: [{ job: 'morning', contact_id: id(1), created_at: '2026-12-01T05:00:00Z' }] } }), caps: LANE, at: NOW });
+  assert.equal(morning.rows.length, 1);
+  // Twelve already drafted in this lane: a second batch of five may add three, never five, so one lane never passes fifteen.
+  const twelve = Array.from({ length: 12 }, (_, i) => drafted(100 + i));
+  const second = askRows({ batch: batch([1, 2, 3, 4, 5].map(n => ask(n)), { batch: 'second-batch' }), context: ctxFor([1, 2, 3, 4, 5], { records: { brief_takers: [], drafts: twelve } }), caps: LANE, at: NOW });
+  assert.equal(second.rows.length, 3);
+  assert.deepEqual(second.held.map(h => h.reason), ['ask_over_cap', 'ask_over_cap']);
+  // A draft from before this lane's fourteen days does not use up its cap.
+  const old = Array.from({ length: 12 }, (_, i) => drafted(100 + i, { created_at: '2026-11-20T05:00:00Z' }));
+  assert.equal(priorAsks({ records: { drafts: old } }, { endsOn: LANE.ends_on }).in_lane, 0);
+  assert.equal(askRows({ batch: batch([1, 2, 3, 4, 5].map(n => ask(n)), { batch: 'second-batch' }), context: ctxFor([1, 2, 3, 4, 5], { records: { brief_takers: [], drafts: old } }), caps: LANE, at: NOW }).rows.length, 5);
+});
+
+test('Control Center takes the lane only with features.lane_a at its named protocol version', () => {
+  assert.equal(takesAsks({ features: { lane_a: true }, schema_versions: ['1.9.0'] }), false, 'the flag alone is not enough');
+  assert.equal(takesAsks({ features: {}, schema_versions: [LANE_A_VERSION] }), false);
+  assert.equal(takesAsks({ features: { lane_a: true }, schema_versions: [LANE_A_VERSION] }), true);
+});
+
+test('a signed asks-only week pauses the circle lane: no circle question asked and nobody sent', async () => {
+  const { fiveRows } = await import('../src/dispatch.mjs');
+  const off = Object.fromEntries(Object.entries(STAGE_CAPS.rows).map(([k, v]) => [k, { ...v, on: false }]));
+  // A circle-eligible person in his network (a family office principal), and a desk that answers everything.
+  const network = [{ contact_id: id(9), network_tier: '1_reciprocated', current_title: 'Principal', current_company: 'Rowe Family Office', contacts: { full_name: 'Robin Rowe', status: 'active' } }];
+  const capabilities = { features: { research: true, voice_check: true, circle: true }, schema_versions: ['1.6.0', '1.19.0'], research: { kinds: ['search', 'question', 'write'], per_day: { search: 120, question: 40, write: 150 } } };
+  const asked = [];
+  const cc = { voiceCheck: async () => ({ hard: [] }), research: async requests => { asked.push(...requests); return requests.map(r => ({ ...r, status: 'answered', answer: 'Nothing found.', evidence: [], requested_at: NOW, answered_at: NOW })); } };
+  const run = asks => fiveRows({ cc, context: ctxFor([9], { network }), directive: { week_goals: [] }, capabilities, mode: 'live', at: NOW, clock: () => NOW, canonReader: async () => canon, wordFiles: async () => [], recordReader: async () => null, caps: { ...STAGE_CAPS, rows: off, asks } });
+  const control = await run({ on: true, max: 15, only: false, ends_on: '2026-12-20' });
+  assert.ok(control.counts.circle_asked > 0, 'the control: with "only" off the circle questions are asked');
+  assert.ok(control.circle?.length > 0, 'and the circle person is sent');
+  asked.length = 0;
+  const only = await run(LANE);
+  assert.equal(only.counts.circle_asked ?? 0, 0);
+  assert.equal(only.circle, null);
+  assert.equal(asked.filter(r => String(r.request_id).startsWith('circle')).length, 0, 'no circle question reaches the desk');
+  assert.equal(only.proposals.filter(p => p.wall === 'send' && !isAskProposal(p)).length, 0);
+});
+
 test('his ask wins: another email this run to the same person is left out, and nobody else is touched', () => {
   const run = askRows({ batch: batch([ask(1)]), context: ctxFor([1]), caps: LANE, at: NOW });
   const drafted = [{ proposal_id: 'gmw-a', subject_ref: `contact:${id(1)}` }, { proposal_id: 'gmw-b', subject_ref: `contact:${id(2)}` }, { proposal_id: 'gmp-c', subject_ref: 'target:show-1' }];
@@ -330,10 +402,10 @@ test('a dispatch run: asks only from the spec he signed, shadow-held until Contr
   const { directiveFixture } = await import('./support/engine-protocol-service.mjs');
   const spec = asksOnly();
   const r1 = n => askRef({ batch: '2026-12-09-a', contactId: id(n) });
-  const run = async ({ decisions, features, laneA, drafts = [] }) => {
+  const run = async ({ decisions, features, laneA, drafts = [], versions = features.lane_a ? [LANE_A_VERSION] : [] }) => {
     const reports = [];
     const cc = { recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0' }),
-      capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true, ...features } }),
+      capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0', ...versions], features: { context: true, rows: true, ...features } }),
       context: async () => ({ ok: true, context: { schema_version: '1.9.0', engine_id: 'growth-mindmake', product_slug: 'mindmake', observed_at: NOW, coverage: [{ source: 'advisory', available: true, complete: true }],
         records: { advisory: [], visibility: [], drafts, brief_takers: [] }, amplifier_candidates: [], network: [], routes: routesFor([1, 2, 3]), feedback: [], research: [], ...(laneA === undefined ? {} : { lane_a: laneA }) } }),
       decisions: async () => decisions, postReport: async rep => { reports.push(rep); return { replayed: false }; }, readReport: async () => reports.at(-1) };
@@ -354,17 +426,27 @@ test('a dispatch run: asks only from the spec he signed, shadow-held until Contr
   const shadow = await run({ decisions: signed, features: {}, laneA: batch([ask(1)]) });
   assert.ok(shadow.holds.some(h => h.reason === 'lane_a_not_served'));
   assert.equal(shadow.proposals.filter(isAskProposal).length, 0);
+  // The flag without the protocol version that names the lane's fields: still not served.
+  const flagOnly = await run({ decisions: signed, features: { lane_a: true }, versions: [], laneA: batch([ask(1)]) });
+  assert.ok(flagOnly.holds.some(h => h.reason === 'lane_a_not_served'));
+  // Served with a batch, but the rows phase the asks run in is not: held by name, never a silent lane.
+  const noRows = await run({ decisions: signed, features: { lane_a: true, rows: false }, laneA: batch([ask(1)]) });
+  assert.ok(noRows.holds.some(h => h.reason === 'lane_a_needs_rows'), JSON.stringify(noRows.holds.map(h => h.reason)));
+  assert.equal(noRows.proposals.filter(isAskProposal).length, 0);
   // Served, with no batch filed: held by name.
   const empty = await run({ decisions: signed, features: { lane_a: true } });
   assert.ok(empty.holds.some(h => h.reason === 'lane_a_no_batch'));
-  // Served with a batch: three notes, one approval, and the outcomes line, counts only.
+  // Served with a batch: the notes, one approval, and the outcomes line, counts only. Person 1's note from this batch is
+  // already drafted, sent and answered, so it is held as asked, never proposed twice.
   const live = await run({ decisions: signed, features: { lane_a: true, mail_outcomes: true }, laneA: batch([ask(1), ask(2), ask(3)]),
     drafts: [{ job: 'lane_a', ask_ref: r1(1), created_at: '2026-12-08T05:00:00Z', sent_at: '2026-12-08T14:00:00Z', replied_at: '2026-12-09T08:00:00Z' }] });
   const notes = live.proposals.filter(isAskProposal);
-  assert.equal(notes.length, 3, JSON.stringify(live.holds));
+  assert.deepEqual(notes.map(p => JSON.parse(p.exact_payload).recipient_contact_id), [id(2), id(3)], JSON.stringify(live.holds));
+  assert.ok(live.holds.some(h => h.reason === 'ask_already_asked'));
   assert.ok(live.proposals.some(p => p.proposal_id === `${ASK_BATCH_PREFIX}2026-12-09-a`));
   const line = live.activity.map(a => a.line).find(l => l.startsWith('Lane A asks:'));
-  assert.match(line, /^Lane A asks: 3 proposed \(0 past clients, 3 from the network list\), 0 held; 1 drafted, 1 sent, 1 replied, 0 with a session agreed, paid unknown/);
+  assert.match(line, /^Lane A asks: 2 proposed \(0 past clients, 2 from the network list\), 1 held; 1 drafted, 1 sent, 1 replied, 0 with a session agreed, paid unknown/);
+  assert.match(line, /1 replies by day 4, 0 of 3 sent in the window/, 'the pass bar counts sends inside the batch\'s window');
   assert.doesNotMatch(JSON.stringify(live.activity), /ask_[0-9a-f]{16}|Hi Sam/, 'the public run log carries no ref and no word of a note');
   // Every other lane is off under asks only: nothing but the asks and the approval is a send or a row.
   assert.equal(live.proposals.filter(p => p.wall === 'send' && !isAskProposal(p)).length, 0);
