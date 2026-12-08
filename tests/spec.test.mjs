@@ -49,7 +49,7 @@ test('the default spec is today, field for field: every cap the stages export, i
     rows: { network: { on: true, max: PER_ROW }, partners: { on: true, max: PER_ROW }, reach_out: { on: true, max: PER_ROW }, visibility: { on: true, max: PER_ROW }, events: { on: true, max: PER_ROW } },
     fit_floor: FIT_FLOOR,
     pitches: { per_run: PITCHES_PER_RUN, stage_share: STAGE_SHARE, invites_per_run: INVITES_PER_RUN, invites_per_week: INVITES_A_WEEK, show_shares: { makeyourmindup: INVITE_SHOWS.makeyourmindup.share, signal_noise: INVITE_SHOWS.signal_noise.share }, forms_per_row: FORMS_PER_ROW, jonny_per_day: policy.limits.jonny_drafts_per_day, lanes: { visibility: true, events: true } },
-    assets: [], spend_usd: 0
+    assets: [], asks: { on: false, max: 0, only: false, ends_on: null }, spend_usd: 0
   });
   // Today's values, written out once, so a moved constant is seen here and not only in the golden reports.
   assert.deepEqual([PER_ROW, FIT_FLOOR, PITCHES_PER_RUN, STAGE_SHARE, INVITES_PER_RUN, INVITES_A_WEEK, INVITE_SHOWS.makeyourmindup.share, FORMS_PER_ROW, policy.limits.jonny_drafts_per_day], [6, 40, 10, 4, 2, 4, 70, 2, 10]);

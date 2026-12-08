@@ -500,6 +500,7 @@
         "src/stages/visibility.mjs",
         "src/stages/rooms.mjs",
         "src/stages/pilots.mjs",
+        "src/stages/asks.mjs",
         "src/stages/plays.mjs",
         "src/stages/suppression.mjs",
         "src/crew/compile.mjs",

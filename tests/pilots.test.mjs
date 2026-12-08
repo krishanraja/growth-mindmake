@@ -886,3 +886,35 @@ test('a run\'s warm-buyer holds: a line each for the trigger, the note, the desk
   assert.deepEqual(pilotHolds([]), []);
   assert.equal(pilotLine({ read: 0 }), null, 'no listed buyers, no line: every earlier report is unchanged');
 });
+
+// GET-GOING 1.11, through the rows: his personal ask wins. With the lane on beside the other lanes ("only" false), another
+// email this run to a person with an ask is left out by name, and the ask and everyone else's notes stay.
+test("a personal ask wins over a warm note to the same person in the same run, and nobody else's note is touched", async () => {
+  const { fiveRows } = await import('../src/dispatch.mjs');
+  const { STAGE_CAPS } = await import('../src/crew/compile.mjs');
+  const { isAskProposal, ASK_LANE, ASK_BATCH_PREFIX } = await import('../src/stages/asks.mjs');
+  const rows = [listed(1), listed(2)];
+  const people = [person(1), person(2)];
+  const ctx = warmContext({ rows, people, records: { brief_takers: [] } });
+  const cc = {
+    research: async requests => requests.map(r => ({ ...r, status: 'answered', answer: r.kind === 'write' ? [good, other][(Number(r.subject_ref.slice(-3)) - 101) % 2](Number(r.subject_ref.slice(-3)) - 100) : 'Nothing found in the last 90 days.', evidence: [{ url: 'https://example.org/none' }], requested_at: AT, answered_at: AT })),
+    voiceCheck: async () => ({ hard: [] }),
+  };
+  const capabilities = { features: { research: true, voice_check: true }, research: { kinds: ['search', 'question', 'write'], per_day: { search: 120, question: 40, write: 150 } } };
+  const lines = ['The first session is a synthetic fee line.', 'You leave with a synthetic deliverable line.', 'It is credited in full to the synthetic Sprint.'];
+  const asksBatch = { version: 1, lane: ASK_LANE, batch: '2026-10-27-a', approved_lines: lines, send_window: { opens_at: '2026-10-28T13:00:00Z', closes_at: '2026-10-30T22:00:00Z' },
+    asks: [{ contact_id: id(101), order: 'past_client', subject: 'A synthetic subject', body: `Hi Avery,\n\nYou mentioned the pricing review.\n\n${lines.join(' ')}\n\nShall we find an hour?\n\nCheers,\nKrish` }] };
+  const caps = { ...STAGE_CAPS, asks: { on: true, max: 15, only: false, ends_on: '2026-11-08' } };
+  const run = batchIn => fiveRows({ cc, context: ctx, directive: { week_goals: [] }, capabilities, mode: 'live', at: AT, clock: () => AT, canonReader: async () => canon, wordFiles: async () => [], recordReader: async () => null, caps, asksBatch: batchIn });
+  const without = await run(null);
+  const warmTo = r => r.proposals.filter(p => p.row === 'reach_out' && p.close_condition?.reference === 'reach_out:warm_ask').map(p => p.subject_ref);
+  assert.deepEqual(warmTo(without), [`contact:${id(101)}`, `contact:${id(102)}`], 'the control: both warm notes are proposed with no ask');
+  const withAsk = await run(asksBatch);
+  assert.deepEqual(warmTo(withAsk), [`contact:${id(102)}`], "the warm note to the person with an ask is left out; the other person's stays");
+  const hold = withAsk.holds.find(h => h.reason === 'row_lane_a_person');
+  assert.ok(hold, JSON.stringify(withAsk.holds.map(h => h.reason)));
+  assert.match(hold.detail, /^1 other email this run left out/);
+  const asks = withAsk.proposals.filter(isAskProposal);
+  assert.deepEqual(asks.map(p => JSON.parse(p.exact_payload).recipient_contact_id), [id(101)], JSON.stringify(withAsk.holds));
+  assert.ok(withAsk.proposals.some(p => p.proposal_id.startsWith(ASK_BATCH_PREFIX)));
+});

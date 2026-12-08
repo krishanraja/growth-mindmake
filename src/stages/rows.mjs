@@ -1449,7 +1449,7 @@ export function namesOf(p) {
  * an earlier send once slots are out: [{ proposal_id, same_as, shared }]. Empty
  * is a pass. The earlier send, ranked first, keeps its place. Pure.
  */
-export function sharedBodies(proposals, { frame = [], framed = () => false } = {}) {
+export function sharedBodies(proposals, { frame = [], framed = () => false, fixedOf = () => [] } = {}) {
   const kept = [], out = [];
   // A warm buyer's note is fixed text around the desk's one sentence (src/stages/openings.mjs warmNote). Its fixed sentences
   // (`frame`, whole sentences, never a phrase inside one) are said the same to everyone and are not counted, for those notes
@@ -1459,7 +1459,10 @@ export function sharedBodies(proposals, { frame = [], framed = () => false } = {
     let a; try { a = JSON.parse(p?.exact_payload ?? 'null'); } catch { a = null; }
     if (!a || typeof a.body !== 'string' || a.channel === 'form') continue;
     const own = framed(p);
-    const mine = new Set(sentenceSkeletons(a.body, namesOf(p)).filter(s => !own || !fixed.has(s)));
+    // Sentences Krish approved word for word for every note of a kind (a Lane A ask's offer lines, src/stages/asks.mjs) are his, said the
+    // same to everyone by design; they are not counted, and the rest of the note is read as before.
+    const approved = new Set(fixedOf(p).flatMap(f => sentenceSkeletons(f)));
+    const mine = new Set(sentenceSkeletons(a.body, namesOf(p)).filter(s => (!own || !fixed.has(s)) && !approved.has(s)));
     if (!mine.size) continue;
     const clash = kept.find(k => [...mine].filter(s => k.set.has(s)).length > (own ? 0 : SHARED_SENTENCES_MAX));
     if (clash) out.push({ proposal_id: p.proposal_id, same_as: clash.id, shared: [...mine].filter(s => clash.set.has(s)).length });

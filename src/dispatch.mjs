@@ -23,7 +23,7 @@ import { readLadder, ladderTarget, readNorthStar, readConstraints, stopgapPropos
 import { readWeb, trafficLines, bookedHosts } from './stages/traffic.mjs';
 import { readTracking, trackingAudit, trackingLine } from './stages/tracking.mjs';
 import { readCredits, creditsLine, CREDITS_VERSION, CREDITS_SPENT_MAX } from './stages/credits.mjs';
-import { weekSpec, defaultSpec, parseSpec, compiledDrift, STAGE_CAPS, SPEC_PREFIX, FIRST_SPEC_WEEK, summary as capsSummary } from './crew/compile.mjs';
+import { weekSpec, defaultSpec, parseSpec, compiledDrift, STAGE_CAPS, SPEC_PREFIX, FIRST_SPEC_WEEK, NO_ASKS, summary as capsSummary } from './crew/compile.mjs';
 import { crewShadow } from './crew/shadow.mjs';
 import { libraryListing } from './crew/library.mjs';
 import { guestsShadow } from './stages/guests.mjs';
@@ -53,6 +53,7 @@ import { voiceHolds, voiceHoldLine } from './stages/voice.mjs';
 import { unnamedHeld, unnamedHoldLine, decisionNamesUnnamed } from './stages/unnamed.mjs';
 import { readGate, coldGateFor, gateLine, isColdHold, footerOf } from './stages/compliance.mjs';
 import { coldRows, coldLine, coldHolds, takesCold, isColdProposal, COLD_VERSION } from './stages/cold.mjs';
+import { askRows, askHolds, askLine, leaveForAsks, askOutcomes, askTest, batchProposal, isAskProposal, askWordText, parseBatch, talkLinkOn, takesAsks, ASK_LANE, ASKS_MAX, LANE_A_VERSION } from './stages/asks.mjs';
 import { recoveryStep, consensusStep } from './stages/divergent.mjs';
 import { readInstruction, takesEngineState, rowGoals, instructionSeen, lastAck, instructionWork, priorities, obsessions, nextSteps, engineState, ENGINE_STATE_VERSION, ENGINE_STATE_KEYS } from './stages/instruction.mjs';
 
@@ -652,7 +653,7 @@ const mergeResearch = (fresh, known) => [...fresh, ...known.filter(r => !fresh.s
  * desk's daily cap by searchesLeft and withinSearches); a synthetic run
  * asks for nothing. Counts only leave this function for the printed outcome.
  */
-export async function fiveRows({ cc, context, directive, capabilities, mode, at, clock, canonReader = readCanon, wordFiles = engineFiles, recordReader = readRecord, briefs = false, pitches = false, caps = STAGE_CAPS, wins = null, sourcing = [], shown = null, morningCheck = morningQa, gate = null, history = null, coldEligibility = undefined, ownProfile = null }) {
+export async function fiveRows({ cc, context, directive, capabilities, mode, at, clock, canonReader = readCanon, wordFiles = engineFiles, recordReader = readRecord, briefs = false, pitches = false, caps = STAGE_CAPS, wins = null, sourcing = [], shown = null, morningCheck = morningQa, gate = null, history = null, coldEligibility = undefined, ownProfile = null, asksBatch = null, offerRuled = false }) {
   // 1.7.0: the title shares the card with the line under it, so it is shorter.
   const titleMax = briefs ? TITLE_MAX_BRIEF : TITLE_MAX;
   const holds = [], activity = [], counts = { prepared: 0, held: 0, research_asked: 0, research_answered: 0, lookups_asked: 0, sourcing_asked: 0 };
@@ -720,7 +721,8 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, at,
     let left = searchesLeft({ capabilities, research, at });
     const fit = list => { const kept = withinSearches(list, lookupIds, left); left -= kept.filter(r => r.kind === 'search').length; return kept; };
     // The circle lane's daily questions come after the addresses and the sourcing (Ruling, Krish, 2026-11-05), only where Control Center files what they find.
-    const circleAsks = takesCircle(capabilities, REPORT_SCHEMA) ? circleRequests({ research, at }) : [];
+    // A signed asks-only week (GET-GOING 1.11) pauses the circle lane with every other lane: no question asked, nobody sent.
+    const circleAsks = takesCircle(capabilities, REPORT_SCHEMA) && !caps.asks?.only ? circleRequests({ research, at }) : [];
     // The openings come straight after the lookups (Ruling, Krish, 2026-10-31: lookups first in the round); any the round cannot take go in the next.
     const openings = [...pitchOpenings, ...amplifiersFirst.research.filter(isOpening), ...pilotsFirst.research.filter(isOpening)];
     // A warm buyer's trigger question comes straight after the lookups, ahead of the openings, the row people's lookups and every
@@ -827,9 +829,20 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, at,
   const coldFrom = Math.max(lead.reach_out ?? 0, ...reachRanks);
   drafted.push(...(cold?.rows ?? []).map(({ proposal: { name, ...p } }, i) => finishProposal({ ...p, rank: coldFrom + i + 1 })));
   drafted.push(...pitched.proposals.map(finishProposal));
+  // GET-GOING 1.11: Lane A, Krish's personal asks, only from a week spec he signed and a batch Control Center serves (features.lane_a).
+  // Each note passes every wall below: the same words, a broken sentence, the morning QA with his approved offer lines, and the voice check.
+  // His ask wins: another email this run to the same person is dropped, so nobody gets two notes from him in one morning.
+  const askRun = asksBatch ? askRows({ batch: asksBatch, context: ctx, caps: caps.asks ?? NO_ASKS, at, talkOn: talkLinkOn({ offerRuled }) }) : null;
+  if (askRun?.rows.length) {
+    const { kept: others, left: gave } = leaveForAsks(drafted, askRun.rows);
+    drafted.splice(0, drafted.length, ...others);
+    if (gave) holds.push({ reason: 'row_lane_a_person', detail: `${gave} other email${gave === 1 ? '' : 's'} this run left out: ${gave === 1 ? 'its person has' : 'their people have'} a Lane A ask.` });
+    drafted.push(...askRun.rows.map(finishProposal));
+  }
   // No two emails in one run are the same words with a name swapped (Krish, 2026-11-06): the lower-ranked one is held.
   // A warm buyer's note is fixed text around the desk's one sentence: its fixed sentences are frame for those notes only, never for any other email.
-  const same = new Set(sharedBodies(drafted, { frame: warmFrame(canon), framed: isWarmProposal }).map(d => d.proposal_id));
+  // A Lane A note's approved offer lines are the same in every note by design, so they are not counted (GET-GOING 1.11).
+  const same = new Set(sharedBodies(drafted, { frame: warmFrame(canon), framed: isWarmProposal, fixedOf: p => (asksBatch && isAskProposal(p) ? asksBatch.approved_lines : []) }).map(d => d.proposal_id));
   // Every sentence built from a card fact is read before it is proposed: an email with a broken one is held (Control Center's reads of 6 November).
   const broken = brokenEmails(drafted.filter(p => !same.has(p.proposal_id)));
   const brokenIds = new Set(broken.map(b => b.proposal_id));
@@ -840,15 +853,28 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, at,
   const toCheck = drafted.filter(p => !same.has(p.proposal_id) && !brokenIds.has(p.proposal_id));
   // A cold note is read by the same QA, with the cold lane's own fixed words beside the rest (GET-GOING 1.3).
   const coldChecked = toCheck.filter(isColdProposal);
+  // A Lane A note is read with his approved offer lines (the fee, the deliverable, the credit rule) as fixed words beside the rest (GET-GOING 1.11).
+  const askChecked = toCheck.filter(isAskProposal);
   const morning = [
-    ...morningCheck(toCheck.filter(p => !isColdProposal(p)), { context: qaContext, vocabulary: engineVocabulary(MORNING_WORD_TEXT, canon) }),
+    ...morningCheck(toCheck.filter(p => !isColdProposal(p) && !isAskProposal(p)), { context: qaContext, vocabulary: engineVocabulary(MORNING_WORD_TEXT, canon) }),
     ...(coldChecked.length ? morningCheck(coldChecked, { context: qaContext, vocabulary: engineVocabulary([...MORNING_WORD_TEXT, COLD_WORD_TEXT], canon) }) : []),
+    ...(askChecked.length ? morningCheck(askChecked, { context: qaContext, vocabulary: engineVocabulary([...MORNING_WORD_TEXT, askWordText(asksBatch)], canon) }) : []),
   ];
   const morningIds = new Set(morning.filter(m => m.held !== false).map(m => m.proposal_id));
   const passed = p => !same.has(p.proposal_id) && !brokenIds.has(p.proposal_id) && !morningIds.has(p.proposal_id);
   // Every email in his name, or in Jonny's box in his style, passes Control Center's voice check first (Ruling, Krish, 2026-11-07).
   const voice = await voiceHolds({ cc, capabilities, proposals: drafted.filter(passed) });
   const proposals = drafted.filter(p => passed(p) && !voice.held.has(p.proposal_id));
+  // GET-GOING 1.11: the asks that passed every wall, and the one batch approval that lists each by its digest.
+  let asks = null;
+  if (askRun) {
+    const passedAsks = proposals.filter(isAskProposal);
+    if (passedAsks.length) proposals.push(finishProposal(batchProposal({ batch: asksBatch, asks: passedAsks, caps: caps.asks })));
+    holds.push(...askHolds(askRun.held));
+    const walled = askRun.rows.length - passedAsks.length;
+    if (walled) holds.push({ reason: 'ask_walled', detail: `${walled} Lane A ask${walled === 1 ? '' : 's'} held by the checks every email in his name passes (the same words, a broken sentence, an untraced claim or the voice check); the holds above say which.` });
+    asks = { run: { ...askRun, counts: { ...askRun.counts, proposed: passedAsks.length, held: askRun.counts.held + walled } }, refs: new Map(askRun.rows.map(r => [r.proposal_id, JSON.parse(r.exact_payload).ask_ref])) };
+  }
   holds.push(...morningHolds(morning));
   const morningLength = morningLengthLine(morning);
   if (morningLength) activity.push(morningLength);
@@ -926,9 +952,9 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, at,
   if (pitched.jonny?.used) activity.push(`Jonny's Gmail already holds ${pitched.jonny.used} draft${pitched.jonny.used === 1 ? '' : 's'} made today, so this run writes at most ${pitched.jonny.room} more.`);
   // 1.19.0: the circle lane's people from every answered circle lookup, ten a run, and the mirror's questions.
   // The strangers first, then up to ten from his own network by contact id (Krish, 2026-11-05).
-  const circle = mode === 'live' && takesCircle(capabilities, REPORT_SCHEMA) ? [...circlePeople(research, { at }), ...circleFromNetwork(ctx)] : [];
+  const circle = mode === 'live' && takesCircle(capabilities, REPORT_SCHEMA) && !caps.asks?.only ? [...circlePeople(research, { at }), ...circleFromNetwork(ctx)] : [];
   if (counts.circle_asked || circle.length) activity.push(`Circle lane: ${counts.circle_asked ?? 0} questions asked this run; ${circle.length} people sent for Control Center to match to his network or file with no address (strangers by their pages, his own network by contact). Someone he knows goes on his own row; only a stranger is ever Jonny's.`);
-  return { proposals, holds, activity, counts, canonFiles: canon.files, canon, research, cold: cold ? { counts: counts.cold, before: cold.before } : null, found_routes: takesRoutes ? foundRoutesField([...(pitched.found ?? []), ...(personRoutes ? amplifiers.found ?? [] : [])]) : null, circle: circle.length ? circle : null, mirror: takesMirror(capabilities, REPORT_SCHEMA) ? mirrorPlan() : null };
+  return { proposals, holds, activity, counts, asks, canonFiles: canon.files, canon, research, cold: cold ? { counts: counts.cold, before: cold.before } : null, found_routes: takesRoutes ? foundRoutesField([...(pitched.found ?? []), ...(personRoutes ? amplifiers.found ?? [] : [])]) : null, circle: circle.length ? circle : null, mirror: takesMirror(capabilities, REPORT_SCHEMA) ? mirrorPlan() : null };
 }
 
 /**
@@ -1266,6 +1292,19 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     const pool = poolOf(suppliedContext);
     const won = suppliedContext ? readWins({ context: suppliedContext, meetings: taps?.meetings ?? null, at }) : null;
     const sourcing = suppliedContext ? sourcingRequests({ flat: poolFlat({ pool, history }), research: suppliedContext.research ?? [], at, weekOf: thisWeek.start, lanesOn: { visibility: caps.rows.visibility?.on, events: caps.rows.events?.on } }) : [];
+    // GET-GOING 1.11: Lane A's batch, read only when the signed spec turns the lane on and Control Center serves it (features.lane_a):
+    // the recipients, the notes and his approved offer lines are private and live in Control Center, never in this repository.
+    const askServed = takesAsks(capabilities);
+    let askBatch = null;
+    if (caps.asks?.on) {
+      if (!askServed) holds.push({ reason: 'lane_a_not_served', detail: `The week spec he signed turns Lane A on, but Control Center does not serve the lane yet (features.lane_a at protocol ${LANE_A_VERSION}: the batch in the context, a Gmail lane that is not binned after 3 days, and one batch approval with its send window), so no ask was proposed.` });
+      else if (suppliedContext?.lane_a === undefined || suppliedContext?.lane_a === null) holds.push({ reason: 'lane_a_no_batch', detail: 'The week spec he signed turns Lane A on and Control Center serves the lane, but no batch is filed yet, so no ask was proposed.' });
+      else {
+        const parsed = parseBatch(suppliedContext.lane_a);
+        if (parsed.ok) askBatch = parsed.batch;
+        else holds.push({ reason: 'lane_a_batch_invalid', detail: `The Lane A batch Control Center served could not be used (${parsed.reason.replace(/_/g, ' ')}), so no ask was proposed.` });
+      }
+    }
     if (suppliedContext && capabilities?.features?.rows === true && Array.isArray(capabilities.schema_versions) && capabilities.schema_versions.includes(ROWS_VERSION)) {
       phase = 'rows';
       // 1.7.0 and 1.8.0 only where Control Center serves them; an older one gets the rows without what it cannot read.
@@ -1273,7 +1312,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
       const cards = briefs && capabilities.schema_versions.includes(CARD_VERSION);
       const pitches = cards && capabilities.schema_versions.includes(PITCH_VERSION);
       schema_version = pitches ? PITCH_VERSION : cards ? CARD_VERSION : briefs ? BRIEF_VERSION : ROWS_VERSION;
-      const rows = await fiveRows({ cc, context: suppliedContext, directive: { ...directive, week_goals: goalsForRows }, capabilities, mode, at, clock, canonReader, wordFiles, recordReader, briefs, pitches, caps, wins: won, sourcing, shown: seenBefore, morningCheck, gate, history: recent, coldEligibility, ownProfile: policy?.linkedin?.own_profile ?? null });
+      const rows = await fiveRows({ cc, context: suppliedContext, directive: { ...directive, week_goals: goalsForRows }, capabilities, mode, at, clock, canonReader, wordFiles, recordReader, briefs, pitches, caps, wins: won, sourcing, shown: seenBefore, morningCheck, gate, history: recent, coldEligibility, ownProfile: policy?.linkedin?.own_profile ?? null, asksBatch: askBatch });
       if (week.spec) activity.push(...compiledDrift(week.spec, { canon: rows.canonFiles }));
       if (!pitches) holds.push({ reason: 'pitch_needs_1_9_0', detail: "Control Center does not yet take pitches for Jonny's Gmail (protocol 1.9.0), so none were written." });
       const shown = cards ? rows.proposals : briefs ? rows.proposals.map(({ card, ...p }) => p) : rows.proposals.map(({ because, brief, card, ...p }) => p);
@@ -1292,7 +1331,19 @@ export async function runDispatch({ cc, source, context = null, policy, registry
       // 5.13: once the rows are built, the deals line counts the catch-ups they proposed.
       if (dealsAt >= 0 && Number.isInteger(rows?.counts?.deal_catchups)) activity[dealsAt] = dealsLine(dealsRead, rows.counts.deal_catchups);
     }
+    // The batch is read but the rows phase never ran (features.rows at the rows version not served): say so, never a silent lane.
+    if (askBatch && !rowsRun) holds.push({ reason: 'lane_a_needs_rows', detail: `The week spec he signed turns Lane A on and a batch is filed, but Control Center does not serve the rows phase the asks run in (features.rows at protocol ${ROWS_VERSION}), so no ask was proposed.` });
     if (won) activity.push(winsLine(won));
+    // GET-GOING 1.11: Lane A's outcomes, counts only, whenever the lane is on or has drafts on record: drafted, sent, replied, session agreed, paid by ref.
+    const askDrafts = Array.isArray(suppliedContext?.records?.drafts) && suppliedContext.records.drafts.some(d => d?.job === ASK_LANE);
+    if (suppliedContext && (caps.asks?.on || askDrafts)) {
+      const outcomes = askOutcomes({ context: suppliedContext, features: capabilities?.features, refs: rowsRun?.asks?.refs ?? new Map() });
+      // The pass bar's size is the batch the lane proposed (at most the spec's max), and its sends are counted inside the batch's window.
+      const testSize = askBatch ? Math.min(askBatch.asks.length, Number.isInteger(caps.asks?.max) ? caps.asks.max : 0, ASKS_MAX) : null;
+      const askNow = askLine({ run: rowsRun?.asks?.run ?? null, outcomes, test: askTest(outcomes, at, { size: testSize, window: askBatch?.send_window ?? null }), served: askServed });
+      if (askNow) activity.push(askNow);
+      outcome.asks = { ...(rowsRun?.asks?.run?.counts ?? {}), outcomes: outcomes.read ? outcomes.counts : null };
+    }
     // GET-GOING 1.7: call prep for every meeting booked for tomorrow; the buyer groups come from the canon the rows read this run, else
     // they are said missing. Where Control Center takes it (features.call_prep, 1.40.0) each prep that meets the protocol's rules goes in
     // the report, for the meeting's card in Pipeline (Ruling, Krish, 2026-11-15); otherwise it is counted in shadow (src/stages/callprep.mjs).
