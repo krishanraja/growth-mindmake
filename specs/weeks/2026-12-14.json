@@ -1,0 +1,57 @@
+{
+  "spec": "growth-week/1",
+  "week_of": "2026-12-14",
+  "compiled": {
+    "north_star_sha": "4395f737a2a19e606c3b409fa366611c6f6cbfb7",
+    "week_target": 20,
+    "canon": [],
+    "week_goals_sha256": null
+  },
+  "rows": {
+    "network": {
+      "on": false,
+      "max": 6
+    },
+    "partners": {
+      "on": false,
+      "max": 6
+    },
+    "reach_out": {
+      "on": false,
+      "max": 6
+    },
+    "visibility": {
+      "on": false,
+      "max": 6
+    },
+    "events": {
+      "on": false,
+      "max": 6
+    }
+  },
+  "pitches": {
+    "per_run": 0,
+    "stage_share": 0,
+    "invites_per_run": 0,
+    "invites_per_week": 0,
+    "show_shares": {
+      "makeyourmindup": 70,
+      "signal_noise": 30
+    },
+    "forms_per_row": 0
+  },
+  "fit_floor": 40,
+  "assets": [],
+  "experiment": null,
+  "last_week": {
+    "good_meetings_total": null,
+    "by_path": {}
+  },
+  "questions": [],
+  "asks": {
+    "on": true,
+    "max": 15,
+    "only": true,
+    "ends_on": "2026-12-22"
+  }
+}

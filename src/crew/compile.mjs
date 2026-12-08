@@ -35,6 +35,7 @@ import { LANES, FIT_FLOOR } from '../stages/rows.mjs';
 import { PITCH_CAPS } from '../stages/pitches.mjs';
 import { PATHS } from '../stages/meetings.mjs';
 import { stoppedPlans } from '../stages/momentum.mjs';
+import { ASKS_MAX, ASK_LANE_DAYS } from '../stages/asks.mjs';
 
 export const SPEC_ID = 'growth-week/1';
 /** The week spec's proposal id prefix: `gms-<week_of>`. A strategy plan; it never reaches prepare-action (only `gmc-` does). */
@@ -54,6 +55,9 @@ export const DEFAULT_CAPS = Object.freeze({
   fit_floor: FIT_FLOOR,
   pitches: Object.freeze({ per_run: PITCH_CAPS.per_run, stage_share: PITCH_CAPS.stage_share, invites_per_run: PITCH_CAPS.invites_per_run, invites_per_week: PITCH_CAPS.invites_per_week, show_shares: Object.freeze({ ...PITCH_CAPS.show_shares }), forms_per_row: PITCH_CAPS.forms_per_row })
 });
+
+/** Lane A off: what every spec without an `asks` block compiles to, and the stages' own setting. */
+export const NO_ASKS = Object.freeze({ on: false, max: 0, only: false, ends_on: null });
 
 const clone = v => JSON.parse(JSON.stringify(v));
 const MONDAY = day => /^\d{4}-\d{2}-\d{2}$/.test(day) && new Date(`${day}T12:00:00Z`).toISOString().slice(0, 10) === day && new Date(`${day}T12:00:00Z`).getUTCDay() === 1;
@@ -142,10 +146,12 @@ export function compile(spec, policy, { weekOf } = {}) {
   const p = spec.pitches;
   if (p.show_shares.makeyourmindup + p.show_shares.signal_noise !== 100) return refuse('spec_out_of_bounds', 'The two shows\' shares must add up to 100.');
   if (p.stage_share > p.per_run || p.invites_per_run > p.per_run) return refuse('spec_out_of_bounds', 'Stages and invites come out of the run\'s Jonny drafts, so neither can be more than per_run.');
+  const asksProblem = spec.asks ? asksErrors(spec, policy) : null;
+  if (asksProblem) return refuse('spec_out_of_bounds', asksProblem);
   const caps = {
     rows: clone(spec.rows), fit_floor: spec.fit_floor,
     pitches: { ...clone(p), jonny_per_day: policy.limits.jonny_drafts_per_day, lanes: { visibility: spec.rows.visibility.on, events: spec.rows.events.on } },
-    assets: clone(spec.assets), spend_usd: 0
+    assets: clone(spec.assets), asks: spec.asks ? clone(spec.asks) : { ...NO_ASKS }, spend_usd: 0
   };
   const changes = [];
   if (spec.experiment) {
@@ -165,11 +171,39 @@ export function compile(spec, policy, { weekOf } = {}) {
     changes.push(`${path} ${now} (today ${was}${safer === null ? '' : safer ? ', the safer way' : ', a wider setting inside its bound'})`);
   }
   for (const l of SPEC_LANES) if (!caps.rows[l].on) changes.push(`${l.replace('_', ' ')} off`);
+  if (caps.asks.on) changes.push(`Lane A asks on, up to ${caps.asks.max}, to ${caps.asks.ends_on}${caps.asks.only ? ', every other lane off' : ''}`);
   return { ok: true, caps, changes, spend_usd: 0 };
 }
 
+/**
+ * Why a spec's Lane A block cannot be used, or null (GET-GOING 1.11). Its max
+ * sits inside config/policy.json's `asks.max` bound and never over ASKS_MAX;
+ * it runs from the spec's Monday to ends_on, at most ASK_LANE_DAYS days; on
+ * with a max of at least one; and `only` means only: every row off and no
+ * Jonny draft, invite or form, so the engine runs this lane alone. Pure.
+ */
+export function asksErrors(spec, policy) {
+  const a = spec.asks, b = policy?.bounds?.['asks.max'];
+  if (!b || !Number.isInteger(b.min) || !Number.isInteger(b.max) || b.max > ASKS_MAX) return `config/policy.json has no whole bound for asks.max inside ${ASKS_MAX}, so Lane A cannot be set.`;
+  if (outside(b, a.max)) return `asks.max is ${a.max}; config/policy.json bounds it to ${b.min} to ${b.max}.`;
+  if (a.on && a.max < 1) return 'Lane A is on with a max of 0; turn it off instead.';
+  if (a.only && !a.on) return 'asks.only needs Lane A on.';
+  const start = Date.parse(`${spec.week_of}T12:00:00Z`), end = Date.parse(`${a.ends_on}T12:00:00Z`);
+  if (!Number.isFinite(end) || new Date(end).toISOString().slice(0, 10) !== a.ends_on) return `asks.ends_on ${a.ends_on} is not a date.`;
+  const days = Math.round((end - start) / 86400000) + 1;
+  if (days < 1 || days > ASK_LANE_DAYS) return `asks.ends_on ${a.ends_on} runs the lane ${days} days from ${spec.week_of}; it runs 1 to ${ASK_LANE_DAYS}.`;
+  if (a.only) {
+    const on = SPEC_LANES.filter(l => spec.rows[l].on);
+    if (on.length) return `asks.only is on, but ${on.map(l => l.replace('_', ' ')).join(', ')} ${on.length === 1 ? 'is' : 'are'} on too; asks only turns every row off.`;
+    const p = spec.pitches;
+    if (p.per_run || p.invites_per_run || p.invites_per_week || p.forms_per_row || p.stage_share) return 'asks.only is on, but the spec still lets Jonny drafts, invites or forms run; asks only sets each to 0.';
+    if (spec.experiment) return 'asks.only is on, so the week runs no experiment.';
+  }
+  return null;
+}
+
 /** The stages' own caps, for a policy that cannot bound a spec: today's behaviour, never wider. */
-export const STAGE_CAPS = Object.freeze({ rows: DEFAULT_CAPS.rows, fit_floor: DEFAULT_CAPS.fit_floor, pitches: PITCH_CAPS, assets: [], spend_usd: 0 });
+export const STAGE_CAPS = Object.freeze({ rows: DEFAULT_CAPS.rows, fit_floor: DEFAULT_CAPS.fit_floor, pitches: PITCH_CAPS, assets: [], asks: NO_ASKS, spend_usd: 0 });
 /** The caps of today's behaviour, compiled from the default spec; the stages' own when the policy cannot bound one. */
 export function todaysCaps(policy, weekOf = FIRST_SPEC_WEEK) {
   const c = compile(defaultSpec({ weekOf }), policy, { weekOf });
@@ -253,7 +287,8 @@ export const summary = caps => {
   const maxes = [...new Set(on.map(l => caps.rows[l].max))];
   const rows = on.length === SPEC_LANES.length && maxes.length === 1 ? `every row on, ${maxes[0]} a row` : `${on.length ? on.map(l => `${l.replace('_', ' ')} ${caps.rows[l].max}`).join(', ') : 'no row'} on`;
   const p = caps.pitches;
-  return `${rows}; fit floor ${caps.fit_floor}; up to ${p.per_run} Jonny drafts a run (stages keep ${p.stage_share}), ${p.invites_per_run} invites a run and ${p.invites_per_week} a week (${p.show_shares.makeyourmindup}/${p.show_shares.signal_noise}); ${p.forms_per_row} forms a row; spend 0.`;
+  const asks = caps.asks?.on ? `; Lane A asks up to ${caps.asks.max} to ${caps.asks.ends_on}${caps.asks.only ? ', alone' : ''}` : '';
+  return `${rows}; fit floor ${caps.fit_floor}; up to ${p.per_run} Jonny drafts a run (stages keep ${p.stage_share}), ${p.invites_per_run} invites a run and ${p.invites_per_week} a week (${p.show_shares.makeyourmindup}/${p.show_shares.signal_noise}); ${p.forms_per_row} forms a row${asks}; spend 0.`;
 };
 
 /**

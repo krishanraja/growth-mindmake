@@ -130,6 +130,13 @@ Still owed, as of 14 November 2026:
   - for a cold recipient, the domain of the address on file (never the address), so the gate can tell a company domain from webmail;
   - the compliance footer added at draft time (entity, registered address from private config, opt-out, source), in Krish's approved words, whose digest the gate reads from config/compliance.json.
 
+- For Lane A, Krish's personal asks (docs/GET-GOING.md 1.11; asked 8 December 2026, Mindmake M1 of the plan he approved that day), behind `features.lane_a`, read by the engine only where served:
+  - the private batch in the context as `lane_a`: `{ version: 1, lane: "lane_a", batch, approved_lines, send_window: { opens_at, closes_at }, asks: [{ contact_id, order: "past_client" | "network", subject, body }] }`, filed privately (the recipients, the notes and his approved offer lines never enter this public repository);
+  - a version 2 email action for his own box that carries `lane: "lane_a"`, `ask_ref` (`ask_` and 16 hex, opaque) and `send_window`, accepted on a send proposal off the rows, and drafted into his Gmail under the job `lane_a`, which is never binned after 3 days (the morning lane's bin, api/_pitchDrafts.ts);
+  - the batch approval, a strategy proposal `gmab-<batch>` whose exact words list each note's proposal id, ask ref and payload digest with the send window: his Clear lets Control Center draft exactly those notes, and each is still sent by his own press in Gmail;
+  - each Lane A draft's `ask_ref` on its `drafts` row (job `lane_a`), so sent, replied and booked join to the ref;
+  - behind `features.revenue_by_ref`, `records.revenue_events` as `[{ ask_ref, paid_at }]` for payments whose Stripe payment link carried `ask_ref` in its metadata; until then the engine reports paid as unknown, never zero.
+
 Served since it was asked, each read by the dispatch only where its flag says so:
 
 - Done (14 November 2026, control-center #803 and #806): two connector tools for the daily credits session, `get_route_gaps` (the stages with no booking route, never an address) and `file_found_route` (a route the session found, recorded only by the found_routes rules, answered `recorded` or a reason code). docs/CREDITS-SESSION.md uses them.

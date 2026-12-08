@@ -1,0 +1,14 @@
+# 2026-12-08: Lane A asks, engine side
+
+Status: built and committed on a local branch, not pushed, not merged, not live. src/stages/asks.mjs and its call in src/dispatch.mjs add Lane A (docs/GET-GOING.md 1.11; Mindmake M1 of the plan Krish approved on 8 December): up to 15 personal asks for a paid first session, each a version 2 email action for his own box carrying `lane: lane_a`, an opaque `ask_ref` and its send window, expiring with the lane rather than after 3 days, each through every wall a morning email passes (same words, broken sentence, untraced claim with his approved offer lines read as his own words, voice check), plus one batch approval listing each note by its digest. Outcomes are counted by ref: drafted, sent, replied, session agreed, and paid only once Control Center serves revenue by ref (unknown until then, never zero), with the plan's seven-day test in the `Lane A asks:` line. The week spec gained an optional `asks` block (growth-week/1, schema hash refrozen in contracts/manifest.json), bounded by config/policy.json `asks.max` and `lane_a`; specs/weeks/2026-12-07.json and 2026-12-14.json are asks-only specs for him to sign (lane to 20 and 22 December). Reply-only: `TALK_LINK_ON` is false and any link holds a note until the M2 phase-2 rulings merge. Nothing private is in the tree: the fee, deliverable and credit lines, the recipients and the notes come only from Control Center's `lane_a` context part. The plan called this step 1.10; 1.10 was already taken, so it is 1.11. src/stages/pilots.mjs was not the place for it: the asks are their own stage. Tests: tests/asks.test.mjs (19); npm test 934 pass, 0 fail.
+
+Waiting on Krish:
+1. Rule the fee, the deliverable sentence and the credit rule (decision 2), and approve the 15 recipients and each note's exact words; the parent session files them privately with Control Center.
+2. Sign the asks-only week spec on his list (`gms-2026-12-07`, then `gms-2026-12-14`) with one Clear each: every row off, Lane A on, up to 15 asks. Note that the 14 December spec, once signed, carries on up to 7 days into the week of 21 December unless he signs that week's spec.
+3. Instruct the engine: asks only, visibility paused to 22 December.
+4. Clear the Lane A batch approval (`gmab-<batch>`) with its send window, then send each note himself from Gmail, and press each Stripe payment link (metadata `ask_ref`) and each invoice himself.
+5. Merge this branch's pull request, and Control Center's change for `features.lane_a` and `features.revenue_by_ref` (docs/CONTROL-CENTER-BRIEF.md, Still owed); until both, a signed spec holds `lane_a_not_served` and nothing is proposed.
+
+Next: Control Center serves `features.lane_a` (the batch in the context, the job `lane_a` never binned, the batch approval), so a signed asks-only spec proposes the first batch.
+
+North Star check (2026-12-08): holds.
