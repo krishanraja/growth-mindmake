@@ -48,13 +48,18 @@ export function parseCanon({ northStar, canon }) {
   // Protocol 1.8.0, the angles on the full card: the locked site copy in the
   // canon's own table. Each is optional; a line the canon no longer carries is
   // simply not offered as an angle, never written from memory.
-  const cell = label => { const m = new RegExp(`^\\| ${label} \\| ([^|\\n]{3,200}) \\|\\s*$`, 'm').exec(canon); return m ? flat(m[1]) : null; };
+  // A cell's trailing note in brackets is the canon talking to itself ("(no door or page since ...)"), never copy.
+  const cell = label => { const m = new RegExp(`^\\| ${label} \\| ([^|\\n]{3,200}) \\|\\s*$`, 'm').exec(canon); return m ? flat(m[1]).replace(/\s*\([^()]*\)\s*$/, '') || null : null; };
   // The second door is "Build your AI business" everywhere (Ruling, Krish,
   // 2026-11-18); the canon's row may still be keyed by its older placement
   // name, so either key is read and the label is whatever the canon says.
   const revenueLabel = cell('(?:Revenue engine|Business) door'), revenueLine = cell('(?:Revenue engine|Business) door explanation');
   const problem = cell('Homepage section 1 \\(the problem\\)'), answer = cell('Homepage section 2 \\(how it works\\)');
   const headline = cell('Homepage headline \\(first, and the h1\\)');
+  // The Talk door's name (Ruling, Krish, 2026-12-08: "AI Chief of Staff" is the name of Mindmake's Talk door), and
+  // what it is for in the North Star's own words. Optional: a canon that no longer names it offers no Talk angle.
+  const talkName = /Talk door(?:,[^*\n]{0,160},)? is named \*\*([^*\n]{3,60})\*\*/.exec(northStar)?.[1] ?? /Talk door(?:,[^*\n]{0,160},)? is named \*\*([^*\n]{3,60})\*\*/.exec(canon)?.[1] ?? null;
+  const talkFor = /Talk door, where ([^,*\n]{10,160}), is named/.exec(northStar)?.[1] ?? null;
   return {
     ask: { label: flat(ask[1]), url: ask[2], description: flat(describe[1]) },
     publication: { name: flat(publicationName), url: pub[2] },
@@ -66,6 +71,7 @@ export function parseCanon({ northStar, canon }) {
       answer,
       revenue: revenueLabel && revenueLine ? { label: revenueLabel, line: revenueLine } : null,
     },
+    talk: talkName ? { name: flat(talkName), for: talkFor ? flat(talkFor) : null } : null,
     // Plan section 12, M6 and M12: who buys and what is offered, read here so no
     // stage restates them. Each is null when the canon no longer carries it; a
     // null is never a reason to hold a row, only a reason the shadow says so.

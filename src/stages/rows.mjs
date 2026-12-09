@@ -936,8 +936,11 @@ export function angleLines({ ask, kind, name, c, company, canon }) {
   // The fact to open with matters more than the quote: when both will not fit, the quote gives way.
   const brain = { title: 'Build your AI brain', specific: !!open, line: within(`${open ? `${open} ` : ''}Then the brain door, in the site's words: "${canon.brain}"`) || (open ? within(`${open} Then the brain door.`) : '') || `The brain door, in the site's words: "${canon.brain}"` };
   const intern = site.headline && site.problem && site.answer ? { title: site.headline.replace(/[.!?]+$/, ''), line: within(`Ask how ${f} uses AI today, then the site's two lines: "${site.problem}" "${site.answer}"`) } : null;
-  // A partner's angles are tied to them: their company or what they do, never the same line on every card.
-  const revenue = site.revenue ? { title: site.revenue.label, specific: !!company, line: within(`For the companies ${company ? `${company} backs or runs` : 'they back or run'}, in the site's words: "${site.revenue.line}"`) } : null;
+  // A partner's angles are tied to them: their company or what they do, never the same line on every card. The
+  // Talk door leads (Ruling, Krish, 2026-12-09: partner rows lead with AI Chief of Staff, read live from the canon,
+  // AI brain second); the business door retired on 28 November and is never offered.
+  const talkDoor = canon?.talk ?? null;
+  const talk = talkDoor ? { title: talkDoor.name, specific: !!company, line: within(`For the leaders ${company ? `${company} backs or runs` : 'they back or run'}: the ${talkDoor.name} door${talkDoor.for ? `, where ${talkDoor.for}` : ''}.`) } : null;
   const trained = site.headline && site.problem && site.answer ? { title: site.headline.replace(/[.!?]+$/, ''), specific: !!(company || fact), line: within(`Ask what the people ${company || f} trains do with AI once the course ends, then the site's two lines: "${site.problem}" "${site.answer}"`) } : null;
   const publication = { title: canon.publication.name, line: within(`Point them to ${canon.publication.name} first, at ${canon.publication.url}, so they know what you write before they say yes.`) };
   const start = { title: canon.ask.label, line: within(`The one ask, for a leader with a live problem: ${canon.ask.description}. ${canon.ask.url}`) };
@@ -945,7 +948,7 @@ export function angleLines({ ask, kind, name, c, company, canon }) {
   const order = {
     relationship: [intern, brain],
     introduce: [brain, start],
-    partner: kind === 'ai_trainer' ? [brain, trained] : [revenue, brain],
+    partner: kind === 'ai_trainer' ? [brain, trained] : [talk, brain],
     appear: [publication, brain],
     teach: [intern, publication, brain],
     signal: [reply, start],

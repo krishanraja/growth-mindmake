@@ -561,9 +561,18 @@ test('the second door renamed in the canon, under either row key, is the angle\'
 test('the angles: titled in the canon\'s own words this run, tied to this person, and only what the canon still says', () => {
   const c = { hook: 'His Data Driven newsletter and two board seats, worth asking what patterns he sees.', current_company: 'Example Capital' };
   const partner = angleLines({ ask: 'partner', kind: 'investor', name: 'Avery Example', c, company: 'Example Capital', canon: fullCanon });
-  assert.deepEqual(partner.map(a => a.title), ['Build your AI revenue engine', 'Build your AI brain']);
-  assert.equal(partner[1].line, `Open with what you know: His Data Driven newsletter and two board seats. Then the brain door, in the site's words: "${fullCanon.brain}"`);
-  assert.ok(partner[0].line.includes(`"The pricing, positioning and team you'll need."`), 'the revenue door quoted, not paraphrased');
+  assert.deepEqual(partner.map(a => a.title), ['Build your AI brain'], 'with no Talk door in the canon, the retired business door is never offered');
+  assert.equal(partner[0].line, `Open with what you know: His Data Driven newsletter and two board seats. Then the brain door, in the site's words: "${fullCanon.brain}"`);
+  // Ruling (Krish, 2026-12-09): partner rows lead with the Talk door, AI Chief of Staff, read live from the canon; AI brain second.
+  const talkCanon = { ...parseCanon({ northStar: NORTH_STAR + "\nMindmake's Talk door, where a leader brings the one call they cannot get wrong, is named **AI Chief of Staff**. Ruling.\n", canon: SITE_CANON }), files: canon.files };
+  assert.deepEqual(talkCanon.talk, { name: 'AI Chief of Staff', for: 'a leader brings the one call they cannot get wrong' });
+  const led = angleLines({ ask: 'partner', kind: 'investor', name: 'Avery Example', c, company: 'Example Capital', canon: talkCanon });
+  assert.deepEqual(led.map(a => a.title), ['AI Chief of Staff', 'Build your AI brain']);
+  assert.equal(led[0].line, 'For the leaders Example Capital backs or runs: the AI Chief of Staff door, where a leader brings the one call they cannot get wrong.');
+  assert.ok(led.every(a => !/business door|revenue engine/i.test(`${a.title} ${a.line}`)), 'the retired door is gone from partner cards');
+  // A cell's trailing note in brackets is the canon's own, never card copy.
+  const noted = parseCanon({ northStar: NORTH_STAR, canon: CANON + '\n| Business door | Build your AI business (no door or page since 28 November 2026: the last three ways cards) |\n| Business door explanation | Make, share and earn from your work with AI. |\n' });
+  assert.equal(noted.site.revenue.label, 'Build your AI business');
   assert.deepEqual(angleLines({ ask: 'relationship', name: 'Avery Example', c, company: '', canon: fullCanon }).map(a => a.title), ['Promote your AI from intern to chief of staff', 'Build your AI brain']);
   assert.deepEqual(angleLines({ ask: 'appear', name: 'Avery Example', c, company: '', canon: fullCanon }).map(a => a.title), ['Make Your Mind Up', 'Build your AI brain']);
   assert.deepEqual(angleLines({ ask: 'partner', kind: 'investor', name: 'Avery Example', c, company: '', canon }).map(a => a.title), ['Build your AI brain'], 'a door the canon no longer carries is not offered');
