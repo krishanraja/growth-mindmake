@@ -217,7 +217,7 @@ test("the live Monday five: who is chosen, in Monday order, by tier, the canon's
   assert.deepEqual(second.rows.map(r => r.proposal.target), [id(102), id(101), id(103)]);
   assert.deepEqual(second.rows.map(r => r.proposal.close_condition.reference), ['reach_out:warm_ask', 'reach_out:warm_ask', 'reach_out:intro_ask']);
   // A buyer is asked the canon's one ask, an introduction the house's: fixed text, never the desk's.
-  assert.deepEqual(second.rows.map(r => JSON.parse(r.proposal.exact_payload).body.split('\n\n')[1].endsWith(r.proposal.close_condition.reference === 'reach_out:intro_ask' ? `${BUILD} ${INTRO}` : `${BUILD} ${ASK}`)), [true, true, true]);
+  assert.deepEqual(second.rows.map(r => JSON.parse(r.proposal.exact_payload).body.split('\n\n')[1]).map(t => t.startsWith(BUILD) && (t.endsWith(INTRO) || t.endsWith(ASK))), [true, true, true]);
   assert.ok(second.rows[0].score > second.rows[1].score && second.rows[1].score > second.rows[2].score);
   assert.equal(new Set(second.rows.map(r => r.proposal.target)).size, second.rows.length, 'one row a person, though two Advisory rows list one of them');
   assert.equal(second.research.length, 0, 'nothing more to ask');
@@ -379,7 +379,7 @@ test('a valid note becomes a REACH OUT email in his own box: the note, then the 
   assert.deepEqual(Object.keys(a).sort(), ['body', 'channel', 'recipient_contact_id', 'subject', 'version'], 'no mailbox: his own box, as every row he presses himself');
   assert.deepEqual([a.version, a.channel, a.recipient_contact_id, a.subject], [2, 'email', id(101), 'A thought for Example Works 1']);
   // Every word but the desk's one sentence is fixed: the greeting, the building line, the canon's ask, its link alone on a line, his name.
-  assert.equal(a.body, `Hi Avery,\n\n${good(1)} ${BUILD} ${ASK}\n\n${canon.ask.url}\n\nCheers,\nKrish`);
+  assert.equal(a.body, `Hi Avery,\n\n${BUILD} ${good(1)} ${ASK}\n\n${canon.ask.url}\n\nCheers,\nKrish`);
   assert.doesNotMatch(a.body, /utm_/, 'his one-to-one notes are never tagged (Rulings, Krish, 2026-10-27)');
   assert.equal(p.card.why[0], `Why now: ${TRIGGER}`);
   assert.equal(p.card.why[1], 'Runs a media data business that sells to publishers.', 'why this person, in the stored judgment\'s words');

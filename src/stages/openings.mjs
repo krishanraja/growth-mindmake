@@ -368,7 +368,8 @@ export function warmFrame(canon) {
 /** A warm note's paragraph: the desk's one sentence, the building line, then the one ask; null without an ask. Pure. */
 export function warmNote(sentence, { label, ask = 'buyer' } = {}) {
   const line = ask === 'intro' ? INTRO_ASK : buyerAsk(label);
-  return sentence && line ? `${sentence} ${BUILDING_LINE} ${line}` : null;
+  // His own line opens and the desk's sentence about them follows (Ruling, Krish, 2026-12-10).
+  return sentence && line ? `${BUILDING_LINE} ${sentence} ${line}` : null;
 }
 
 /**
