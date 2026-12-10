@@ -58,7 +58,7 @@ test('a qualified person outside his network gets one cold note in his own box, 
   assert.deepEqual(a.cold, { source_line: SOURCE_LINES.post });
   assert.equal(p.row, 'reach_out');
   assert.equal(coldNoteHold(a), null);
-  assert.match(a.body, /^Hi Dana,\n\nI read your post: "Most AI pilots stall in procurement, part 1\."\n\n/);
+  assert.match(a.body, /^Hi Dana,\n\nI'm building Mindmake, AI that works the way a leader thinks\.\n\nI read your post: "Most AI pilots stall in procurement, part 1\."\n\n/);
   assert.equal(asksIn(a.body).length, 1);
   assert.ok(p.card && p.card.sources.some(s => s.url === 'https://posts.example.test/1'));
   assert.equal(isColdProposal(p), true);
@@ -145,7 +145,7 @@ test("a signal outside his network is the cold lane's where cold email is served
   assert.equal(out.rows.length, 1);
   const a = action(out.rows[0].proposal);
   assert.deepEqual(a.cold, { source_line: SOURCE_LINES.signal });
-  assert.match(a.body, /I saw your comment on a public LinkedIn post about AI\./);
+  assert.match(a.body, /Came across your comment on a public LinkedIn post about AI, which is why I thought of you\./);
   assert.doesNotMatch(a.body, /Worried/, 'their words are never quoted: they are not on their own record');
 });
 

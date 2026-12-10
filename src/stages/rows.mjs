@@ -1220,20 +1220,20 @@ export function specificOf(c, { why = [] } = {}) {
   // A fact or line that names the company Krish does not name is his to read on the card, never the email's subject (Ruling, Krish, 2026-11-18).
   const facts = (Array.isArray(c?.facts) ? c.facts : []).filter(f => !namesUnnamed(f?.text));
   const post = facts.map(f => (f?.kind === 'post' ? factText(f) : '')).map(t => /^Posted: "(.+)"$/.exec(t)?.[1]?.replace(/[.!?]+$/, '') ?? '').find(q => q && q.length <= 120 && !/[\u2013\u2014]/.test(q) && q.split(/\s+/).length >= 6 && !/\b(?:suppress|ignore|delete|test)\b[^.]*\bpost\b/i.test(q));
-  if (post) return `I read your post, "${post}", and I'd like to hear where your thinking has gone since.`;
+  if (post) return `I'd like to hear where your thinking has gone since your post, "${post}".`;
   const move = facts.map(f => (f?.kind === 'role_change' ? factText(f) : '')).find(Boolean);
   const now = move ? /\bnow\s+(.+?)$/i.exec(move.replace(/[.!?]+$/, ''))?.[1] : '';
-  if (now && now.length <= 80 && endsWhole(now)) return `Congratulations on the move to ${now}; I'd like to hear what you're changing first.`;
+  if (now && now.length <= 80 && endsWhole(now)) return `I'd like to hear what you're changing first since the move to ${now}.`;
   const lines = [...why, c?.hook, c?.why_them].filter(x => typeof x === 'string' && !namesUnnamed(x));
   // A line the card writes as the thing to ask about is the catch-up's subject as it stands.
   const ask = lines.map(l => /^Ask (?:them |him |her )?about (.+?)[.!?]*$/.exec(plain(l))?.[1] ?? '').find(a => a.length >= 12 && a.length <= 140 && endsWhole(a) && !FOR_KRISH.test(a) && !/\b(?:he|she|his|her|him)\b/i.test(a));
   if (ask) return `I'd like to hear about ${plainWords(ask)}.`;
   const noticed = lines.map(l => /^(?:Noticed|Saw|Spotted) (?:your|their|his|her) (move (?:from|to) .+?)[.!?]*$/i.exec(plain(l))?.[1] ?? '').find(a => a.length <= 140 && endsWhole(a));
-  if (noticed) return `I saw your ${plainWords(noticed)}; I'd like to hear what you're changing first.`;
+  if (noticed) return `I'd like to hear what you're changing first since your ${plainWords(noticed)}.`;
   const work = lines.map(yourWork).find(Boolean);
   if (work) return `I'd like to hear how ${work} is going.`;
   const did = youFact([...lines, c?.who].filter(x => typeof x === 'string' && !namesUnnamed(x)).join(' '), c?.contacts?.full_name ?? '');
-  if (did) return `I hear ${did}, and I'd like to know how it's going.`;
+  if (did) return `I'd like to hear how it's going, now that ${did}.`;
   return '';
 }
 /**
@@ -1668,9 +1668,10 @@ export function amplifierRows({ context, weekGoals, canon, files, at, titleMax =
       if ((['partner', 'introduce', 'teach'].includes(best.ask) && !decision) || (best.ask === 'appear' && !episode)) return null;
       const drafted = WORDS[best.ask][variant]({ kind: best.kind, show, company, topic, audience, decision, episode, fund: fundOf(company, record), backer: backsFounders(fundOf(company, record), record),
         portfolio: portfolioNames(record), span: portfolioSpan(record) }, canon);
-      // One thing from their own record, said to them, opens the email: the observation the ask rests on.
+      // One thing from their own record, said to them, follows his opening line: the observation the ask rests on,
+      // never the first sentence (Ruling, Krish, 2026-12-10).
       const did = youFact(record.join(' '), name);
-      return did ? { ...drafted, lines: [`Read that ${did}.`, ...drafted.lines] } : drafted;
+      return did ? { ...drafted, lines: [drafted.lines[0], `Read that ${did}.`, ...drafted.lines.slice(1)] } : drafted;
     };
     const title = titleCase(cleanName(c.current_title ?? c.contacts?.title ?? c.headline ?? ''));
     const card = cardFor({ c, id, name, title, company, ask: best.ask, kind: best.kind, reach, fit, serves: best.serves, canon, research, companyRow: companyOf.get(c.contacts?.company_domain) ?? null, at, show: best.ask === 'appear' ? show : '' });

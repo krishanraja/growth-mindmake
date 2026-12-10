@@ -182,7 +182,7 @@ test("a warm buyer with no reason to write: the site is read alongside the month
   const done = pilotRows({ context: warm(1, [siteRead, nothingFound, { ...asked.research[0], status: 'answered', answer: sentence, evidence: [], requested_at: AT, answered_at: AT }]), canon, at: AT, required: true, kind: 'write' });
   assert.equal(done.rows.length, 1);
   const p = done.rows[0].proposal;
-  assert.match(JSON.parse(p.exact_payload).body, /^Hi Avery,\n\nI read on your company site that you help regional publishers/);
+  assert.match(JSON.parse(p.exact_payload).body, /^Hi Avery,\n\nI'm building Mindmake, AI that works the way a leader thinks\. I read on your company site that you help regional publishers/);
   assert.doesNotMatch(p.why, /Why now:/, 'a page of their own site is never said as news');
   assert.match(p.why, /Their company's site: We help regional publishers .* Source: https:\/\/works1\.example\.com\/\./);
   assert.ok(p.card.sources.some(s => s.label === 'Their own site: works1.example.com'));

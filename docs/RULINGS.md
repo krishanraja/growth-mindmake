@@ -413,3 +413,13 @@ Asked how each growth engine should get a creative director, Krish chose the ai-
 - Approving an idea approves a plan behind `strategy`, never a send. Every draft keeps its own gate.
 - No outside source is credited for the method, as the 15 November ruling that nothing from outside is named already holds.
 - No wall moves.
+
+## Never open on the person (Rulings, Krish, 2026-12-10)
+
+Reading an offer email that opened on what the recipient had done, Krish wrote: "\"You've sat in the CRO seat\" is absolutely not what I would say in an email. I absolutely detest emails that start with a basic, generic observation about the person. It's so obviously AI-written." Asked whether the softer openers ("I saw your ...", "Congratulations on ...") should also fail the voice check, and whether this engine's openers should be rewritten, he wrote: "yes, make it a hard fail and rewrite those openers".
+
+- No email or message this engine drafts opens on the recipient. The first sentence after the greeting is his own line; the fact about them comes second, as the reason.
+- The cold note opens on the building line, then the fact (`SIGNAL_LINE` reworded), then the ask. The warm buyer note opens on the building line, then the desk's sentence, then the ask.
+- A catch-up's fixed opening leads with what he wants to hear ("I'd like to hear ..."), never "Congratulations on", "I saw your" or "I hear you". A pitch's "Read that ..." line follows the first line.
+- krish-voice's `recipient_opener` and `observation_opener` (ai-harness #375, control-center #1116) are the check; `tests/openers.test.mjs` holds this engine's fixed openings to them.
+- No wall moves.

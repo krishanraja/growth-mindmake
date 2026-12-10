@@ -116,8 +116,9 @@ export const COLD_ASK = 'Would you be open to a quick call?';
 export const FOLLOW_UP_LINE = 'A short follow-up to my last note, with one thing I have read since.';
 export const COLD_SUBJECT = 'A question about AI and your work';
 export const FOLLOW_UP_SUBJECT = 'One more thing on AI and your work';
-/** The line a signal's note opens with: where we saw them, never their words, which are not on their own record. */
-export const SIGNAL_LINE = 'I saw your comment on a public LinkedIn post about AI.';
+/** The line a signal's note gives as its reason, after his own line: where we saw them, never their words, which are not on their own record.
+ *  Never the note's first sentence (Ruling, Krish, 2026-12-10). */
+export const SIGNAL_LINE = 'Came across your comment on a public LinkedIn post about AI, which is why I thought of you.';
 /** Each source line, one plain line with no link and no address, completing "You're getting this because ...". */
 export const SOURCE_LINES = Object.freeze({
   signal: 'I saw your comment on a public LinkedIn post about AI',
@@ -371,7 +372,8 @@ function factCardLine(f) {
 
 /** The exact words of one cold note, as his own box takes them. Pure. */
 export function coldAction({ c, fact, sourceLine, follows = null }) {
-  const lines = follows ? [FOLLOW_UP_LINE, factLine(fact), COLD_ASK] : [factLine(fact), BUILDING_LINE, COLD_ASK];
+  // His own line opens; the fact about them is the reason, second (Ruling, Krish, 2026-12-10: never open on an observation about the person).
+  const lines = follows ? [FOLLOW_UP_LINE, factLine(fact), COLD_ASK] : [BUILDING_LINE, factLine(fact), COLD_ASK];
   const base = actionFor('email', c.id, c.name ?? '', { subject: follows ? FOLLOW_UP_SUBJECT : COLD_SUBJECT, lines });
   return { ...base, mailbox: 'krish', ...(follows ? { kind: 'follow_up', follows } : {}), cold: { source_line: sourceLine } };
 }
