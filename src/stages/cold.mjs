@@ -118,7 +118,7 @@ export const COLD_SUBJECT = 'A question about AI and your work';
 export const FOLLOW_UP_SUBJECT = 'One more thing on AI and your work';
 /** The line a signal's note gives as its reason, after his own line: where we saw them, never their words, which are not on their own record.
  *  Never the note's first sentence (Ruling, Krish, 2026-12-10). */
-export const SIGNAL_LINE = 'Came across your comment on a public LinkedIn post about AI, which is why I thought of you.';
+export const SIGNAL_LINE = 'A comment of yours on a public LinkedIn post about AI is why you came to mind.';
 /** Each source line, one plain line with no link and no address, completing "You're getting this because ...". */
 export const SOURCE_LINES = Object.freeze({
   signal: 'I saw your comment on a public LinkedIn post about AI',

@@ -145,7 +145,7 @@ test("a signal outside his network is the cold lane's where cold email is served
   assert.equal(out.rows.length, 1);
   const a = action(out.rows[0].proposal);
   assert.deepEqual(a.cold, { source_line: SOURCE_LINES.signal });
-  assert.match(a.body, /Came across your comment on a public LinkedIn post about AI, which is why I thought of you\./);
+  assert.match(a.body, /A comment of yours on a public LinkedIn post about AI is why you came to mind\./);
   assert.doesNotMatch(a.body, /Worried/, 'their words are never quoted: they are not on their own record');
 });
 

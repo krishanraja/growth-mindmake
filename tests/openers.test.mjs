@@ -6,13 +6,13 @@ import { specificOf } from '../src/stages/rows.mjs';
 
 // Never open on the person (Rulings, Krish, 2026-12-10): "I absolutely detest emails that start with a basic,
 // generic observation about the person." The two patterns are krish-voice's recipient_opener and
-// observation_opener (ai-harness #375), checked on the first sentence after an optional greeting.
+// observation_opener (ai-harness #375, widened in #377 to an opener with no subject), checked on the first sentence after an optional greeting.
 const RECIPIENT = /^\s*(?:(?:hi|hey|hello|dear|morning|afternoon|evening)\b[^\n]{0,40}\n+\s*)?(?:you(?:'|’)(?:ve|re)\b|you\s+(?:have|are|run|lead|led|built|build|sat|spent|work|worked|joined|founded|started|clearly|must|recently)\b|your\s+(?:team|company|work|post|posts|article|background|career|role|experience|recent|business)\b|i\s+hope\s+(?:this|you|your|all|things|the|life|work|everything)\b)/iu;
-const OBSERVATION = /^\s*(?:(?:hi|hey|hello|dear|morning|afternoon|evening)\b[^\n]{0,40}\n+\s*)?(?:i\s+(?:saw|noticed|see|read|hear|heard|came\s+across)\s+(?:that\s+)?(?:you|your)\b|congrat(?:s|ulations)\s+on\b|(?:loved|enjoyed)\s+your\b)/iu;
+const OBSERVATION = /^\s*(?:(?:hi|hey|hello|dear|morning|afternoon|evening)\b[^\n]{0,40}\n+\s*)?(?:i\s+(?:saw|noticed|see|read|hear|heard|came\s+across)\s+(?:that\s+)?(?:you|your)\b|(?:saw|noticed|spotted|read|came\s+across)\s+(?:that\s+)?your\b|congrat(?:s|ulations)\s+on\b|(?:loved|enjoyed)\s+your\b)/iu;
 const opensOnThem = t => RECIPIENT.test(t) || OBSERVATION.test(t);
 
 test('the patterns catch the openers Krish ruled out', () => {
-  for (const t of ["Hi mate,\n\nYou've sat in the CRO seat.", 'I saw your comment on a public LinkedIn post about AI.', 'Congratulations on the move to Example.', 'I hear you lead AI strategy.'])
+  for (const t of ["Hi mate,\n\nYou've sat in the CRO seat.", 'I saw your comment on a public LinkedIn post about AI.', 'Congratulations on the move to Example.', 'I hear you lead AI strategy.', 'Came across your comment on a public LinkedIn post about AI.'])
     assert.ok(opensOnThem(t), t);
   assert.ok(!opensOnThem(`Hi Dana,\n\n${BUILDING_LINE}`));
 });
@@ -24,7 +24,7 @@ test('a cold note opens on his own line, with the fact about them second', () =>
     assert.ok(!opensOnThem(body), body);
     assert.ok(body.split('\n\n')[1].startsWith(BUILDING_LINE), body);
   }
-  assert.ok(!opensOnThem(SIGNAL_LINE) || !SIGNAL_LINE.startsWith('I saw'), 'the signal line no longer reads as an opener');
+  assert.ok(!opensOnThem(SIGNAL_LINE), 'the signal line is no observation opener even on its own');
 });
 
 test("a warm buyer note opens on his own line, before the desk's sentence", () => {
