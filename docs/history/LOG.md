@@ -2,6 +2,12 @@
 
 The dated records of this engine's sessions, newest first. NOW.md names this file as its history log; scripts/check-drift.mjs fails when it is missing. The completion record stays docs/RELEASE.md.
 
+## 2026-12-10: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-10, to keep the session pack under 36 KB; newest first.
+
+- words for his personal LinkedIn (an action on channel linkedin or linkedin_post) pass Control Center's voice check on the linkedin channel, and are held when that check is not served or cannot be read, since nothing checks a composer post later; a LinkedIn note is checked as a message; AGENTS.md and GET-GOING 1.4 say a post reads krish-voice and his approved taste live before it is planned or drafted. (2026-12-10)
+
 ## 2026-12-09: older NOW.md lines
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-09, to keep the session pack under 36 KB; newest first.
