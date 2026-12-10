@@ -197,7 +197,8 @@ test('the command writes only under runtime/, prints counts and paths but no fig
     const printed = JSON.parse(logs.at(-1));
     assert.deepEqual(printed.findings, { fail: 2, watch: 12, unknown: 1, not_applicable: 1, pass: 13 });
     assert.equal(printed.platforms_contacted, 0);
-    assert.equal(/Search|synthetic term|530|400|GBP/.test(logs.at(-1)), false, 'no figure or name reaches the terminal');
+    // The test's own output path carries the process id, which can hold 530 or 400: read only what the command says.
+    assert.equal(/Search|synthetic term|530|400|GBP/.test(logs.at(-1).split(out).join('')), false, 'no figure or name reaches the terminal');
     for (const p of printed.written) { assert.ok(p.startsWith(`${out}/`), p); assert.ok((await stat(new URL(`../${p}`, import.meta.url))).size > 100, p); }
     const written = JSON.parse(await readFile(new URL(`../${printed.written[0]}`, import.meta.url), 'utf8'));
     assert.deepEqual(written, auditAccounts(await json(), { at: AT }), 'the file is the pure report, byte for byte');

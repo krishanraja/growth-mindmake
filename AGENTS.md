@@ -47,7 +47,7 @@ Each is in docs/RULINGS.md word for word, with his quotes; a line here says what
 - A catch-up is written as a person writes one (Ruling, Krish, 2026-11-06): a while, why now, why you, a quick chat.
 - One voice (Rulings, Krish, 2026-11-07): emails pass the voice check.
 - His voice lives in krish-voice (Ruling, Krish, 2026-12-10): his LinkedIn posts read it and his taste first and are held unless the linkedin voice check passes (GET-GOING 1.4).
-- Never open on the person (Rulings, Krish, 2026-12-10): no email or message opens on an observation about the recipient; his own line goes first and the fact about them second, held by tests/openers.test.mjs.
+- Never open on the person (Rulings, Krish, 2026-12-10): his own line first, the fact about them second.
 - The reader check (Ruling, Krish, 2026-11-10): fresh simulated readers read drafts in shadow, never as evidence, and earn weight only on real replies or are retired.
 - AEO-Engine is the one AI-answers specialist (Ruling, Krish, 2026-11-12): this engine never asks an AI assistant itself; it asks AEO for Mindmake's AI-answer work through the protocol (1.22.0) with the weekly review's planned questions, and reads its standing back.
 - AEO's win kits reach him through each venture's engine (Ruling, Krish, 2026-11-13): where Control Center serves the detail, the run reads AEO's kits for Mindmake and its portfolio into memory only, reports counts, and says no stage uses them yet; it re-asks AEO once for an exact list whose digest differs, and no wall moves.
