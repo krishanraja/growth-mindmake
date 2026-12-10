@@ -42,7 +42,7 @@ Lifecycle: building. The detail is in `README.md`.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-10): when 1.4's linkedin-thinking stage is built, its actions use channel linkedin so this check covers them.
+- Next (2026-12-10): the next live run's report says "Protocol copy: current (1.60.0)".
 - Waiting on Krish: signing this week's spec on his list (`gms-2026-11-09`) by 15 November, when it expires; the Google Analytics settings (key event `brief_submit`, custom dimensions `brief_route` and `brief_step`).
 - North Star check (2026-12-10): holds.
 
