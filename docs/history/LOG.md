@@ -6,6 +6,12 @@ The dated records of this engine's sessions, newest first. NOW.md names this fil
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-10, to keep the session pack under 36 KB; newest first.
 
+- tests/ads.test.mjs no longer fails when the CI process id holds 530 or 400: its figure check now reads the command's line with the test's own output path taken out (proved with a forced runtime/ads-test-15304000 path: the old test fails, the new one passes). The AGENTS.md line for the 10 Dec "never open on the person" ruling is shortened, which brings the session pack back under PACK_MAX minus HEADROOM (tests/trim-now.test.mjs had gone red on main after #183); the full ruling stays in docs/RULINGS.md. (2026-12-10)
+
+## 2026-12-10: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-10, to keep the session pack under 36 KB; newest first.
+
 - No email or message this engine drafts opens on the recipient any more (Rulings, Krish, 2026-12-10, in docs/RULINGS.md). The cold note and the warm buyer note open on the building line with the fact about them second; SIGNAL_LINE is reworded ("A comment of yours on a public LinkedIn post about AI is why you came to mind."); catch-up fixed openings lead with "I'd like to hear ..."; a pitch's "Read that ..." line follows its first line. tests/openers.test.mjs holds the fixed openings to krish-voice's recipient_opener and observation_opener (negative control: restoring the old cold order fails it). Golden digests re-recorded for the wording change only: report counts unchanged, 7 digests moved. (2026-12-10)
 
 ## 2026-12-10: older NOW.md lines

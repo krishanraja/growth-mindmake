@@ -42,7 +42,7 @@ Lifecycle: building. The detail is in `README.md`.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-10): ai-harness #375 and control-center #1116 make observation_opener a hard fail on Krish's yes. The desk's own opening prompts still ask for "I saw ..." sentences; they now always sit second, so they pass. The cold note's existing warnings (41 words, a 7-word subject) are unchanged approved text.
+- Next (2026-12-10): the pack now sits about 20 bytes under its ceiling after trimming, so the next AGENTS.md addition will trip trim-now again; a session should trim AGENTS.md or the specs before adding to it.
 - Waiting on Krish: signing this week's spec on his list (`gms-2026-11-09`) by 15 November, when it expires; the Google Analytics settings (key event `brief_submit`, custom dimensions `brief_route` and `brief_step`).
 - North Star check (2026-12-10): holds.
 

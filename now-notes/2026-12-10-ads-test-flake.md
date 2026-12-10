@@ -1,3 +1,0 @@
-Status: tests/ads.test.mjs no longer fails when the CI process id holds 530 or 400: its figure check now reads the command's line with the test's own output path taken out (proved with a forced runtime/ads-test-15304000 path: the old test fails, the new one passes). The AGENTS.md line for the 10 Dec "never open on the person" ruling is shortened, which brings the session pack back under PACK_MAX minus HEADROOM (tests/trim-now.test.mjs had gone red on main after #183); the full ruling stays in docs/RULINGS.md.
-Next: the pack now sits about 20 bytes under its ceiling after trimming, so the next AGENTS.md addition will trip trim-now again; a session should trim AGENTS.md or the specs before adding to it.
-North Star check (2026-12-10): holds.
