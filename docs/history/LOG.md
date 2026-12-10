@@ -6,6 +6,12 @@ The dated records of this engine's sessions, newest first. NOW.md names this fil
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-10, to keep the session pack under 36 KB; newest first.
 
+- No email or message this engine drafts opens on the recipient any more (Rulings, Krish, 2026-12-10, in docs/RULINGS.md). The cold note and the warm buyer note open on the building line with the fact about them second; SIGNAL_LINE is reworded ("A comment of yours on a public LinkedIn post about AI is why you came to mind."); catch-up fixed openings lead with "I'd like to hear ..."; a pitch's "Read that ..." line follows its first line. tests/openers.test.mjs holds the fixed openings to krish-voice's recipient_opener and observation_opener (negative control: restoring the old cold order fails it). Golden digests re-recorded for the wording change only: report counts unchanged, 7 digests moved. (2026-12-10)
+
+## 2026-12-10: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-10, to keep the session pack under 36 KB; newest first.
+
 - docs/control-center/ holds Control Center's protocol bundle 1.60.0 byte for byte (bundle_sha256 c20f8641), so each run's protocol line reads current; the report test leaves out systems_states and reading, which the new schema adds for the internal-auditor and the ai-observatory alone. (2026-12-10)
 
 ## 2026-12-10: older NOW.md lines
