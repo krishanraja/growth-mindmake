@@ -13,22 +13,29 @@ import { enginePlan } from './engine.mjs';
 import { validateStrategicRead, strategicPlan, outcomeScorecard } from './strategy.mjs';
 import { readVoice } from './stages/draft.mjs';
 import { amplifierRows, rankRows, pitchOffReviews, sharedBodies, brokenEmails, shownLine, shownHistory, ROWS, PER_ROW, TITLE_MAX, TITLE_MAX_BRIEF, withoutBounced } from './stages/rows.mjs';
-import { signalRequests, signalRows } from './stages/signals.mjs';
+import { signalRequests, signalRows, sentimentCounts, sentimentLine } from './stages/signals.mjs';
+import { ownPostRequests, ownPostLine, ownPostsProfile } from './stages/ownposts.mjs';
 import { circleRequests, circlePeople, circleFromNetwork, takesCircle, circleAnswer, CIRCLE_VERSION } from './stages/circle.mjs';
 import { mirrorPlan, takesMirror, MIRROR_VERSION } from './stages/mirror.mjs';
 import { readCanon, readRecord, blobSha, CanonError } from './stages/canon.mjs';
 import { pitchRows, lookupRequests } from './stages/pitches.mjs';
 import { readLadder, ladderTarget, readNorthStar, readConstraints, stopgapProposal, readStopgap, readSpecCounts, goodMeetingsObjective, goodMeetingsLine, bookings, bookingObjectives, bookingLine, visibilityTargets, STOPGAP_PREFIX, MEETINGS_VERSION, meetingsServed, readMeetings, countGood, tappedObjective, tappedLine, originCandidates, readUpcoming, upcomingLine, pathsFor, NEXT_PATHS, PATHS_VERSION } from './stages/meetings.mjs';
 import { readWeb, trafficLines, bookedHosts } from './stages/traffic.mjs';
+import { readTracking, trackingAudit, trackingLine } from './stages/tracking.mjs';
 import { readCredits, creditsLine, CREDITS_VERSION, CREDITS_SPENT_MAX } from './stages/credits.mjs';
-import { weekSpec, defaultSpec, parseSpec, compiledDrift, STAGE_CAPS, SPEC_PREFIX, FIRST_SPEC_WEEK, summary as capsSummary } from './crew/compile.mjs';
+import { weekSpec, defaultSpec, parseSpec, compiledDrift, STAGE_CAPS, SPEC_PREFIX, FIRST_SPEC_WEEK, NO_ASKS, summary as capsSummary } from './crew/compile.mjs';
 import { crewShadow } from './crew/shadow.mjs';
 import { libraryListing } from './crew/library.mjs';
 import { guestsShadow } from './stages/guests.mjs';
 import { visibilityShadow } from './stages/visibility.mjs';
 import { roomsShadow } from './stages/rooms.mjs';
+import { citedRows, citedLine } from './stages/cited.mjs';
 import { pilotsShadow, pilotRows, pilotHolds, pilotLine, isWarmProposal, othersThisRun, readDeals, dealsLine } from './stages/pilots.mjs';
 import { warmFrame } from './stages/openings.mjs';
+import { morningQa, morningHolds, morningLengthLine, engineVocabulary } from './stages/morning.mjs';
+import { sendCounts, sendsLine } from './stages/sends.mjs';
+import { callPreps, callPrepLine, takesCallPrep, callPrepField, callPrepAnswer, CALL_PREP_VERSION, CALL_PREP_MAX } from './stages/callprep.mjs';
+import { takesCompanyRead, companyReadRequests, companyReadLine } from './stages/company.mjs';
 import { briefsShadow } from './stages/pitches.mjs';
 import { qualifyShadow } from './stages/qualify.mjs';
 import { playsShadow } from './stages/plays.mjs';
@@ -43,6 +50,11 @@ import { wins as readWins, winsLine } from './stages/wins.mjs';
 import { poolOf, lanesLine, laneHistory, starvedLanes, poolFlat, starvedProposal, sourcingRequests, checkIn, stoppedPlans, STARVED_RUNS, CHECK_IN_DAYS, CHECK_IN_PREFIX, STARVED_PREFIX, CAPPED } from './stages/momentum.mjs';
 import { readProofRuns, readiness, readinessLine, route, enforce } from './crew/switch.mjs';
 import { voiceHolds, voiceHoldLine } from './stages/voice.mjs';
+import { unnamedHeld, unnamedHoldLine, decisionNamesUnnamed } from './stages/unnamed.mjs';
+import { readGate, coldGateFor, gateLine, isColdHold, footerOf } from './stages/compliance.mjs';
+import { coldRows, coldLine, coldHolds, takesCold, isColdProposal, COLD_VERSION } from './stages/cold.mjs';
+import { askRows, askHolds, askLine, leaveForAsks, askOutcomes, askTest, batchProposal, isAskProposal, askWordText, parseBatch, talkLinkOn, takesAsks, ASK_LANE, ASKS_MAX, LANE_A_VERSION } from './stages/asks.mjs';
+import { recoveryStep, consensusStep } from './stages/divergent.mjs';
 import { readInstruction, takesEngineState, rowGoals, instructionSeen, lastAck, instructionWork, priorities, obsessions, nextSteps, engineState, ENGINE_STATE_VERSION, ENGINE_STATE_KEYS } from './stages/instruction.mjs';
 
 export const ENGINE_ID = 'growth-mindmake';
@@ -141,6 +153,12 @@ const repoRoot = new URL('../', import.meta.url);
 export async function engineFiles() {
   return Promise.all(WORD_FILES.map(async path => ({ repo: ENGINE_REPO, path, sha: blobSha(await readFile(new URL(path, repoRoot), 'utf8')) })));
 }
+/** Every file an email's fixed words come from: the row word files and the warm, cited and opening notes. Its string literals are the morning QA's own words (src/stages/morning.mjs). */
+export const MORNING_WORD_FILES = [...WORD_FILES, 'src/stages/pilots.mjs', 'src/stages/cited.mjs', 'src/stages/openings.mjs'];
+const MORNING_WORD_TEXT = await Promise.all(MORNING_WORD_FILES.map(path => readFile(new URL(path, repoRoot), 'utf8')));
+/** The cold lane's words (GET-GOING 1.3): its fixed lines are its own vocabulary in the morning QA, and the file is named in each cold note's source_revision. */
+export const COLD_WORD_FILE = 'src/stages/cold.mjs';
+const COLD_WORD_TEXT = await readFile(new URL(COLD_WORD_FILE, repoRoot), 'utf8');
 /** Control Center only ever adds within 1.x, so any 1.x directive is read (ENGINE-PROTOCOL.md, "Versions"). Requiring 1.0.0 exactly stopped every run from 2026-10-19 on directive_invalid. */
 const SERVED = /^1\.\d+\.\d+$/;
 
@@ -165,6 +183,8 @@ export function readDirective(value) {
     constraints: readConstraints(d),
     // 1.10.0: mindmake.co's Google Analytics readings, for the Measurement Specialist's traffic lines. Never an objective.
     web: readWeb(d.web_analytics),
+    // 1.10.0 and 1.13.0: the same block read whole (health, daily, coverage) for the tracking check, never the measurement id.
+    tracking: readTracking(d.web_analytics),
     // 1.35.0 (I-25): the folders and file titles under 03_Growth, from Control Center's daily Drive read, for the Librarian.
     library: libraryListing(d.library),
     // 1.16.0: the prepaid credits block, kept raw: it is trusted only where the capabilities say features.credits (readCredits).
@@ -479,7 +499,7 @@ export function assetsHold(a, { allowed = false } = {}) {
 export const ACTIVITY_MAX = 40, HOLDS_MAX = 40;
 // The lines a full report must still carry: the gap line, the AI answers and kits, the switch's lines and the crew's
 // (later runs count proof runs from the crew's lines). Audit gm-2, 14 November 2026: the cap had cut the AI-answer lines.
-export const KEPT_LINE = /^(?:Gap: |AI answers|AI-answer kits|Switch (?:readiness|route): |Crew (?:lints|checks), )/;
+export const KEPT_LINE = /^(?:Gap: |AI answers|AI-answer kits|Switch (?:readiness|route): |Crew (?:lints|checks), |Cold lane: |Recovery plays?:? |Consensus map: |Sentiment counts )/;
 // The ported standards' one line each, in shadow beside Control Center's own verdicts (plan section 12).
 export const STANDARD_LINE = /^(?:Guest standard|Visibility standard|Room scoring|Pilot machine|Outreach briefs|Ingest gate|Focus playbooks|Suppression|Places and questions), in shadow: |^(?:guestsShadow|visibilityShadow|roomsShadow|pilotsShadow|briefsShadow|qualifyShadow|playsShadow|suppressionShadow|placesShadow): /;
 
@@ -514,7 +534,7 @@ export function fitHolds(holds, max = HOLDS_MAX) {
 }
 
 /** Build the report envelope exactly as engine-report.schema.json, then check it against that schema. */
-export function buildReport({ run_id, mode, observed_at, source, status, objectives, activity, proposals, events = [], holds, schema_version = SCHEMA_VERSION, origin_candidates = null, withdrawn = null, suppression = null, taxonomy = null, credits_spent = null, found_routes = null, circle = null, mirror = null, engine_state = null }) {
+export function buildReport({ run_id, mode, observed_at, source, status, objectives, activity, proposals, events = [], holds, schema_version = SCHEMA_VERSION, origin_candidates = null, withdrawn = null, suppression = null, taxonomy = null, credits_spent = null, found_routes = null, circle = null, mirror = null, engine_state = null, call_prep = null }) {
   // 1.16.0: credits_spent goes out only when this run spent something, and raises the report to the version that carries it.
   const spent = Array.isArray(credits_spent) && credits_spent.length ? credits_spent.slice(0, CREDITS_SPENT_MAX) : null;
   // 1.18.0: found_routes goes out only when there is one, and raises the report to the version that carries it.
@@ -530,6 +550,11 @@ export function buildReport({ run_id, mode, observed_at, source, status, objecti
   if (Object.keys(state).length) version = laterVersion(version, ENGINE_STATE_VERSION);
   // 1.24.0: a candidate on one of the four full-funnel paths raises the report to the version that carries them (originCandidates sends one only where pathsFor allows it).
   if (origin_candidates?.some(c => NEXT_PATHS.includes(c?.path))) version = laterVersion(version, PATHS_VERSION);
+  // 1.40.0: call prep goes out only when there is one (callPrepField sends one only where takesCallPrep allows it), and raises the report to the version that carries it.
+  const preps = Array.isArray(call_prep) && call_prep.length ? call_prep.slice(0, CALL_PREP_MAX) : null;
+  if (preps) version = laterVersion(version, CALL_PREP_VERSION);
+  // 1.39.0: a cold email action (its `cold.source_line`) is refused in an older report, so one raises the report to it (GET-GOING 1.3).
+  if (Array.isArray(proposals) && proposals.some(isColdProposal)) version = laterVersion(version, COLD_VERSION);
   const body = {
     schema_version: version, engine_id: ENGINE_ID, product_slug: PRODUCT_SLUG, run_id, mode, observed_at, source, status,
     objectives, activity: fitActivity(activity).map(line => ({ line: cut(line, 500), evidence_url: null })),
@@ -547,7 +572,9 @@ export function buildReport({ run_id, mode, observed_at, source, status, objecti
     ...(people ? { circle: people } : {}),
     ...(mirror ? { mirror } : {}),
     // Krish's instruction and the engine's state (1.20.0), only where the directive says features.engine_state.
-    ...state
+    ...state,
+    // Call prep for each meeting tomorrow, shown on its card in Pipeline (1.40.0), only where Control Center takes it.
+    ...(preps ? { call_prep: preps } : {})
   };
   const report = { ...body, payload_sha256: reportDigest(body) };
   const errors = schemaErrors(REPORT_SCHEMA, report);
@@ -626,7 +653,7 @@ const mergeResearch = (fresh, known) => [...fresh, ...known.filter(r => !fresh.s
  * desk's daily cap by searchesLeft and withinSearches); a synthetic run
  * asks for nothing. Counts only leave this function for the printed outcome.
  */
-export async function fiveRows({ cc, context, directive, capabilities, mode, at, clock, canonReader = readCanon, wordFiles = engineFiles, recordReader = readRecord, briefs = false, pitches = false, caps = STAGE_CAPS, wins = null, sourcing = [], shown = null }) {
+export async function fiveRows({ cc, context, directive, capabilities, mode, at, clock, canonReader = readCanon, wordFiles = engineFiles, recordReader = readRecord, briefs = false, pitches = false, caps = STAGE_CAPS, wins = null, sourcing = [], shown = null, morningCheck = morningQa, gate = null, history = null, coldEligibility = undefined, ownProfile = null, asksBatch = null, offerRuled = false }) {
   // 1.7.0: the title shares the card with the line under it, so it is shorter.
   const titleMax = briefs ? TITLE_MAX_BRIEF : TITLE_MAX;
   const holds = [], activity = [], counts = { prepared: 0, held: 0, research_asked: 0, research_answered: 0, lookups_asked: 0, sourcing_asked: 0 };
@@ -645,9 +672,20 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, at,
   const openingKind = Array.isArray(capabilities?.research?.kinds) && capabilities.research.kinds.includes('write') ? 'write' : 'question';
   // Row people with no address are looked up where Control Center records a route for any contact (features.person_routes, krishanraja/control-center#656).
   const personRoutes = mode === 'live' && capabilities?.features?.person_routes === true && capabilities?.features?.research === true;
+  // His own posts are read only where the research desk advertises both kinds they need (GET-GOING 1.4, own-post-engagers); held otherwise, consumer-pending.
+  const ownProfileRead = ownPostsProfile({ mode, capabilities, profile: ownProfile });
   // 5.13: deals gone quiet become catch-ups only where Control Center serves them in detail (features.deals_detail, protocol 1.30.0).
   const dealCatchups = capabilities?.features?.deals_detail === true;
-  const amplifiersFirst = amplifierRows({ context: ctx, weekGoals: directive.week_goals, canon, files, at, titleMax, fitFloor: caps.fit_floor, wins, openingsRequired, personRoutes, openingKind, dealCatchups });
+  // Plan item A2: a company's own site, read free by the desk once Control Center lists `company_read` among its research kinds,
+  // for someone about to be written to whose opening has nothing of their own to cite (src/stages/company.mjs).
+  const companyReads = openingsRequired && takesCompanyRead(capabilities);
+  const amplifiersFirst = amplifierRows({ context: ctx, weekGoals: directive.week_goals, canon, files, at, titleMax, fitFloor: caps.fit_floor, wins, openingsRequired, personRoutes, openingKind, dealCatchups, companyReads });
+  // GET-GOING 1.3: the cold lane, only where Control Center serves cold email at 1.39.0 and the full card (src/stages/cold.mjs).
+  // Its notes are REACH OUT rows in his own box, at most three a New York day, under the week spec's REACH OUT cap when tighter.
+  const coldOn = takesCold(capabilities) && pitches;
+  const coldFiles = [...files, { repo: ENGINE_REPO, path: COLD_WORD_FILE, sha: blobSha(COLD_WORD_TEXT) }, { repo: ENGINE_REPO, path: 'src/stages/openings.mjs', sha: blobSha(MORNING_WORD_TEXT[MORNING_WORD_FILES.indexOf('src/stages/openings.mjs')]) }].slice(0, 8);
+  const coldCap = caps.rows.reach_out?.on === false ? 0 : caps.rows.reach_out?.max;
+  const coldArgs = (r, taken) => ({ context: ctx, research: r, gate, canon, at, taken, history, capabilities, files: coldFiles, titleMax, weekGoals: directive.week_goals, cap: coldCap, ...(coldEligibility ? { eligibility: coldEligibility } : {}) });
   // Ruling (Krish, 2026-10-28): who is in his network is Control Center's routes[id].in_network, read only where it says it serves it.
   const networkRoutes = capabilities?.features?.network_routes === true;
   const record = pitches ? await recordReader() : null;
@@ -661,11 +699,13 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, at,
   // skipped before anything is spent on them (othersThisRun). Their trigger questions and notes join the round.
   const isOpening = r => typeof r?.request_id === 'string' && r.request_id.startsWith('open:');
   const othersFirst = othersThisRun({
-    rows: [...amplifiersFirst.rows, ...signalRows({ context: ctx, research, weekGoals: directive.week_goals, canon, files, at, titleMax }).rows, ...(pitchedFirst?.krishRows ?? [])],
+    rows: [...amplifiersFirst.rows, ...signalRows({ context: ctx, research, weekGoals: directive.week_goals, canon, files, at, titleMax, coldLane: coldOn }).rows, ...(pitchedFirst?.krishRows ?? [])],
     openings: [...amplifiersFirst.research, ...(pitchedFirst?.openings ?? [])].filter(isOpening), proposals: pitchedFirst?.proposals ?? [],
   });
-  const pilotArgs = (r, taken) => ({ context: ctx, canon, research: r, at, files, titleMax, lane: caps.rows.reach_out, taken, required: openingsRequired, kind: openingKind, weekGoals: directive.week_goals, fitFloor: caps.fit_floor });
+  const pilotArgs = (r, taken) => ({ context: ctx, canon, research: r, at, files, titleMax, lane: caps.rows.reach_out, taken, required: openingsRequired, kind: openingKind, weekGoals: directive.week_goals, fitFloor: caps.fit_floor, companyReads });
   const pilotsFirst = pilotRows(pilotArgs(research, othersFirst));
+  // The cold lane's first pass: what it would ask the desk for, so its research joins this run's bounded round.
+  const coldFirst = coldOn ? coldRows(coldArgs(research, new Set([...othersFirst, ...othersThisRun({ rows: pilotsFirst.rows })]))) : null;
   // The trigger questions the desk took this run: the row's own pass reads them back as asked, so they are counted here.
   let pilotAsked = 0;
   let pitchOpenings = [];
@@ -681,7 +721,8 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, at,
     let left = searchesLeft({ capabilities, research, at });
     const fit = list => { const kept = withinSearches(list, lookupIds, left); left -= kept.filter(r => r.kind === 'search').length; return kept; };
     // The circle lane's daily questions come after the addresses and the sourcing (Ruling, Krish, 2026-11-05), only where Control Center files what they find.
-    const circleAsks = takesCircle(capabilities, REPORT_SCHEMA) ? circleRequests({ research, at }) : [];
+    // A signed asks-only week (GET-GOING 1.11) pauses the circle lane with every other lane: no question asked, nobody sent.
+    const circleAsks = takesCircle(capabilities, REPORT_SCHEMA) && !caps.asks?.only ? circleRequests({ research, at }) : [];
     // The openings come straight after the lookups (Ruling, Krish, 2026-10-31: lookups first in the round); any the round cannot take go in the next.
     const openings = [...pitchOpenings, ...amplifiersFirst.research.filter(isOpening), ...pilotsFirst.research.filter(isOpening)];
     // A warm buyer's trigger question comes straight after the lookups, ahead of the openings, the row people's lookups and every
@@ -690,6 +731,12 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, at,
     // Row people's lookups come after the pitches' and invites' (Ruling, Krish, 2026-10-31), PERSON_LOOKUPS_PER_RUN a run.
     const personLookups = personRoutes ? lookupRequests({ guests: amplifiersFirst.lookups ?? [], research, at, max: PERSON_LOOKUPS_PER_RUN }).requests : [];
     if (personRoutes) counts.person_lookups_asked = 0;
+    // The company reads come after the warm buyers' trigger questions and before the openings, at most five a run inside the desk's day:
+    // the warm buyers' first, then the close ties'. A site read in the first round lets its opening be asked in the second.
+    const reads = companyReads ? companyReadRequests({ wants: [...(pilotsFirst.company_reads ?? []), ...(amplifiersFirst.company_reads ?? []), ...(coldFirst?.company_reads ?? [])], research, at, capabilities }) : [];
+    // A qualified cold prospect with nothing specific on file asks once, after the row people's lookups (GET-GOING 1.3).
+    const coldAsks = coldFirst?.research ?? [];
+    if (reads.length) { counts.company_reads_asked = 0; counts.company_reads_answered = 0; }
     // Control Center refuses a whole call for one bad request (an id twice, 400; an id asked before in other words, 409),
     // so a request is sent once in a round, by its id and by its words about one person (the warm buyers' and the amplifier
     // rows' profile question for the same person is one question), and a call it refuses is asked one request at a time:
@@ -708,7 +755,7 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, at,
     };
     // A trigger question counts as asked this run only when the desk ran it now: a replay of a stored answer is not a new question.
     const ranNow = r => r.status !== 'over_cap' && Date.parse(r.requested_at ?? '') >= Date.parse(at) - 15 * 60000;
-    let pending = fit(once([...lookups.requests, ...pilotAsks, ...openings, ...personLookups, ...sourcing, ...circleAsks, ...amplifiersFirst.research.filter(r => !isOpening(r)), ...signalRequests({ voices: ctx.voices, research, at })]).slice(0, RESEARCH_ROUND));
+    let pending = fit(once([...lookups.requests, ...pilotAsks, ...reads, ...openings, ...personLookups, ...coldAsks, ...sourcing, ...circleAsks, ...amplifiersFirst.research.filter(r => !isOpening(r)), ...ownPostRequests({ research, at, profile: ownProfileRead }), ...signalRequests({ voices: ctx.voices, research, at })]).slice(0, RESEARCH_ROUND));
     let down = false;
     for (let round = 0; round < 2 && pending.length && !down; round++) {
       for (let i = 0; i < pending.length; i += RESEARCH_BATCH) {
@@ -719,6 +766,8 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, at,
           counts.research_asked += sent.length;
           counts.research_answered += got.filter(r => r.status === 'answered').length;
           pilotAsked += got.filter(r => pilotAsks.some(q => q.request_id === r.request_id) && ranNow(r)).length;
+          if (reads.length) { counts.company_reads_asked += sent.filter(r => reads.includes(r)).length; counts.company_reads_answered += got.filter(r => r.status === 'answered' && reads.some(q => q.request_id === r.request_id)).length; }
+          if (coldAsks.length) counts.cold_asked = (counts.cold_asked ?? 0) + sent.filter(r => coldAsks.includes(r)).length;
           if (round === 0) { if (personRoutes) counts.person_lookups_asked += sent.filter(r => personLookups.includes(r)).length; counts.lookups_asked += sent.filter(r => lookups.requests.includes(r)).length; counts.sourcing_asked += sent.filter(r => sourcing.includes(r)).length; counts.circle_asked = (counts.circle_asked ?? 0) + sent.filter(r => circleAsks.includes(r)).length; }
           research = mergeResearch(got, research);
         } catch {
@@ -731,7 +780,10 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, at,
       // A trigger the desk found this round gets its note asked for in the next, so a warm buyer can be written to in the same run;
       // a trigger question the first round had no room for is carried into the next.
       const pilotNotes = pilotRows(pilotArgs(research, othersFirst)).research.filter(r => isOpening(r) && !openings.some(o => o.request_id === r.request_id));
-      pending = fit(once([...[...openings, ...pilotNotes, ...pilotAsks].filter(r => !askedIds.has(r.request_id)), ...signalRequests({ voices: ctx.voices, research, at })]).slice(0, RESEARCH_ROUND));
+      // A close tie whose opening had nothing to cite in the first round, and whose company's site was read there, gets its opening asked now.
+      const siteNotes = reads.length ? amplifierRows({ context: ctx, weekGoals: directive.week_goals, canon, files, at, titleMax, fitFloor: caps.fit_floor, wins, research: mergeResearch(research, ctx.research ?? []), openingsRequired, personRoutes, openingKind, dealCatchups })
+        .research.filter(r => isOpening(r) && !openings.some(o => o.subject_ref === r.subject_ref)) : [];
+      pending = fit(once([...[...openings, ...pilotNotes, ...siteNotes, ...pilotAsks, ...reads, ...coldAsks].filter(r => !askedIds.has(r.request_id)), ...ownPostRequests({ research, at, profile: ownProfileRead }), ...signalRequests({ voices: ctx.voices, research, at })]).slice(0, RESEARCH_ROUND));
     }
     if (refused.length) holds.push({ reason: 'research_refused', detail: `${refused.length} research request${refused.length === 1 ? '' : 's'} Control Center refused ${refused.length === 1 ? 'was' : 'were'} left out, each holding only its own row; the rest of the round ran.` });
     // Someone filed this run has no routes in the context read before it: read it again once.
@@ -742,7 +794,7 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, at,
   }
   // Read again with this run's research, so an opening the desk wrote in this run is used in this run.
   const amplifiers = amplifierRows({ context: ctx, weekGoals: directive.week_goals, canon, files, at, titleMax, fitFloor: caps.fit_floor, wins, research: mergeResearch(research, ctx.research ?? []), openingsRequired, personRoutes, openingKind, dealCatchups });
-  const signals = signalRows({ context: ctx, research, weekGoals: directive.week_goals, canon, files, at, titleMax });
+  const signals = signalRows({ context: ctx, research, weekGoals: directive.week_goals, canon, files, at, titleMax, coldLane: coldOn });
   // 1.9.0: pitches for Jonny's box, after the rows he presses himself: guests
   // invited onto his own shows and podcasts on visibility, stages to speak on
   // on events. With them, the forms of stages that asked, for his Submit. An
@@ -755,21 +807,90 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, at,
   // A warm buyer is never someone another row proposes this run, asks the desk to write to, or Jonny writes to this run.
   const others = othersThisRun({ rows: [...amplifiers.rows, ...signals.rows, ...krishRows], openings: [...amplifiers.research, ...(pitched.openings ?? [])].filter(isOpening), proposals: pitched.proposals });
   const pilots = pilotRows(pilotArgs(mergeResearch(research, ctx.research ?? []), others));
-  const { kept, dropped, off } = rankRows([...amplifiers.rows, ...signals.rows, ...krishRows, ...pilots.rows], caps.rows, shown);
+  // 5.14: a page AI assistants cite first for a Mindmake buyer question, at a company whose person is served with an address,
+  // is one REACH OUT note in his own box; only where Control Center serves AEO's cited pages (features.ai_answers_detail, 1.26.0).
+  const citedServed = capabilities?.features?.ai_answers_detail === true;
+  const cited = citedServed ? citedRows({ standing: directive.ai_answers, context: ctx, canon, files, at, weekGoals: directive.week_goals, titleMax, fitFloor: caps.fit_floor,
+    taken: new Set([...amplifiers.rows, ...signals.rows, ...krishRows, ...pilots.rows].map(e => e.proposal.target)) }) : null;
+  const citedNow = citedLine(cited, citedServed);
+  // GET-GOING 1.3: the cold lane, last, with this run's research: never anyone another lane writes to this run.
+  const cold = coldOn ? coldRows(coldArgs(mergeResearch(research, ctx.research ?? []), new Set([...others, ...othersThisRun({ rows: [...pilots.rows, ...(cited?.rows ?? [])] })]))) : null;
+  if (citedNow) activity.push(citedNow);
+  counts.cited = cited ? cited.counts.proposed : null;
+  // A note of his still unsent in his Gmail is redrafted in the new words under its own id (Krish, 2026-11-16), so it is not rotated behind the unseen.
+  const unsentMorning = new Set((Array.isArray(ctx?.records?.drafts) ? ctx.records.drafts : []).filter(d => d?.job === 'morning' && typeof d.proposal_id === 'string' && !['sent_at', 'replied_at', 'booked_at', 'bounced_at', 'opted_out_at', 'binned_at'].some(k => d[k] != null)).map(d => d.proposal_id));
+  const { kept, dropped, off } = rankRows([...amplifiers.rows, ...signals.rows, ...krishRows, ...pilots.rows, ...(cited?.rows ?? [])], caps.rows, typeof shown === 'function' ? id => (unsentMorning.has(id) ? 0 : shown(id)) : shown);
   // A stage that asked leads its row, one tap from done: the people ranked on that row come after its forms (at most two a row).
   const lead = {};
   for (const p of pitched.proposals.filter(isForm)) lead[p.row] = (lead[p.row] ?? 0) + 1;
   const drafted = kept.map(p => finishProposal({ ...p, rank: p.rank + (lead[p.row] ?? 0) }));
+  // Cold notes rank after REACH OUT's own rows and pass every check below, the morning QA and the voice check included.
+  const reachRanks = drafted.filter(p => p.row === 'reach_out').map(p => p.rank);
+  const coldFrom = Math.max(lead.reach_out ?? 0, ...reachRanks);
+  drafted.push(...(cold?.rows ?? []).map(({ proposal: { name, ...p } }, i) => finishProposal({ ...p, rank: coldFrom + i + 1 })));
   drafted.push(...pitched.proposals.map(finishProposal));
+  // GET-GOING 1.11: Lane A, Krish's personal asks, only from a week spec he signed and a batch Control Center serves (features.lane_a).
+  // Each note passes every wall below: the same words, a broken sentence, the morning QA with his approved offer lines, and the voice check.
+  // His ask wins: another email this run to the same person is dropped, so nobody gets two notes from him in one morning.
+  const askRun = asksBatch ? askRows({ batch: asksBatch, context: ctx, caps: caps.asks ?? NO_ASKS, at, talkOn: talkLinkOn({ offerRuled }) }) : null;
+  if (askRun?.rows.length) {
+    const { kept: others, left: gave } = leaveForAsks(drafted, askRun.rows);
+    drafted.splice(0, drafted.length, ...others);
+    if (gave) holds.push({ reason: 'row_lane_a_person', detail: `${gave} other email${gave === 1 ? '' : 's'} this run left out: ${gave === 1 ? 'its person has' : 'their people have'} a Lane A ask.` });
+    drafted.push(...askRun.rows.map(finishProposal));
+  }
   // No two emails in one run are the same words with a name swapped (Krish, 2026-11-06): the lower-ranked one is held.
   // A warm buyer's note is fixed text around the desk's one sentence: its fixed sentences are frame for those notes only, never for any other email.
-  const same = new Set(sharedBodies(drafted, { frame: warmFrame(canon), framed: isWarmProposal }).map(d => d.proposal_id));
+  // A Lane A note's approved offer lines are the same in every note by design, so they are not counted (GET-GOING 1.11).
+  const same = new Set(sharedBodies(drafted, { frame: warmFrame(canon), framed: isWarmProposal, fixedOf: p => (asksBatch && isAskProposal(p) ? asksBatch.approved_lines : []) }).map(d => d.proposal_id));
   // Every sentence built from a card fact is read before it is proposed: an email with a broken one is held (Control Center's reads of 6 November).
   const broken = brokenEmails(drafted.filter(p => !same.has(p.proposal_id)));
   const brokenIds = new Set(broken.map(b => b.proposal_id));
+  // The morning drafts' QA (15 November 2026): an email for his own box is held when a claim in it is on neither the person's nor the
+  // company's record; a message over 80 words is only counted until MORNING_LENGTH_HOLDS turns on (Ruling, Krish, 2026-11-15)
+  // (src/stages/morning.mjs). The research answered this run is part of the record.
+  const qaContext = { ...ctx, research: mergeResearch(research, ctx.research ?? []) };
+  const toCheck = drafted.filter(p => !same.has(p.proposal_id) && !brokenIds.has(p.proposal_id));
+  // A cold note is read by the same QA, with the cold lane's own fixed words beside the rest (GET-GOING 1.3).
+  const coldChecked = toCheck.filter(isColdProposal);
+  // A Lane A note is read with his approved offer lines (the fee, the deliverable, the credit rule) as fixed words beside the rest (GET-GOING 1.11).
+  const askChecked = toCheck.filter(isAskProposal);
+  const morning = [
+    ...morningCheck(toCheck.filter(p => !isColdProposal(p) && !isAskProposal(p)), { context: qaContext, vocabulary: engineVocabulary(MORNING_WORD_TEXT, canon) }),
+    ...(coldChecked.length ? morningCheck(coldChecked, { context: qaContext, vocabulary: engineVocabulary([...MORNING_WORD_TEXT, COLD_WORD_TEXT], canon) }) : []),
+    ...(askChecked.length ? morningCheck(askChecked, { context: qaContext, vocabulary: engineVocabulary([...MORNING_WORD_TEXT, askWordText(asksBatch)], canon) }) : []),
+  ];
+  const morningIds = new Set(morning.filter(m => m.held !== false).map(m => m.proposal_id));
+  const passed = p => !same.has(p.proposal_id) && !brokenIds.has(p.proposal_id) && !morningIds.has(p.proposal_id);
   // Every email in his name, or in Jonny's box in his style, passes Control Center's voice check first (Ruling, Krish, 2026-11-07).
-  const voice = await voiceHolds({ cc, capabilities, proposals: drafted.filter(p => !same.has(p.proposal_id) && !brokenIds.has(p.proposal_id)) });
-  const proposals = drafted.filter(p => !same.has(p.proposal_id) && !brokenIds.has(p.proposal_id) && !voice.held.has(p.proposal_id));
+  const voice = await voiceHolds({ cc, capabilities, proposals: drafted.filter(passed) });
+  const proposals = drafted.filter(p => passed(p) && !voice.held.has(p.proposal_id));
+  // GET-GOING 1.11: the asks that passed every wall, and the one batch approval that lists each by its digest.
+  let asks = null;
+  if (askRun) {
+    const passedAsks = proposals.filter(isAskProposal);
+    if (passedAsks.length) proposals.push(finishProposal(batchProposal({ batch: asksBatch, asks: passedAsks, caps: caps.asks })));
+    holds.push(...askHolds(askRun.held));
+    const walled = askRun.rows.length - passedAsks.length;
+    if (walled) holds.push({ reason: 'ask_walled', detail: `${walled} Lane A ask${walled === 1 ? '' : 's'} held by the checks every email in his name passes (the same words, a broken sentence, an untraced claim or the voice check); the holds above say which.` });
+    asks = { run: { ...askRun, counts: { ...askRun.counts, proposed: passedAsks.length, held: askRun.counts.held + walled } }, refs: new Map(askRun.rows.map(r => [r.proposal_id, JSON.parse(r.exact_payload).ask_ref])) };
+  }
+  holds.push(...morningHolds(morning));
+  const morningLength = morningLengthLine(morning);
+  if (morningLength) activity.push(morningLength);
+  // What became of the drafts this London week, by box (session of 16 November 2026): counts only, never a name or a word.
+  const sendAt = at ?? ctx?.observed_at ?? null;
+  const sendWeek = typeof sendAt === 'string' && Number.isFinite(Date.parse(sendAt)) ? londonWeek(sendAt) : null;
+  counts.sends = sendWeek ? sendCounts(ctx?.records?.drafts, { start: londonMidnight(sendWeek.start), end: londonMidnight(sendWeek.end) }) : null;
+  activity.push(sendsLine(counts.sends));
+  // Who answered his own posts (GET-GOING 1.4, own-post-engagers): counts only, never a name, a handle or a comment.
+  const ownLine = ownPostLine({ research, at: sendAt ?? new Date().toISOString() });
+  if (ownLine) activity.push(ownLine);
+  // The seed of the AI-sentiment series: per ISO week and topic, posts and commenters read and how many were tagged worried
+  // or executive. Counts only, never a name, a handle, a comment or a link (this repository and its runner are public).
+  counts.sentiment = sentimentCounts(research);
+  const sentimentNow = sentimentLine(counts.sentiment);
+  if (sentimentNow) activity.push(sentimentNow);
   if (voice.held.size) holds.push(voiceHoldLine(voice.held));
   if (voice.unread) holds.push({ reason: 'voice_check_unread', detail: `${voice.unread} email${voice.unread === 1 ? '' : 's'} went unchecked here; Control Center checks again before anything lands.` });
   if (same.size) holds.push({ reason: 'row_same_words', detail: `${same.size} proposal${same.size === 1 ? '' : 's'} held: ${same.size === 1 ? 'its' : 'their'} words matched another email in this run once the names were taken out.` });
@@ -792,6 +913,8 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, at,
   for (const [reason, count] of tally(pitched.formHeld ?? [])) holds.push({ reason: holdCode('form', reason), detail: `${count} stage form${count === 1 ? '' : 's'} not filled today: ${reason.replace(/_/g, ' ')}.` });
   const held = [...amplifiers.held, ...signals.held];
   counts.held = held.length;
+  // The cold lane's holds by code, with counts: never a name or an address.
+  if (cold) { holds.push(...coldHolds(cold.held)); counts.cold = { ...cold.counts, research_asked: counts.cold_asked ?? 0 }; }
   for (const [reason, count] of tally(held)) holds.push({ reason: holdCode('row', reason), detail: `${count} possible row action${count === 1 ? '' : 's'} held: ${reason.replace(/_/g, ' ')}.` });
   holds.push(...pilotHolds(pilots.held));
   counts.pilots = { ...pilots.counts, asked: pilotAsked };
@@ -807,6 +930,8 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, at,
   if (pitches && ((pitched.krishRows ?? []).length || unsure)) activity.push(`His network, never Jonny's box: ${(pitched.krishRows ?? []).length} invite${(pitched.krishRows ?? []).length === 1 ? '' : 's'} or pitch${(pitched.krishRows ?? []).length === 1 ? '' : 'es'} to someone in it written as his own row${(pitched.krishRows ?? []).length === 1 ? '' : 's'}; ${unsure} held because Control Center ${networkRoutes ? 'could not say' : 'does not yet say'} whether the person is in it.`);
   if (pitches) activity.push(`Forms for his tap: ${counts.forms} stage${counts.forms === 1 ? '' : 's'} asked through their own form, every answer written; only his Submit sends one.`);
   if (counts.research_asked) activity.push(`Asked Control Center for ${counts.research_asked} lookups; ${counts.research_answered} answered.`);
+  const companyLine = companyReadLine(counts);
+  if (companyLine) activity.push(companyLine);
   if (counts.sourcing_asked) activity.push(`The pool has not grown in ${STARVED_RUNS} runs, so this run asked the research desk for new shows and stages (${counts.sourcing_asked} search${counts.sourcing_asked === 1 ? '' : 'es'}, no person and no address); what it finds comes back in the next context's research.`);
   // An address a held pitch or invite lacks: asked this run, waiting (no answer yet), or answered (src/stages/routes.mjs reads what it found).
   // Waiting is counted from the lookups read before this run's round; what answered is counted from the research after it.
@@ -827,9 +952,9 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, at,
   if (pitched.jonny?.used) activity.push(`Jonny's Gmail already holds ${pitched.jonny.used} draft${pitched.jonny.used === 1 ? '' : 's'} made today, so this run writes at most ${pitched.jonny.room} more.`);
   // 1.19.0: the circle lane's people from every answered circle lookup, ten a run, and the mirror's questions.
   // The strangers first, then up to ten from his own network by contact id (Krish, 2026-11-05).
-  const circle = mode === 'live' && takesCircle(capabilities, REPORT_SCHEMA) ? [...circlePeople(research, { at }), ...circleFromNetwork(ctx)] : [];
+  const circle = mode === 'live' && takesCircle(capabilities, REPORT_SCHEMA) && !caps.asks?.only ? [...circlePeople(research, { at }), ...circleFromNetwork(ctx)] : [];
   if (counts.circle_asked || circle.length) activity.push(`Circle lane: ${counts.circle_asked ?? 0} questions asked this run; ${circle.length} people sent for Control Center to match to his network or file with no address (strangers by their pages, his own network by contact). Someone he knows goes on his own row; only a stranger is ever Jonny's.`);
-  return { proposals, holds, activity, counts, canonFiles: canon.files, canon, research, found_routes: takesRoutes ? foundRoutesField([...(pitched.found ?? []), ...(personRoutes ? amplifiers.found ?? [] : [])]) : null, circle: circle.length ? circle : null, mirror: takesMirror(capabilities, REPORT_SCHEMA) ? mirrorPlan() : null };
+  return { proposals, holds, activity, counts, asks, canonFiles: canon.files, canon, research, cold: cold ? { counts: counts.cold, before: cold.before } : null, found_routes: takesRoutes ? foundRoutesField([...(pitched.found ?? []), ...(personRoutes ? amplifiers.found ?? [] : [])]) : null, circle: circle.length ? circle : null, mirror: takesMirror(capabilities, REPORT_SCHEMA) ? mirrorPlan() : null };
 }
 
 /**
@@ -850,6 +975,21 @@ export function failureClass(e) {
   if (/invalid JSON|non-JSON/.test(String(e?.message))) return 'the answer was not JSON';
   if (/^Invalid (context|outcomes) read$/.test(String(e?.message))) return 'the answer did not hold together';
   return 'the engine could not plan from it';
+}
+
+/**
+ * Where a read failed, for the printed run log: the error's kind and the first frame
+ * in this repository's own code, as `TypeError at src/stages/rows.mjs:1853`. A path
+ * and a line in public code, never a message, a value or a person. Null when the
+ * failure came from outside this repository's code. Pure.
+ */
+export function failureWhere(e) {
+  const kind = typeof e?.name === 'string' && /^[A-Z][A-Za-z]{0,40}$/.test(e.name) ? e.name : 'Error';
+  for (const line of String(e?.stack ?? '').split('\n').slice(1)) {
+    const m = line.match(/\/((?:src|contracts)\/[A-Za-z0-9_\-/]{1,120}\.(?:mjs|ts)):(\d{1,6}):\d{1,6}\)?\s*$/);
+    if (m) return `${kind} at ${m[1]}:${m[2]}`;
+  }
+  return null;
 }
 
 /** Control Center's answer to a report's instruction acks (1.20.0), as counts; null when it gave none. Pure. */
@@ -876,7 +1016,7 @@ export async function readSpecFile(week) {
   catch (e) { if (e?.code === 'ENOENT') return null; throw e; }
 }
 
-export async function runDispatch({ cc, source, context = null, policy, registry, mode = 'live', kind = 'dispatch', attemptId, revision = 'unrecorded', wakeDirectiveId = null, clock = () => new Date().toISOString(), canonReader = readCanon, wordFiles = engineFiles, recordReader = readRecord, ladder = LADDER, specReader = readSpecFile, northStarSha = NORTH_STAR_SHA, proofReader = readProofRuns, historyReader = readHistory, northStarText = NORTH_STAR_TEXT, stateReader = readStateFiles }) {
+export async function runDispatch({ cc, source, context = null, policy, registry, mode = 'live', kind = 'dispatch', attemptId, revision = 'unrecorded', wakeDirectiveId = null, clock = () => new Date().toISOString(), canonReader = readCanon, wordFiles = engineFiles, recordReader = readRecord, ladder = LADDER, specReader = readSpecFile, northStarSha = NORTH_STAR_SHA, proofReader = readProofRuns, historyReader = readHistory, northStarText = NORTH_STAR_TEXT, stateReader = readStateFiles, complianceReader = readGate, coldGateOf = coldGateFor, morningCheck = morningQa, coldEligibility = undefined }) {
   if (!['live','synthetic'].includes(mode) || !/^[a-z][a-z0-9-]{0,40}$/.test(kind) || !/^gma-[A-Za-z0-9-]{8,80}$/.test(attemptId)) throw new Error('Invalid dispatch options');
   const started_at = clock();
   const run_id = `${SLUG}:${londonDate(started_at)}:${kind}`;
@@ -925,6 +1065,15 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     // settled on 22 Oct 2026; what holds it now is realism (taste rule s075bbc2d7d), lifted only by his decision on a krish-clone evaluation.
     holds.push({ reason: 'clone_realism_unproven', detail: 'Video notes in his AI clone wait until the clone passes krish-clone\'s realism test: his face and voice clone were cleared for Mindmake outbound on 22 Oct 2026, and taste rule s075bbc2d7d keeps them on backup until they are convincing.' });
     let strategic = null, outcomes = null, strategicSource = null, liveWorkContext = null, suppliedContext = null;
+    // Why a read failed, printed in the run log as a class and a code location only, so a frozen engine says why
+    // where Krish's sessions can see it, not only in the report Control Center keeps.
+    const readFailures = [];
+    // An answer over the budget also gives its size, in millions of characters to one place, so its growth shows.
+    const failedRead = (read, e) => {
+      const kind = failureClass(e);
+      readFailures.push({ read, class: kind, where: kind === 'the engine could not plan from it' ? failureWhere(e) : null, ...(e?.code === 'response_over_budget' && Number.isInteger(e.characters) ? { million_characters: Math.round(e.characters / 100_000) / 10 } : {}) });
+      return kind;
+    };
     if (capabilities?.features?.context) {
       try {
         const supplied = validateStrategicRead(await cc.context(), 'context', clock());
@@ -940,11 +1089,11 @@ export async function runDispatch({ cc, source, context = null, policy, registry
         activity.push(`Weekly strategic review ${strategic.review.id}: ${strategic.review.experiment}`);
         for (const task of strategic.research) activity.push(`Network research ${task.contact_id}: verify a ${task.motion} route. This is research preparation, not outreach authority.`);
         if (!strategic.selected.length) holds.push({ reason: 'complete_campaign_needed', detail: 'No current complete campaign passed the route, proof and preparation gates. Native drafts stay preserved.' });
-      } catch (e) { holds.push({ reason: 'context_read_unavailable', detail: `The advertised cross-channel context could not be validated (${failureClass(e)}).` }); }
+      } catch (e) { holds.push({ reason: 'context_read_unavailable', detail: `The advertised cross-channel context could not be validated (${failedRead('context', e)}).` }); }
     }
     if (capabilities?.features?.outcomes) {
       try { outcomes = validateStrategicRead(await cc.outcomes(), 'outcomes', clock()); }
-      catch (e) { holds.push({ reason: 'outcomes_read_unavailable', detail: `Complete outcome windows could not be validated (${failureClass(e)}); no counts are assumed.` }); }
+      catch (e) { holds.push({ reason: 'outcomes_read_unavailable', detail: `Complete outcome windows could not be validated (${failedRead('outcomes', e)}); no counts are assumed.` }); }
     }
     activity.push(`Read directive ${directive.directive_id}, chosen by ${directive.chosen_by === 'krish' ? 'Krish' : 'rule'}; its next action ${directive.next_proposal_id ? `names proposal ${directive.next_proposal_id}` : 'names no proposal'}.`);
     if (wakeDirectiveId && wakeDirectiveId !== directive.directive_id) activity.push(`The wake-up named directive ${wakeDirectiveId}; the directive read now is ${directive.directive_id}, and the run follows the one it read.`);
@@ -957,19 +1106,29 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     const today = londonDate(at);
     const launchDate = activatedOn && /^\d{4}-\d{2}-\d{2}$/.test(activatedOn) && activatedOn <= today ? activatedOn : undefined;
     let batch = null, work = null;
+    // The cold compliance gate (GET-GOING 1.2), read back from its own files once a run, before any cold note: the snapshot
+    // route's cold mode and the named_cold motion both pass it. A gate that cannot be read holds every cold note. Control
+    // Center's footer is read back from its capabilities this run: only exactly the approved footer, with the one-click
+    // link and the STOP reply, lets a cold note through (Ruling, Krish, 2026-11-15).
+    let gate = null;
+    try { gate = await complianceReader({ at, footer: footerOf(capabilities) }); } catch { gate = null; }
+    const coldGate = coldGateOf(gate);
     if (snapshot) {
       try {
-        batch = plan(snapshot, policy, { at, launchDate });
+        batch = plan(snapshot, policy, { at, launchDate, coldGate });
         activity.push(`Read one snapshot page in dry mode: ${batch.report.examined} prospects examined, ${batch.recommendations.length} notes prepared, ${batch.report.held.length} held before drafting.${snapshot.next_cursor ? ' More prospects exist beyond this page.' : ''}`);
       } catch (error) { holds.push({ reason: 'plan_held', detail: cut(error?.message ?? 'The bounded plan held.', 1000) }); }
     } else if (!strategic) holds.push(read?.hold ?? { reason: 'source_unavailable', detail: 'No snapshot was read.' });
     const producerContext = context ?? liveWorkContext;
     if (producerContext) {
       try {
-        work = enginePlan(producerContext, policy, registry, { at, launchDate });
+        work = enginePlan(producerContext, policy, registry, { at, launchDate, coldGate });
         activity.push(`Ran the full engine cycle dry on ${work.jobs_examined} supplied jobs: ${work.items.length} prepared, ${work.held.length} held.`);
       } catch (error) { holds.push({ reason: 'engine_cycle_held', detail: cut(error?.message ?? 'The full engine cycle held.', 1000) }); }
     } else if (mode === 'live') holds.push({ reason: 'engine_context_unavailable', detail: 'The shared protocol does not provide a usable complete selected-job context. No full producer coverage is claimed.' });
+    // What the gate held this run, and what of it is still open, by name; said only when it held a cold note.
+    const coldHeld = [...(batch?.report?.held ?? []), ...(work?.held ?? [])].filter(h => isColdHold(h.reason)).length;
+    if (coldHeld) activity.push(gateLine(gate, coldHeld));
     const mapped = proposalsFrom({ batch, snapshot, work, workSnapshot: producerContext?.snapshot ?? null, policy });
     if (strategic) {
       // A plan longer than the protocol allows is held, never thrown, so one long plan cannot fail the whole report (N16).
@@ -1011,11 +1170,14 @@ export async function runDispatch({ cc, source, context = null, policy, registry
         } catch { holds.push({ reason: 'approved_plan_preparation_blocked', detail: 'The approved plan changed, its proof or recipient is unavailable, or no supported execution route exists. No action is inferred.' }); }
       }
       phase = 'execute_action';
+      let unsentNamed = 0;
       for (const decision of decisions.filter(d => d.decision === 'approved' && d.stage === 'go_live')) {
         try {
           let receipt;
           try { receipt = await cc.actionReceipt(decision.proposal_id); }
           catch (e) { if (e.status !== 404) throw e; receipt = null; }
+          // Nothing in his name names the company he does not name (Ruling, Krish, 2026-11-18): an approved email that still does is not carried out.
+          if (!receipt && decisionNamesUnnamed(decision)) { unsentNamed++; continue; }
           if (!receipt) receipt = await cc.executeAction(decision.proposal_id);
           else if (receipt.receipt?.state === 'submitted') receipt = await cc.reconcileAction(decision.proposal_id);
           if (decision.amended === true && !amendedDigestOk(decision)) throw new Error('Amended digest does not verify');
@@ -1032,6 +1194,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
           else holds.push({ reason: 'external_action_unverified', detail: 'The connector is blocked, the exact approval no longer matches, or delivery needs reconciliation. No resend or completion is assumed.' });
         }
       }
+      if (unsentNamed) holds.push(unnamedHoldLine(unsentNamed, { approved: true }));
       mapped.proposals = mapped.proposals.slice(0,10);
     }
     // The number (docs/NORTH_STAR.md): last week's good meetings. From his taps once Control Center
@@ -1108,7 +1271,10 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     const dealsNow = dealsRead ? dealsLine(dealsRead) : null;
     const dealsAt = dealsNow ? activity.push(dealsNow) - 1 : -1;
     // Traffic to mindmake.co: a supporting reading beside the number, never the number (Phase 1b).
-    activity.push(...trafficLines({ web: directive.web, hosts: suppliedContext ? bookedHosts(suppliedContext) : new Set() }));
+    const placedHosts = suppliedContext ? bookedHosts(suppliedContext) : null;
+    activity.push(...trafficLines({ web: directive.web, hosts: placedHosts ?? new Set() }));
+    // Where mindmake.co's measurement hides a visit's path: one line, each check fail, watch, unknown or pass (src/stages/tracking.mjs).
+    activity.push(trackingLine(trackingAudit({ tracking: directive.tracking, today, hosts: placedHosts })));
     // 1.16.0: Mindmake's share of the prepaid credits, read only where Control Center serves it; the daily credits session spends it (docs/CREDITS-SESSION.md).
     const credits = readCredits(directive.credits_block, capabilities?.features);
     const creditsNow = creditsLine(credits);
@@ -1126,6 +1292,19 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     const pool = poolOf(suppliedContext);
     const won = suppliedContext ? readWins({ context: suppliedContext, meetings: taps?.meetings ?? null, at }) : null;
     const sourcing = suppliedContext ? sourcingRequests({ flat: poolFlat({ pool, history }), research: suppliedContext.research ?? [], at, weekOf: thisWeek.start, lanesOn: { visibility: caps.rows.visibility?.on, events: caps.rows.events?.on } }) : [];
+    // GET-GOING 1.11: Lane A's batch, read only when the signed spec turns the lane on and Control Center serves it (features.lane_a):
+    // the recipients, the notes and his approved offer lines are private and live in Control Center, never in this repository.
+    const askServed = takesAsks(capabilities);
+    let askBatch = null;
+    if (caps.asks?.on) {
+      if (!askServed) holds.push({ reason: 'lane_a_not_served', detail: `The week spec he signed turns Lane A on, but Control Center does not serve the lane yet (features.lane_a at protocol ${LANE_A_VERSION}: the batch in the context, a Gmail lane that is not binned after 3 days, and one batch approval with its send window), so no ask was proposed.` });
+      else if (suppliedContext?.lane_a === undefined || suppliedContext?.lane_a === null) holds.push({ reason: 'lane_a_no_batch', detail: 'The week spec he signed turns Lane A on and Control Center serves the lane, but no batch is filed yet, so no ask was proposed.' });
+      else {
+        const parsed = parseBatch(suppliedContext.lane_a);
+        if (parsed.ok) askBatch = parsed.batch;
+        else holds.push({ reason: 'lane_a_batch_invalid', detail: `The Lane A batch Control Center served could not be used (${parsed.reason.replace(/_/g, ' ')}), so no ask was proposed.` });
+      }
+    }
     if (suppliedContext && capabilities?.features?.rows === true && Array.isArray(capabilities.schema_versions) && capabilities.schema_versions.includes(ROWS_VERSION)) {
       phase = 'rows';
       // 1.7.0 and 1.8.0 only where Control Center serves them; an older one gets the rows without what it cannot read.
@@ -1133,7 +1312,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
       const cards = briefs && capabilities.schema_versions.includes(CARD_VERSION);
       const pitches = cards && capabilities.schema_versions.includes(PITCH_VERSION);
       schema_version = pitches ? PITCH_VERSION : cards ? CARD_VERSION : briefs ? BRIEF_VERSION : ROWS_VERSION;
-      const rows = await fiveRows({ cc, context: suppliedContext, directive: { ...directive, week_goals: goalsForRows }, capabilities, mode, at, clock, canonReader, wordFiles, recordReader, briefs, pitches, caps, wins: won, sourcing, shown: seenBefore });
+      const rows = await fiveRows({ cc, context: suppliedContext, directive: { ...directive, week_goals: goalsForRows }, capabilities, mode, at, clock, canonReader, wordFiles, recordReader, briefs, pitches, caps, wins: won, sourcing, shown: seenBefore, morningCheck, gate, history: recent, coldEligibility, ownProfile: policy?.linkedin?.own_profile ?? null, asksBatch: askBatch });
       if (week.spec) activity.push(...compiledDrift(week.spec, { canon: rows.canonFiles }));
       if (!pitches) holds.push({ reason: 'pitch_needs_1_9_0', detail: "Control Center does not yet take pitches for Jonny's Gmail (protocol 1.9.0), so none were written." });
       const shown = cards ? rows.proposals : briefs ? rows.proposals.map(({ card, ...p }) => p) : rows.proposals.map(({ because, brief, card, ...p }) => p);
@@ -1152,7 +1331,26 @@ export async function runDispatch({ cc, source, context = null, policy, registry
       // 5.13: once the rows are built, the deals line counts the catch-ups they proposed.
       if (dealsAt >= 0 && Number.isInteger(rows?.counts?.deal_catchups)) activity[dealsAt] = dealsLine(dealsRead, rows.counts.deal_catchups);
     }
+    // The batch is read but the rows phase never ran (features.rows at the rows version not served): say so, never a silent lane.
+    if (askBatch && !rowsRun) holds.push({ reason: 'lane_a_needs_rows', detail: `The week spec he signed turns Lane A on and a batch is filed, but Control Center does not serve the rows phase the asks run in (features.rows at protocol ${ROWS_VERSION}), so no ask was proposed.` });
     if (won) activity.push(winsLine(won));
+    // GET-GOING 1.11: Lane A's outcomes, counts only, whenever the lane is on or has drafts on record: drafted, sent, replied, session agreed, paid by ref.
+    const askDrafts = Array.isArray(suppliedContext?.records?.drafts) && suppliedContext.records.drafts.some(d => d?.job === ASK_LANE);
+    if (suppliedContext && (caps.asks?.on || askDrafts)) {
+      const outcomes = askOutcomes({ context: suppliedContext, features: capabilities?.features, refs: rowsRun?.asks?.refs ?? new Map() });
+      // The pass bar's size is the batch the lane proposed (at most the spec's max), and its sends are counted inside the batch's window.
+      const testSize = askBatch ? Math.min(askBatch.asks.length, Number.isInteger(caps.asks?.max) ? caps.asks.max : 0, ASKS_MAX) : null;
+      const askNow = askLine({ run: rowsRun?.asks?.run ?? null, outcomes, test: askTest(outcomes, at, { size: testSize, window: askBatch?.send_window ?? null }), served: askServed });
+      if (askNow) activity.push(askNow);
+      outcome.asks = { ...(rowsRun?.asks?.run?.counts ?? {}), outcomes: outcomes.read ? outcomes.counts : null };
+    }
+    // GET-GOING 1.7: call prep for every meeting booked for tomorrow; the buyer groups come from the canon the rows read this run, else
+    // they are said missing. Where Control Center takes it (features.call_prep, 1.40.0) each prep that meets the protocol's rules goes in
+    // the report, for the meeting's card in Pipeline (Ruling, Krish, 2026-11-15); otherwise it is counted in shadow (src/stages/callprep.mjs).
+    const prepped = suppliedContext ? callPreps({ context: suppliedContext, features: capabilities?.features, buyer: rowsRun?.canon?.buyer ?? null, at, londonDate, addDays }) : null;
+    const prepSend = prepped?.read && takesCallPrep(capabilities, REPORT_SCHEMA) ? callPrepField(prepped, suppliedContext, REPORT_SCHEMA) : null;
+    const prepNow = callPrepLine(prepped, prepSend, capabilities?.features?.call_prep === true);
+    if (prepNow) activity.push(prepNow);
     // A lane at 0 for three runs is one strategy ask a week; an open plan gets a check-in every other day (C4).
     const laneOn = { ...Object.fromEntries(ROWS.map(r => [r, caps.rows[r]?.on !== false])), podcasts: caps.rows.visibility?.on !== false, invites: caps.rows.visibility?.on !== false, stages: caps.rows.events?.on !== false };
     const starved = rowsRun ? starvedLanes({ lanes: rowsRun.counts.lanes, history, holds, on: laneOn }) : [];
@@ -1164,11 +1362,29 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     const checked = decisionsRead ? checkIn({ decisions: decisionsRead, weekOf: thisWeek.start, today, expiresAt: londonMidnight(addDays(today, CHECK_IN_DAYS)), gap: gapNow, lanes: rowsRun?.counts.lanes ?? null, starved }) : { proposal: null, holds: [], plan: null };
     holds.push(...checked.holds);
     if (checked.proposal) { mapped.proposals.unshift(finishProposal(checked.proposal)); activity.push(`Check-in on open plan ${checked.plan}: on his list, every ${CHECK_IN_DAYS} days while it is open.`); }
+    // Rule 5 at U4 and U5 (ENGINE-PROTOCOL.md): where Control Center serves divergent-thinker and no other strategy ask is in this
+    // report, one unconventional recovery play a London week, checked against the engine's walls and lint first; the rest in the lines.
+    // The week's one change is read against the mapped consensus once a week, a note only. Unserved: no call, a quiet count.
+    const recovery = await recoveryStep({ cc, capabilities, mode, held, urgency: gap.urgency, proposals: mapped.proposals, decisions: decisionsRead, recent, weekOf: thisWeek.start, gap: gapNow, expiresAt: londonMidnight(thisWeek.end), finish: finishProposal });
+    if (recovery.proposal) mapped.proposals.unshift(recovery.proposal);
+    activity.push(...recovery.lines);
+    const weekChange = mapped.proposals.find(p => p.proposal_id.startsWith('gmi-'))?.title ?? strategic?.review?.experiment ?? null;
+    const consensus = await consensusStep({ cc, capabilities, mode, held, change: weekChange, recent, weekOf: thisWeek.start });
+    activity.push(...consensus.lines);
+    outcome.divergent = { ...recovery.outcome, ...consensus.outcome, ...(recovery.outcome.served === false ? { not_served: 1 } : {}) };
     if (mapped.proposals.length > REPORT_MAX) {
       const fit = cutReport(mapped.proposals, REPORT_MAX);
       holds.push({ reason: 'row_cap', detail: `${fit.dropped} more row actions wait for a later run; a report carries at most ${REPORT_MAX}, and the lowest-ranked row actions wait first.` });
       mapped.proposals = fit.kept;
       if (rowsRun) { const kept = new Set(fit.kept); rowsRun.counts.lanes = postedLanes(rowsRun.counts.lanes, rowsRun.shown.filter(p => kept.has(p))); }
+    }
+    // The last net before the report (Ruling, Krish, 2026-11-18; src/stages/unnamed.mjs): a proposal whose outbound words, in his name or
+    // Jonny's, name the company Krish does not name is held, whichever lane wrote it. His card and the why are never read.
+    const named = unnamedHeld(mapped.proposals);
+    if (named.size) {
+      mapped.proposals = mapped.proposals.filter(p => !named.has(p.proposal_id));
+      holds.push(unnamedHoldLine(named.size));
+      if (rowsRun) { const kept = new Set(mapped.proposals); rowsRun.counts.lanes = postedLanes(rowsRun.counts.lanes, rowsRun.shown.filter(p => kept.has(p))); }
     }
     const lanesNow = rowsRun ? lanesLine(rowsRun.counts.lanes, pool) : null;
     // Plans Control Center can never run, because the Advisory record each rests on is gone, are taken back (1.10.0).
@@ -1266,12 +1482,14 @@ export async function runDispatch({ cc, source, context = null, policy, registry
       });
     }
     if (told) outcome.instruction = told.outcome;
+    // GET-GOING 1.3: the cold lane's line, from what this report carries after every cut, so a later run the same New York day counts its slots.
+    if (rowsRun?.cold) activity.push(coldLine({ counts: rowsRun.cold.counts, before: rowsRun.cold.before, posted: mapped.proposals.filter(isColdProposal) }));
     activity.push('Preparation used the existing daily dispatch. External actions require exact approval, a supported connector and independently verified receipts. Native drafts and human edits remain with their owners.');
     const report = buildReport({
       run_id, mode, observed_at, status: !snapshot && !strategic ? 'degraded' : holds.some(h => !STANDING_HOLDS.has(h.reason)) ? 'held' : 'ready',
       source: strategicSource ?? { revision: snapshot && snapshot.source_revision.length <= 128 ? snapshot.source_revision : revision, captured_at: snapshot?.generated_at ?? observed_at },
       objectives, activity, proposals: mapped.proposals, events: events.slice(0, 40), holds, schema_version, origin_candidates, withdrawn, found_routes: rowsRun?.found_routes ?? null, circle: rowsRun?.circle ?? null, mirror: rowsRun?.mirror ?? null,
-      engine_state: stateNow,
+      engine_state: stateNow, call_prep: prepSend?.entries ?? null,
       ...(suppressed.fields ?? {})
     });
     if (stateNow) outcome.engine_state = Object.fromEntries(ENGINE_STATE_KEYS.map(k => [k, report[k]?.length ?? 0]));
@@ -1279,6 +1497,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     // A synthetic run is a harness for one path, so it keeps reporting how the protocol went.
     outcome.held = mode !== 'live' ? null : !snapshot && !strategic ? (capabilities?.features?.context ? 'context_unread' : 'nothing_read') : holds.some(h => h.reason === 'nothing_prepared') ? 'nothing_prepared' : null;
     outcome.report = { status: report.status, payload_sha256: report.payload_sha256, proposals: report.proposals.length, walled: report.proposals.filter(p => p.wall !== 'none').length, holds: report.holds.map(h => h.reason), objectives: report.objectives.map(o => ({ key: o.key, availability: o.availability })), replayed: null };
+    if (readFailures.length) outcome.report.read_failures = readFailures;
     phase = 'report';
     let ack = null;
     try { ack = await cc.postReport(report); }
@@ -1297,6 +1516,9 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     // 1.19.0: what Control Center did with the circle, counted, never a name.
     const circleSaid = circleAnswer(report.circle?.length ?? 0, ack?.circle);
     if (circleSaid) outcome.circle = circleSaid;
+    // 1.40.0: what Control Center did with the call prep, counted, never a meeting id, a name or a word of it.
+    const prepSaid = callPrepAnswer(report.call_prep?.length ?? 0, ack?.call_prep);
+    if (prepSaid) outcome.call_prep = prepSaid;
     // 1.20.0: what Control Center did with the acks, counted.
     if (outcome.instruction && report.instruction_acks?.length) outcome.instruction.answer = acksAnswer(ack?.instruction_acks);
     phase = 'readback';

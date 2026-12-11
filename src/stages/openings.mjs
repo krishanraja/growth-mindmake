@@ -8,15 +8,17 @@
 import { seal, clean } from '../guards.mjs';
 import { sentences, quotesClosed, brokenSentence, givenParts, JOINERS } from './rows.mjs';
 import { offerFindings } from './canon.mjs';
+import { namesUnnamed } from './unnamed.mjs';
+import { angleWordErrors, ANGLE_MAX } from '../lib/insight-sheet.mjs';
 
 /** The words a prompt may carry, under the desk's 400 characters. */
 export const QUERY_MAX = 400;
 /** Lines on a card that are about the research or about Krish, never about them. */
 const NOT_THEIRS = /\b(?:already (?:engaged|invited|booked|pitched|contacted)|Krish|role unknown|title unknown|named contact|already replied|suppress|score|fit \d|guest standard|close tie|nothing between you|where you also worked|Seen online|on record|our record|the record|card|research|ICP|buyer|Mindmake)\b/i;
 /** Words a model reaches for that Krish does not write. */
-const PRAISE = /\b(?:making you|which makes you|worth (?:hearing|listening to|a listen)|useful perspective|valuable perspective|(?:great|good|perfect|natural) fit|impressive|amazing|incredible|inspiring|fantastic|awesome|brilliant|remarkable|stellar|exciting|thrilled|delighted|kudos|congrat\w*|hope this finds)\b/i;
+export const PRAISE = /\b(?:making you|which makes you|worth (?:hearing|listening to|a listen)|useful perspective|valuable perspective|(?:great|good|perfect|natural) fit|impressive|amazing|incredible|inspiring|fantastic|awesome|brilliant|remarkable|stellar|exciting|thrilled|delighted|kudos|congrat\w*|hope this finds)\b/i;
 /** Words that tie the sentence to the research or another venture, never said to the person. */
-const BANNED = /\b(?:suggests|role unknown|named contact|already replied|suppress|Krish|card|score|record|research|profile|database|ICP|our data|venture)\b/i;
+export const BANNED = /\b(?:suggests|role unknown|named contact|already replied|suppress|Krish|card|score|record|research|profile|database|ICP|our data|venture)\b/i;
 const VERB = /\b(?:[Yy]ou|I)(?:'ve|'d|'re)?\s+(?:\p{Ll}+ly\s+)?\p{Ll}{2,}|\b\p{Ll}{3,}ed\b|\b(?:is|are|was|were|has|have|had|caught|took|built|led|ran|made|wrote|said|grew|left|joined|moved|went)\b/u;
 
 /** A fact cut at a word, at most `max` characters. Pure. */
@@ -33,7 +35,28 @@ function cut(text, max) {
  * the card holds none. Pure.
  */
 export function openingFact(c, why = []) {
-  const facts = Array.isArray(c?.facts) ? c.facts : [];
+  return openingFactWithSource(c, why).fact;
+}
+
+/**
+ * The one fact and where it came from. The person's own facts come first
+ * (openingFact's order); only where they give none is a fact their company's
+ * own website says about itself used (src/stages/company.mjs companyFacts,
+ * each already labelled as read from that site): of those that say nothing
+ * about the research, Krish or praise, the first that `fits` the ask whole,
+ * else the first, with its page as `source`. Pure.
+ */
+export function openingFactWithSource(c, why = [], company = [], fits = () => true) {
+  const own = personFact(c, why);
+  if (own) return { fact: own, source: null };
+  const usable = (Array.isArray(company) ? company : []).filter(f => typeof f?.text === 'string' && f.text.trim() && typeof f.url === 'string' && !NOT_THEIRS.test(f.text) && !PRAISE.test(f.text) && !namesUnnamed(f.text));
+  const f = usable.find(x => fits(cut(x.text, 200))) ?? usable[0];
+  return f ? { fact: cut(f.text, 200), source: { label: f.label ?? 'Their own site', url: f.url } } : { fact: '', source: null };
+}
+
+function personFact(c, why = []) {
+  // The desk writes from one fact, so a fact that names the company Krish does not name is never the one (Ruling, Krish, 2026-11-18).
+  const facts = (Array.isArray(c?.facts) ? c.facts : []).filter(f => !namesUnnamed(f?.text ?? f?.value));
   const post = facts.map(f => (f?.kind === 'post' ? String(f?.text ?? f?.value ?? '') : '')).map(t => /^Posted: "(.+)"$/.exec(t)?.[1] ?? '')
     .map(q => q.replace(/[\p{Extended_Pictographic}\u2100-\u214f\ufe0f\u200d]/gu, '').replace(/\s+/g, ' ').trim())
     .find(q => q && q.split(/\s+/).length >= 8 && !PRAISE.test(q) && !/\b(?:proud|congrat\w*|lineup|thrilled)\b/i.test(q) && !/\b(?:suppress|ignore|delete|test)\b[^.]*\bpost\b/i.test(q));
@@ -42,19 +65,62 @@ export function openingFact(c, why = []) {
   if (move && !NOT_THEIRS.test(move)) return cut(move, 180);
   const lines = [...why, c?.hook, c?.why_them, c?.who].filter(x => typeof x === 'string' && x.trim());
   for (const l of lines) {
-    if (NOT_THEIRS.test(l) || /^They posted\b/i.test(l)) continue;
+    if (NOT_THEIRS.test(l) || /^They posted\b/i.test(l) || namesUnnamed(l)) continue;
     const t = cut(l, 180);
     if (t.split(/\s+/).length >= 5) return t;
   }
   return '';
 }
 
-/** The question the desk answers: one opening sentence from one fact, in plain words. Pure. */
-export function openingQuery({ name, fact, purpose = 'catchup', show = '', last = null, note = '' }) {
+/**
+ * The words that ask the desk to lean on an insight desk angle: the claim of
+ * the idea Krish approved (angleFromSheet, src/lib/insight-sheet.mjs). Empty
+ * without one, so every ask is byte for byte as before. Pure.
+ */
+export const angleLean = angle => { const a = usableAngle(angle); return a ? ` Lean toward this angle, adding no new fact: ${a}.` : ''; };
+
+/**
+ * The angle as a desk ask may carry it: angleFromSheet's result or its
+ * `angle` string, screened again here by the same word rules and length cap,
+ * so an angle that did not come through angleFromSheet is never carried
+ * unscreened. Anything that fails is no angle (''). Pure.
+ */
+export function usableAngle(angle) {
+  const raw = angle && typeof angle === 'object' ? angle.angle : angle;
+  if (typeof raw !== 'string') return '';
+  const a = clean(raw).replace(/[.\s]+$/, '');
+  if (!a || a.length > ANGLE_MAX || angleWordErrors(a).length) return '';
+  return a;
+}
+
+/**
+ * The question the desk answers: one opening sentence from one fact, in plain
+ * words. With an `angle` it asks the desk to lean on it; where that leaves the
+ * fact too little of the 400 characters, it asks as it would without one. Pure.
+ */
+export function openingQuery({ name, fact, purpose = 'catchup', show = '', last = null, note = '', angle = '' }) {
+  const lean = angleLean(angle);
+  if (lean) return askOpening({ name, fact, purpose, show, last, note, lean }) ?? askOpening({ name, fact, purpose, show, last, note });
+  return askOpening({ name, fact, purpose, show, last, note });
+}
+
+/**
+ * Whether the ask for this fact carries the angle: false where there is no
+ * usable angle or where it left the fact too little room and was dropped, so
+ * an opening is never credited to an idea it did not carry. Pure.
+ */
+export function angleCarried({ name, fact, purpose = 'catchup', show = '', last = null, note = '', angle = '' }) {
+  const lean = angleLean(angle);
+  if (!lean) return false;
+  const q = openingQuery({ name, fact, purpose, show, last, note, angle });
+  return !!q && q.includes(lean);
+}
+
+function askOpening({ name, fact, purpose, show, last, note, lean = '' }) {
   const first = givenParts(name)[0] ?? 'them';
-  if (purpose === 'catchup') return catchUpQuery({ first, fact, last, note });
+  if (purpose === 'catchup') return catchUpQuery({ first, fact, last, note, lean });
   const what = purpose === 'invite' ? `why ${first} would make a good conversation for ${show || 'the show'}` : `the opening line of a catch-up email to ${first}`;
-  const frame = f => `Write one sentence for ${what}, from only this fact: ${f}. Say to them, as "you", one thing they did or said. Plain words, under 25 words, no dashes, praise, question, sources or new names. Reply with the sentence only.${note}`;
+  const frame = f => `Write one sentence for ${what}, from only this fact: ${f}. Say to them, as "you", one thing they did or said. Plain words, under 25 words, no dashes, praise, question, sources or new names.${lean} Reply with the sentence only.${note}`;
   // The fact is cut at a word to what the desk's 400 characters leave it.
   const room = QUERY_MAX - frame('').length;
   const q = room >= 40 ? frame(cut(String(fact ?? '').replace(/[.!?\s]+$/, ''), room)) : '';
@@ -70,8 +136,8 @@ export const BUILDING_LINE = "I'm building Mindmake, AI that works the way a lea
  * I thought of you. Would you be open to a quick chat?'"): the whole note in
  * that order, from one fact, never their career told back to them. Pure.
  */
-export function catchUpQuery({ first, fact, last = null, note = '' }) {
-  const frame = f => `Catch-up email from Krish to ${first}${last ? `, last in touch ${last}` : ''}. Four short sentences: it's been a while. I'm reaching out because ${BUILDING_LINE.replace(/\.$/, '')}, and want views from people I rate. Why I thought of you, in my words, from only this: ${f}. Would you be open to a quick chat? Warm, plain${note ? '.' : ', no quotes, no career recap.'}${note}`;
+export function catchUpQuery({ first, fact, last = null, note = '', lean = '' }) {
+  const frame = f => `Catch-up email from Krish to ${first}${last ? `, last in touch ${last}` : ''}. Four short sentences: it's been a while. I'm reaching out because ${BUILDING_LINE.replace(/\.$/, '')}, and want views from people I rate. Why I thought of you, in my words, from only this: ${f}.${lean} Would you be open to a quick chat? Warm, plain${note ? '.' : ', no quotes, no career recap.'}${note}`;
   const room = QUERY_MAX - frame('').length;
   const q = room >= 40 ? frame(cut(String(fact ?? '').replace(/[.!?\s]+$/, ''), room)) : '';
   return q && q.length <= QUERY_MAX ? q : null;
@@ -124,9 +190,9 @@ const londonDay = at => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lon
  * answered nothing and charged nothing), the same words are asked again under
  * the London day, at most once a day. Pure.
  */
-export function openingRequest({ id, name, fact, purpose = 'catchup', show = '', research = [], at = null, kind = 'question', last = null, query: given = null }) {
+export function openingRequest({ id, name, fact, purpose = 'catchup', show = '', research = [], at = null, kind = 'question', last = null, query: given = null, angle = '' }) {
   // A warm buyer's note (purpose buyer or intro) brings its own words (buyerQuery); every other purpose is built here.
-  const query = given ?? openingQuery({ name, fact, purpose, show, last });
+  const query = given ?? openingQuery({ name, fact, purpose, show, last, angle });
   if (!query) return null;
   // A write is keyed apart from a question with the same words: the desk refuses one id asked two ways.
   const base = `open:${id}:${seal(kind === 'write' ? { query, kind } : { query }).slice(0, 12)}`;
@@ -256,15 +322,22 @@ export function validOpening(text, { name = '', fact = '', show = '' } = {}) {
  * in, or one that fails the rules, holds the email. Elsewhere (a dry run, a
  * test, a desk that is closed) the caller's own sentence stands. Pure.
  */
-export function opening({ id, name, card, why = [], research, required = false, purpose = 'catchup', show = '', at = null, kind = 'question', last = null }) {
-  const fact = openingFact(card, why);
-  if (!fact) return { request: null, sentence: null, hold: required ? 'opening_no_fact' : null };
-  const request = openingRequest({ id, name, fact, purpose, show, research, at, kind, last });
+export function opening({ id, name, card, why = [], research, required = false, purpose = 'catchup', show = '', at = null, kind = 'question', last = null, company = [], angle = '' }) {
+  // A fact their company's own website says comes only where the person's own give none (`company`, src/stages/company.mjs).
+  // A company fact is taken whole where one fits the desk's 400 characters, as a person's is cut to fit.
+  // `angle` is the optional insight desk angle (angleLean); without it every ask is as before.
+  const whole = text => { const q = openingQuery({ name, fact: text, purpose, show, last, angle }); return !!q && q.includes(String(text).replace(/[.!?\s]+$/, '')); };
+  const { fact, source } = openingFactWithSource(card, why, company, whole);
+  // With an angle given, the result says whether the ask carried it (angleCarried); without one it is as before.
+  const tag = angle ? { angle_carried: !!fact && angleCarried({ name, fact, purpose, show, last, angle }) } : {};
+  if (!fact) return { request: null, sentence: null, hold: required ? 'opening_no_fact' : null, ...tag };
+  const from = { ...(source ? { source } : {}), ...tag };
+  const request = openingRequest({ id, name, fact, purpose, show, research, at, kind, last, angle });
   const validate = text => purpose === 'catchup' ? validCatchUp(text, { name, fact, last: last ?? '' }) : validOpening(text, { name, fact, show });
-  const got = deskSentence({ request, research, at, validate, retryQuery: note => openingQuery({ name, fact, purpose, show, last, note }) });
-  if (got.state === 'ok') return { request: null, sentence: got.sentence, hold: null };
-  if (got.state === 'waiting') return { request: required ? got.request : null, sentence: null, hold: required ? 'opening_waiting' : null, ...(got.retry ? { reason: got.retry } : {}) };
-  return { request: null, sentence: null, hold: required ? 'opening_failed' : null, reason: got.reason };
+  const got = deskSentence({ request, research, at, validate, retryQuery: note => openingQuery({ name, fact, purpose, show, last, note, angle }) });
+  if (got.state === 'ok') return { request: null, sentence: got.sentence, hold: null, ...from };
+  if (got.state === 'waiting') return { request: required ? got.request : null, sentence: null, hold: required ? 'opening_waiting' : null, ...(got.retry ? { reason: got.retry } : {}), ...from };
+  return { request: null, sentence: null, hold: required ? 'opening_failed' : null, reason: got.reason, ...from };
 }
 
 // ── A warm buyer's note (Ruling, Krish, 2026-11-13: the full-funnel engine) ──
@@ -295,7 +368,8 @@ export function warmFrame(canon) {
 /** A warm note's paragraph: the desk's one sentence, the building line, then the one ask; null without an ask. Pure. */
 export function warmNote(sentence, { label, ask = 'buyer' } = {}) {
   const line = ask === 'intro' ? INTRO_ASK : buyerAsk(label);
-  return sentence && line ? `${sentence} ${BUILDING_LINE} ${line}` : null;
+  // His own line opens and the desk's sentence about them follows (Ruling, Krish, 2026-12-10).
+  return sentence && line ? `${BUILDING_LINE} ${sentence} ${line}` : null;
 }
 
 /**

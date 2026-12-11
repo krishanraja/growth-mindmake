@@ -120,9 +120,23 @@ The full spec is `docs/control-center/ENGINE-PROTOCOL.md`, with the report and d
 
 Still owed, as of 14 November 2026:
 
+- A context that stops growing toward the engine's answer limit (asked 18 November 2026). Every live run from 17 November read no context because the answer had passed 4,500,000 characters, as it passed 2,000,000 on 27 October. The engine now reads up to 16,000,000 and prints an answer's size when it passes that, but the context keeps growing with every record. Control Center trims what the engine never reads, or pages the large parts, so one answer stays well under the limit.
 - The refusal flags its judges set but do not store or serve: a stage's `pay_to_play` and `generic_take`, and a guest's wrong-show judgment. The engine now judges stages and guests on their served axes alone (plan section 12, M3 to M5), so a stage or guest refused only on one of these flags is not refused by the engine; none was on record at the 27 October readback, and the shadow lines count such cases as `flag_not_served` and `show_fit_not_served`.
 - The Gmail draft readback close.
 - A read of Krish's open instruction, and its acks, through the connector for the daily credits session (below, "Krish's instruction and the engine's state").
+- For the cold compliance gate (docs/GET-GOING.md 1.2; asked 15 November 2026), each behind its own feature flag at a protocol minor, and read by the engine only where served:
+  - who took the free brief, `records.brief_takers` as `[{ contact_id }]` with its coverage line (Rulings, Krish, 2026-11-13: suppressed from every lane while their brief record exists). The engine reads it already (src/stages/compliance.mjs `briefTakers`) and puts each person in every lane's `never` and in the suppression list it sends; until it is served, every cold note is held as `brief_takers_unread`;
+  - the old Instantly and Apollo opt-outs filed as do-not-contact, so every lane honours them by `contacts.status`; the engine's own import (`npm run compliance -- import`) keeps digests only and checks cold recipients against them;
+  - for a cold recipient, the domain of the address on file (never the address), so the gate can tell a company domain from webmail;
+  - the compliance footer added at draft time (entity, registered address from private config, opt-out, source), in Krish's approved words, whose digest the gate reads from config/compliance.json.
+
+- For Lane A, Krish's personal asks (docs/GET-GOING.md 1.11; asked 8 December 2026, Mindmake M1 of the plan he approved that day), behind `features.lane_a` at protocol 1.60.0, the next minor after 1.59.0 (`LANE_A_VERSION` in src/stages/asks.mjs; the engine runs the lane only where both are served, and if Control Center ships it under another minor that one constant changes), read by the engine only where served:
+  - the private batch in the context as `lane_a`: `{ version: 1, lane: "lane_a", batch, approved_lines, send_window: { opens_at, closes_at }, asks: [{ contact_id, order: "past_client" | "network", subject, body }] }`, filed privately (the recipients, the notes and his approved offer lines never enter this public repository);
+  - a version 2 email action for his own box that carries `lane: "lane_a"`, `ask_ref` (`ask_` and 16 hex, opaque) and `send_window`, accepted on a send proposal off the rows, and drafted into his Gmail under the job `lane_a`, which is never binned after 3 days (the morning lane's bin, api/_pitchDrafts.ts);
+  - the batch approval, a strategy proposal `gmab-<batch>` whose exact words list each note's proposal id, ask ref and payload digest with the send window: his Clear lets Control Center draft exactly those notes, and each is still sent by his own press in Gmail;
+  - which approval binds a draft: the batch approval alone. His one Clear on `gmab-<batch>` binds every note it lists, each to its own payload digest; Control Center drafts a note only when its proposal id and digest are in an approved batch, and shows the notes (send proposals `gmq-<id>`) inside that one item on his list, never as fifteen asks of their own. A note whose words changed gets a new digest and waits for a new batch approval. The send itself is his press in Gmail, never Control Center's executor;
+  - each Lane A draft's `ask_ref` on its `drafts` row (job `lane_a`), so sent, replied and booked join to the ref;
+  - behind `features.revenue_by_ref`, `records.revenue_events` as `[{ ask_ref, paid_at }]` for payments whose Stripe payment link carried `ask_ref` in its metadata; until then the engine reports paid as unknown, never zero.
 
 Served since it was asked, each read by the dispatch only where its flag says so:
 

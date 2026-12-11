@@ -367,8 +367,8 @@
       "id": "canon-buyer-any-word",
       "what": "a title is a buyer when it shares any one word with a group, so a portfolio analyst reads as a portfolio owner",
       "file": "src/stages/canon.mjs",
-      "find": "return buyer.groups.some(g => g.alternatives.some(words => words.every(has)));",
-      "replace": "return buyer.groups.some(g => g.alternatives.some(words => words.some(has)));",
+      "find": "return buyer.groups.find(g => g.alternatives.some(words => words.every(has)))?.label ?? null;",
+      "replace": "return buyer.groups.find(g => g.alternatives.some(words => words.some(has)))?.label ?? null;",
       "tests": [
         "tests/pilots.test.mjs"
       ]
@@ -739,6 +739,646 @@
       "replace": "  return ENGINE_STATE_KEYS.every(",
       "tests": [
         "tests/instruction.test.mjs"
+      ]
+    },
+    {
+      "id": "cold-gate-default-open",
+      "what": "a stage that read no cold compliance gate drafts cold notes anyway",
+      "file": "src/stages/qualify.mjs",
+      "find": "export function analyse(snapshot, policy, at, { warm_contexts = new Map(), cold_gate = closedGate } = {}) {",
+      "replace": "export function analyse(snapshot, policy, at, { warm_contexts = new Map(), cold_gate = () => null } = {}) {",
+      "tests": [
+        "tests/compliance.test.mjs"
+      ]
+    },
+    {
+      "id": "cold-follow-up-ungated",
+      "what": "a follow-up to a cold recipient skips the cold compliance gate",
+      "file": "src/stages/qualify.mjs",
+      "find": "export const coldNote = (mode, contact) => mode === 'cold' || (mode === 'follow_up' && contact?.relationship !== 'warm');",
+      "replace": "export const coldNote = (mode, contact) => mode === 'cold';",
+      "tests": [
+        "tests/motions.test.mjs"
+      ]
+    },
+    {
+      "id": "cold-gate-krish-items-ignored",
+      "what": "the gate opens without Krish's footer words, privacy section, assessment and reviewer",
+      "file": "src/stages/compliance.mjs",
+      "find": "    if (!krish[key]) holds.push(hold);",
+      "replace": "    if (!krish[key]) {}",
+      "tests": [
+        "tests/compliance.test.mjs"
+      ]
+    },
+    {
+      "id": "cold-gate-unknown-country",
+      "what": "a recipient whose country is unknown is let through",
+      "file": "src/stages/compliance.mjs",
+      "find": "  if (!country) add('country_unknown');",
+      "replace": "  if (!country) {}",
+      "tests": [
+        "tests/compliance.test.mjs"
+      ]
+    },
+    {
+      "id": "cold-gate-uk-individual",
+      "what": "a UK sole trader or personal subscriber is treated as corporate",
+      "file": "src/stages/compliance.mjs",
+      "find": "if (country === 'GB') { if (subscriber === null) add('subscriber_unknown'); else if (subscriber !== 'corporate') add('individual_subscriber'); }",
+      "replace": "if (country === 'GB') { if (subscriber === null) add('subscriber_unknown'); }",
+      "tests": [
+        "tests/compliance.test.mjs"
+      ]
+    },
+    {
+      "id": "cold-gate-opt-outs-unread",
+      "what": "the gate opens with the old opt-outs never imported",
+      "file": "src/stages/compliance.mjs",
+      "find": "    else holds.push('opt_outs_not_imported');",
+      "replace": "    else {}",
+      "tests": [
+        "tests/compliance.test.mjs"
+      ]
+    },
+    {
+      "id": "cold-gate-anyone-waives",
+      "what": "someone other than Krish waives the reviewer, or the old opt-out lists are declared empty by someone other than him",
+      "file": "src/stages/compliance.mjs",
+      "find": "if (exactly(v, ['waived_on', 'by']) && v.by === 'krish' && dayBy(v.waived_on, at))",
+      "replace": "if (exactly(v, ['waived_on', 'by']) && dayBy(v.waived_on, at))",
+      "tests": [
+        "tests/compliance.test.mjs"
+      ]
+    },
+    {
+      "id": "cold-gate-footer-unchecked",
+      "what": "a cold note goes through without Control Center serving exactly the approved footer with its one-click link and STOP reply",
+      "file": "src/stages/compliance.mjs",
+      "find": "  if (fh) holds.push(fh);",
+      "replace": "  if (fh) {}",
+      "tests": [
+        "tests/compliance.test.mjs"
+      ]
+    },
+    {
+      "id": "brief-takers-in-a-lane",
+      "what": "someone who took the free brief is still offered on a row",
+      "file": "src/stages/rows.mjs",
+      "find": "  for (const s of takers ?? []) if (typeof s === 'string') L.never.add(s);",
+      "replace": "",
+      "tests": [
+        "tests/compliance.test.mjs"
+      ]
+    },
+    {
+      "id": "score-rule-out-qualifies",
+      "what": "a ruled-out prospect still qualifies on its points",
+      "file": "src/stages/qualify.mjs",
+      "find": "  if (ruledOut.length) return { ...base, score, reasons, ruled_out: ruledOut, qualified: false };",
+      "replace": "  if (ruledOut.length) return { ...base, score, reasons, ruled_out: ruledOut, qualified: score >= floor };",
+      "tests": [
+        "tests/compliance.test.mjs"
+      ]
+    },
+    {
+      "id": "callprep-undated-title-said",
+      "what": "call prep calls an undated title said",
+      "file": "src/stages/callprep.mjs",
+      "find": "  else if (title) out.push(fact('person', 'Role', title, 'inferred', 'current_title, not dated'));",
+      "replace": "  else if (title) out.push(fact('person', 'Role', title, 'said', 'current_title, not dated'));",
+      "tests": [
+        "tests/callprep.test.mjs"
+      ]
+    },
+    {
+      "id": "callprep-model-prose-said",
+      "what": "call prep calls prose a model wrote said",
+      "file": "src/stages/callprep.mjs",
+      "find": "  if (who) out.push(fact('person', 'Who, as written', who, 'inferred', 'who (a model wrote it)'));",
+      "replace": "  if (who) out.push(fact('person', 'Who, as written', who, 'said', 'who (a model wrote it)'));",
+      "tests": [
+        "tests/callprep.test.mjs"
+      ]
+    },
+    {
+      "id": "callprep-mirror-assumed",
+      "what": "call prep claims a mirror it never sees",
+      "file": "src/stages/callprep.mjs",
+      "find": "  return fact('mirror', 'The mirror', null, 'missing',",
+      "replace": "  return fact('mirror', 'The mirror', null, 'said',",
+      "tests": [
+        "tests/callprep.test.mjs"
+      ]
+    },
+    {
+      "id": "callprep-not-the-day-before",
+      "what": "call prep is made on the day, not the day before",
+      "file": "src/stages/callprep.mjs",
+      "find": "  const tomorrow = addDays(londonDate(at), 1);",
+      "replace": "  const tomorrow = addDays(londonDate(at), 0);",
+      "tests": [
+        "tests/callprep.test.mjs"
+      ]
+    },
+    {
+      "id": "callprep-kit-not-from-record",
+      "what": "the test kit's cost question stops drawing on their own words",
+      "file": "src/stages/callprep.mjs",
+      "find": "  const words = facts.find(f => f.label === 'Their words' && f.basis === 'said') ?? null;\n  const role = has('Role')",
+      "replace": "  const words = null;\n  const role = has('Role')",
+      "tests": [
+        "tests/callprep.test.mjs"
+      ]
+    },
+    {
+      "id": "callprep-kit-every-meeting",
+      "what": "the test kit is asked of someone he has already met",
+      "file": "src/stages/callprep.mjs",
+      "find": "    test_kit: meeting.first_meeting === false ? [] : testKit(facts),",
+      "replace": "    test_kit: testKit(facts),",
+      "tests": [
+        "tests/callprep.test.mjs"
+      ]
+    },
+    {
+      "id": "callprep-questions-uncapped",
+      "what": "the discovery questions run past five",
+      "file": "src/stages/callprep.mjs",
+      "find": "  return out.slice(0, QUESTIONS_MAX);",
+      "replace": "  return out;",
+      "tests": [
+        "tests/callprep.test.mjs"
+      ]
+    },
+    {
+      "id": "callprep-not-in-report",
+      "what": "the dispatch leaves the call prep line out",
+      "file": "src/dispatch.mjs",
+      "find": "    if (prepNow) activity.push(prepNow);",
+      "replace": "",
+      "tests": [
+        "tests/network.test.mjs"
+      ]
+    },
+    {
+      "id": "callprep-sent-without-flag",
+      "what": "call prep is sent where Control Center never said it takes it",
+      "file": "src/stages/callprep.mjs",
+      "find": "  return capabilities?.features?.call_prep === true && Array.isArray(capabilities?.schema_versions)",
+      "replace": "  return Array.isArray(capabilities?.schema_versions)",
+      "tests": [
+        "tests/callprep.test.mjs"
+      ]
+    },
+    {
+      "id": "callprep-sent-without-version",
+      "what": "call prep is sent where Control Center does not serve 1.40.0",
+      "file": "src/stages/callprep.mjs",
+      "find": "capabilities.schema_versions.includes(CALL_PREP_VERSION) && !!schema?.properties?.call_prep;",
+      "replace": "!!schema?.properties?.call_prep;",
+      "tests": [
+        "tests/callprep.test.mjs"
+      ]
+    },
+    {
+      "id": "callprep-unsendable-sent",
+      "what": "a prep with an address or a phone number in its words is sent",
+      "file": "src/stages/callprep.mjs",
+      "find": " && inOrder && !schemaErrors(item, e, '$', schema).length) {",
+      "replace": " && inOrder) {",
+      "tests": [
+        "tests/callprep.test.mjs"
+      ]
+    },
+    {
+      "id": "callprep-kit-order-unchecked",
+      "what": "the test questions go out in any order",
+      "file": "src/stages/callprep.mjs",
+      "find": "    const inOrder = e.test_kit.length === 0 || e.test_kit.map(q => q.kit).join() === TEST_KIT.join();",
+      "replace": "    const inOrder = true;",
+      "tests": [
+        "tests/callprep.test.mjs"
+      ]
+    },
+    {
+      "id": "callprep-meeting-twice",
+      "what": "two preps for one meeting go out",
+      "file": "src/stages/callprep.mjs",
+      "find": "    if (item && !seen.has(e.meeting_id) && entries.length",
+      "replace": "    if (item && entries.length",
+      "tests": [
+        "tests/callprep.test.mjs"
+      ]
+    },
+    {
+      "id": "callprep-deal-guessed",
+      "what": "a prep names the first of several open deals, a guess",
+      "file": "src/stages/callprep.mjs",
+      "find": "  return theirs.length === 1 && typeof theirs[0].deal_ref",
+      "replace": "  return theirs.length >= 1 && typeof theirs[0].deal_ref",
+      "tests": [
+        "tests/callprep.test.mjs"
+      ]
+    },
+    {
+      "id": "callprep-cut-past-cap",
+      "what": "a long word is cut past its cap, so the protocol refuses the prep",
+      "file": "src/stages/callprep.mjs",
+      "find": "const cut = (v, n) => (v.length <= n ? v : `${v.slice(0, n - 3)",
+      "replace": "const cut = (v, n) => (v.length <= n ? v : `${v.slice(0, n - 1)",
+      "tests": [
+        "tests/callprep.test.mjs"
+      ]
+    },
+    {
+      "id": "callprep-answer-repeats-reason",
+      "what": "an unknown refusal reason from Control Center is repeated in the public line",
+      "file": "src/stages/callprep.mjs",
+      "find": "    const k = CALL_PREP_REFUSALS.has(reason) ? reason : 'unlisted';",
+      "replace": "    const k = reason;",
+      "tests": [
+        "tests/callprep.test.mjs"
+      ]
+    },
+    {
+      "id": "callprep-version-not-raised",
+      "what": "a report carrying call prep keeps an older version, which Control Center refuses",
+      "file": "src/dispatch.mjs",
+      "find": "  if (preps) version = laterVersion(version, CALL_PREP_VERSION);",
+      "replace": "",
+      "tests": [
+        "tests/callprep.test.mjs"
+      ]
+    },
+    {
+      "id": "callprep-never-sent",
+      "what": "the dispatch makes call prep and never sends it where Control Center takes it",
+      "file": "src/dispatch.mjs",
+      "find": "      engine_state: stateNow, call_prep: prepSend?.entries ?? null,",
+      "replace": "      engine_state: stateNow, call_prep: null,",
+      "tests": [
+        "tests/network.test.mjs"
+      ]
+    },
+    {
+      "id": "callprep-answer-not-counted",
+      "what": "the dispatch drops Control Center's answer to the call prep it sent",
+      "file": "src/dispatch.mjs",
+      "find": "    if (prepSaid) outcome.call_prep = prepSaid;",
+      "replace": "",
+      "tests": [
+        "tests/network.test.mjs"
+      ]
+    },
+    {
+      "id": "morning-word-cap",
+      "what": "the morning QA lets 81 words through",
+      "file": "src/stages/morning.mjs",
+      "find": "    if (words > MORNING_WORDS_MAX) {",
+      "replace": "    if (words > MORNING_WORDS_MAX + 1) {",
+      "tests": [
+        "tests/morning.test.mjs"
+      ]
+    },
+    {
+      "id": "morning-length-holds-early",
+      "what": "the morning QA holds on length before Krish has read a week of counts",
+      "file": "src/stages/morning.mjs",
+      "find": "export const MORNING_LENGTH_HOLDS = false;",
+      "replace": "export const MORNING_LENGTH_HOLDS = true;",
+      "tests": [
+        "tests/morning.test.mjs"
+      ]
+    },
+    {
+      "id": "morning-long-skips-claims",
+      "what": "a long email that only counts is no longer read for claims",
+      "file": "src/stages/morning.mjs",
+      "find": "      if (lengthHolds) continue;",
+      "replace": "      continue;",
+      "tests": [
+        "tests/morning.test.mjs"
+      ]
+    },
+    {
+      "id": "morning-greeting-counted",
+      "what": "the morning QA counts the greeting and the sign-off",
+      "file": "src/stages/morning.mjs",
+      "find": "  if (parts.length && /^(?:hi|hello|hey|dear)\\b[^\\n]{0,60},$/i.test(parts[0])) parts.shift();",
+      "replace": "",
+      "tests": [
+        "tests/morning.test.mjs"
+      ]
+    },
+    {
+      "id": "morning-number-inside-id",
+      "what": "the morning QA finds a number inside a longer one or an id",
+      "file": "src/stages/morning.mjs",
+      "find": "return n.test(digits(record)) || n.test(digits(vocabulary)); }",
+      "replace": "return digits(record).includes(digits(t)) || digits(vocabulary).includes(digits(t)); }",
+      "tests": [
+        "tests/morning.test.mjs"
+      ]
+    },
+    {
+      "id": "morning-name-unchecked",
+      "what": "the morning QA lets an untraced name through",
+      "file": "src/stages/morning.mjs",
+      "find": "  return wordIn(t, record) || wordIn(t, vocabulary);",
+      "replace": "  return true;",
+      "tests": [
+        "tests/morning.test.mjs"
+      ]
+    },
+    {
+      "id": "morning-quote-unattributed",
+      "what": "the morning QA treats every quotation as their words",
+      "file": "src/stages/morning.mjs",
+      "find": "  for (const m of text.matchAll(QUOTE)) if (THEIR_WORDS.test(text.slice(0, m.index))) out.push(",
+      "replace": "  for (const m of text.matchAll(QUOTE)) if (true) out.push(",
+      "tests": [
+        "tests/morning.test.mjs"
+      ]
+    },
+    {
+      "id": "morning-reads-jonny",
+      "what": "the morning QA reads Jonny's box",
+      "file": "src/stages/morning.mjs",
+      "find": "a.channel !== 'email' || a.mailbox === 'jonny' ||",
+      "replace": "a.channel !== 'email' ||",
+      "tests": [
+        "tests/morning.test.mjs"
+      ]
+    },
+    {
+      "id": "morning-no-show-record",
+      "what": "the morning QA forgets the show an email is about",
+      "file": "src/stages/morning.mjs",
+      "find": "deals, shows, guests]);",
+      "replace": "deals, guests]);",
+      "tests": [
+        "tests/morning.test.mjs"
+      ]
+    },
+    {
+      "id": "morning-hold-unreported",
+      "what": "the dispatch drops a held morning email without saying so",
+      "file": "src/dispatch.mjs",
+      "find": "  holds.push(...morningHolds(morning));\n",
+      "replace": "",
+      "tests": [
+        "tests/network.test.mjs"
+      ]
+    },
+    {
+      "id": "morning-hold-not-applied",
+      "what": "the dispatch keeps an email the morning QA failed",
+      "file": "src/dispatch.mjs",
+      "find": "  const passed = p => !same.has(p.proposal_id) && !brokenIds.has(p.proposal_id) && !morningIds.has(p.proposal_id);",
+      "replace": "  const passed = p => !same.has(p.proposal_id) && !brokenIds.has(p.proposal_id);",
+      "tests": [
+        "tests/network.test.mjs"
+      ]
+    },
+    {
+      "id": "tracking-unread-health-passes",
+      "what": "the tracking check reads an unserved site health check as a pass",
+      "file": "src/stages/tracking.mjs",
+      "find": "  if (!h) out.push(finding('tracking.health', 'unknown',",
+      "replace": "  if (!h) out.push(finding('tracking.health', 'pass',",
+      "tests": [
+        "tests/tracking.test.mjs"
+      ]
+    },
+    {
+      "id": "tracking-keeps-measurement-id",
+      "what": "the tracking check keeps a measurement id from Control Center's own line",
+      "file": "src/stages/tracking.mjs",
+      "find": "String(s ?? '').replace(/\\bG-[A-Z0-9]+\\b/g, '[id]')",
+      "replace": "String(s ?? '')",
+      "tests": [
+        "tests/tracking.test.mjs"
+      ]
+    },
+    {
+      "id": "tracking-no-key-events-passes",
+      "what": "no key events across real sessions reads as a pass",
+      "file": "src/stages/tracking.mjs",
+      "find": "  else if (read.keys === 0) out.push(",
+      "replace": "  else if (read.keys < 0) out.push(",
+      "tests": [
+        "tests/tracking.test.mjs"
+      ]
+    },
+    {
+      "id": "tracking-line-not-reported",
+      "what": "the dispatch drops the tracking line from the report",
+      "file": "src/dispatch.mjs",
+      "find": "    activity.push(trackingLine(trackingAudit({ tracking: directive.tracking, today, hosts: placedHosts })));\n",
+      "replace": "",
+      "tests": [
+        "tests/tracking.test.mjs"
+      ]
+    },
+    {
+      "id": "ads-unknown-conversions-read-as-zero",
+      "what": "the ads audit reads a conversion figure not given as zero",
+      "file": "src/ads/audit.mjs",
+      "find": "  const conversions = known(c, 'conversions') ? sum(c, 'conversions') : null;",
+      "replace": "  const conversions = c.reduce((n, x) => n + (x.conversions ?? 0), 0);",
+      "tests": [
+        "tests/ads.test.mjs"
+      ]
+    },
+    {
+      "id": "ads-waste-not-own-line",
+      "what": "any zero-conversion spend is called waste, not spend past the account's own cost per conversion",
+      "file": "src/ads/audit.mjs",
+      "find": "const idle = a.campaigns.filter(c => c.conversions === 0 && c.spend !== null && c.spend >= cpa)",
+      "replace": "const idle = a.campaigns.filter(c => c.conversions === 0 && c.spend !== null && c.spend > 0)",
+      "tests": [
+        "tests/ads.test.mjs"
+      ]
+    },
+    {
+      "id": "ads-waste-double-counted",
+      "what": "waste at stake adds a search term inside a campaign already counted",
+      "file": "src/ads/audit.mjs",
+      "find": "      else if (!flagged.has(x.campaign_id)) spend += x.spend;",
+      "replace": "      else spend += x.spend;",
+      "tests": [
+        "tests/ads.test.mjs"
+      ]
+    },
+    {
+      "id": "ads-conversions-added-across-windows",
+      "what": "conversions are added across accounts whose attribution windows differ",
+      "file": "src/ads/audit.mjs",
+      "find": "  const comparable = !keys.has(null) && keys.size === 1 && !periods.has(null) && periods.size === 1;",
+      "replace": "  const comparable = !periods.has(null) && periods.size === 1;",
+      "tests": [
+        "tests/ads.test.mjs"
+      ]
+    },
+    {
+      "id": "ads-writes-outside-runtime",
+      "what": "the ads audit command writes a report outside runtime/",
+      "file": "scripts/ads-audit.mjs",
+      "find": "  return d === RUNTIME || d.startsWith(RUNTIME + sep);",
+      "replace": "  return true;",
+      "tests": [
+        "tests/ads.test.mjs"
+      ]
+    },
+    {
+      "id": "ads-unknown-column-read",
+      "what": "a CSV column off the list is read silently, so a misspelt header reads as a missing figure",
+      "file": "src/ads/ingest.mjs",
+      "find": "  if (unknown.length) fail(",
+      "replace": "  if (false) fail(",
+      "tests": [
+        "tests/ads.test.mjs"
+      ]
+    },
+    {
+      "id": "sends-unserved-zero",
+      "what": "an unserved drafts record reads as zero",
+      "file": "src/stages/sends.mjs",
+      "find": "  if (!Array.isArray(drafts)) return null;",
+      "replace": "  if (!Array.isArray(drafts)) drafts = [];",
+      "tests": [
+        "tests/sends.test.mjs"
+      ]
+    },
+    {
+      "id": "sends-week-ignored",
+      "what": "a send outside the week is counted",
+      "file": "src/stages/sends.mjs",
+      "find": "      if (real(v) && Date.parse(v) >= from && Date.parse(v) < to) box[s] += 1;",
+      "replace": "      if (real(v)) box[s] += 1;",
+      "tests": [
+        "tests/sends.test.mjs"
+      ]
+    },
+    {
+      "id": "sends-binned-waiting",
+      "what": "a binned draft counts as waiting",
+      "file": "src/stages/sends.mjs",
+      "find": "const CLOSED = ['sent_at', 'replied_at', 'booked_at', 'bounced_at', 'opted_out_at', 'binned_at'];",
+      "replace": "const CLOSED = ['sent_at', 'replied_at', 'booked_at', 'bounced_at', 'opted_out_at'];",
+      "tests": [
+        "tests/sends.test.mjs"
+      ]
+    },
+    {
+      "id": "cold-compliance-removed",
+      "what": "the cold lane no longer holds a person the cold compliance gate holds",
+      "file": "src/stages/cold.mjs",
+      "find": "  }, gate); };",
+      "replace": "  }, gate) && { allowed: true, holds: [] }; };",
+      "tests": [
+        "tests/cold-lane.test.mjs"
+      ]
+    },
+    {
+      "id": "cold-specific-fact-removed",
+      "what": "a cold note goes out with nothing specific and cited about the person",
+      "file": "src/stages/cold.mjs",
+      "find": "    const fact = facts[0];",
+      "replace": "    const fact = facts[0] ?? { kind: 'research', text: 'Nothing specific is known about them yet.', url: null, at: null, label: 'Nothing specific' };",
+      "tests": [
+        "tests/cold-lane.test.mjs"
+      ]
+    },
+    {
+      "id": "cold-daily-cap-raised",
+      "what": "the cold lane takes thirty slots a day instead of three",
+      "file": "src/stages/cold.mjs",
+      "find": "export const COLD_SLOTS_PER_DAY = 3;",
+      "replace": "export const COLD_SLOTS_PER_DAY = 30;",
+      "tests": [
+        "tests/cold-lane.test.mjs"
+      ]
+    },
+    {
+      "id": "cold-pause-disabled",
+      "what": "the cold lane runs on through bounces over 3% or three opt-outs in a week",
+      "file": "src/stages/cold.mjs",
+      "find": "pause.paused ? 'cold_paused' : null;",
+      "replace": "null;",
+      "tests": [
+        "tests/cold-lane.test.mjs"
+      ]
+    },
+    {
+      "id": "cold-network-exclusion-removed",
+      "what": "someone Control Center places inside his network, or cannot place, gets a cold note",
+      "file": "src/stages/cold.mjs",
+      "find": "  if (!route || route.in_network !== false) return 'in_network_or_unplaced';",
+      "replace": "  if (!route) return 'in_network_or_unplaced';",
+      "tests": [
+        "tests/cold-lane.test.mjs"
+      ]
+    },
+    {
+      "id": "cold-follow-up-open-unproven",
+      "what": "a follow-up goes out with no open Control Center proved",
+      "file": "src/stages/cold.mjs",
+      "find": "      if (!opened) continue;",
+      "replace": "",
+      "tests": [
+        "tests/cold-lane.test.mjs"
+      ]
+    },
+    {
+      "id": "cold-source-line-unchecked",
+      "what": "a cold note goes out without the footer's source line, or to a box not his",
+      "file": "src/stages/cold.mjs",
+      "find": "  if (a.version !== 2 || coldActionHold(a)) return 'cold_note_invalid';",
+      "replace": "  if (a.version !== 2) return 'cold_note_invalid';",
+      "tests": [
+        "tests/cold-lane.test.mjs"
+      ]
+    },
+    {
+      "id": "cold-eligibility-guessed-trusted",
+      "what": "an address the record does not mark as not worked out is trusted as given",
+      "file": "src/stages/cold.mjs",
+      "find": "  out.email_guessed = row.email_guessed !== false;",
+      "replace": "  out.email_guessed = row.email_guessed === true;",
+      "tests": [
+        "tests/cold-lane.test.mjs"
+      ]
+    },
+    {
+      "id": "cold-eligibility-wrong-person",
+      "what": "another person's eligibility row is read",
+      "file": "src/stages/cold.mjs",
+      "find": "  const row = rows.find(r => r && typeof r === 'object' && toKey(r.contact_id) === id);",
+      "replace": "  const row = rows.find(r => r && typeof r === 'object');",
+      "tests": [
+        "tests/cold-lane.test.mjs"
+      ]
+    },
+    {
+      "id": "divergent-held-generating",
+      "what": "the at-will command asks a model while Control Center holds the engine",
+      "file": "scripts/divergent.mjs",
+      "find": "if (GENERATING.has(op) && ['held', 'paused'].includes(capabilities?.activation?.state))",
+      "replace": "if (false)",
+      "tests": [
+        "tests/divergent.test.mjs"
+      ]
+    },
+    {
+      "id": "divergent-score-flag",
+      "what": "the at-will score stops exiting 1 on a flagged idea",
+      "file": "scripts/divergent.mjs",
+      "find": "if (n) { err(",
+      "replace": "if (false) { err(",
+      "tests": [
+        "tests/divergent.test.mjs"
       ]
     }
   ]

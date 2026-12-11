@@ -1,7 +1,7 @@
 ---
 repo: krishanraja/growth-mindmake
 product: Mindmake growth engine
-as_of: 2026-11-14
+as_of: 2026-12-10
 head: 5d3d7ff
 lifecycle: building
 production_url: none
@@ -22,22 +22,12 @@ Mindmake's growth engine: relationships, introductions, researched named outreac
 
 The leaders who buy Mindmake's paid proofs. This is the engine that fills Krish's calendar with the right conversations.
 
-## Where it is right now (as of 2026-11-14)
+## Where it is right now (as of 2026-12-10)
 
 <!-- north-star-state {"week_of":"2026-11-02","week_target":5,"current":0,"current_as_of":"2026-11-08","current_source":"growth-mindmake's latest live report to Control Center (objective good_meetings: meetings Krish marked good, each traced to its path, in the week it counts), read by Control Center","urgency":5,"urgency_reason":"under 40% of the week's target two weeks running (0% now)"} --> **North Star number: U5, stalled.** Good meetings a week, each marked good by Krish after it and traced to where it came from: 0, against 5 in the week of 2 November 2026, on the way to 20 by 30 November 2026. Everything else pauses unless it moves the number.
 
 Lifecycle: building. The detail is in `README.md`.
 
-- our own pull requests (Krish or the Actions bot, branch in this repository, ready, at the commit that passed) now merge themselves when every "Verify growth engine" run on that commit is green (.github/workflows/auto-merge.yml, rule .github/scripts/auto-merge-pick.jq, tested). Forks, drafts and strangers wait for a person. (2026-11-14)
-- NOW.md names one protocol copy, 1.33.0; the three lines that named earlier copies (1.27.0, 1.28.0, 1.30.0) and the old "still reports at 1.20.0" moved word for word to docs/history/LOG.md, after a fresh session read them as current. (2026-11-14)
-- docs/control-center/ is Control Center's protocol bundle 1.33.0 byte for byte (meeting_ties and today's other additions), proved whole by scripts/check-drift.mjs. (2026-11-14)
-- Morning drafts are live: ten in his Gmail at 05:00 New York on 14 November (GET-GOING 0.2 ticked). Warm buyers are read whole, but the desk's sentence failed the fixed rules on all three, so the ask now says the source's "I" and "we" are the source's, never Krish's, and to open on what he saw, read or noticed. (2026-11-14)
-- Each held meeting's own tie (network_tier, known_since; Control Center's features.meeting_ties, protocol 1.33.0, in draft there) is read tolerantly and traces a tie he had before as an existing relationship; absent or null stays unknown. (2026-11-14)
-- An approved note to one person with no deal (contact_notes, Control Center #825) reaches prepare-action only where features.contact_notes is served, and its exact action is filed as go_live only when it is that person's with no asset. The engine proposes no such plan itself yet. (2026-11-14)
-- Held meetings get an origin where the engine can trace one: long-standing ties served outside the ranked hundred count as existing relationships, a path Control Center does not serve is never sent, and a full-funnel path raises the report to 1.24.0. Executor sends count as his own notes in wins. isSpeakerForm and its patterns are exported for Control Center's form capture. GET-GOING 3.1 now starts from krish-clone's free local evaluation. (2026-11-14)
-- Each run reads his Pipeline deals in detail where Control Center serves features.deals_detail (protocol 1.30.0, integration I-05): open deals and deals gone quiet (Parked, or Closed Lost for Timing or Went quiet), counted in one shadow line; null is said as not read, never none. No catch-up is proposed from them yet, and the morning lane still skips only open deals. (2026-11-14)
-- The fleet audit's growth-mindmake findings repaired. The session pack fits 36 KB again, and the fold job now moves NOW.md's oldest dated lines to docs/history/LOG.md until it does (#90). A full report keeps its AI-answer, kits, switch and crew lines, holds past 40 are named in `holds_truncated`, and Control Center's week target stands only for the week its `week_of` names (#91). A desk sentence that fails the fixed rules gets one retry naming the rule it broke, then holds (#92). The credits brief and GET-GOING 0.8 say what the credits session can do today: booking addresses are the research desk's, and the session waits on two Control Center connector tools before it does any booking-contact work (#93). (2026-11-14)
-- Advisory's listed buyers and intro asks leave shadow as REACH OUT rows for his own box, at most five a run, each note one desk sentence (the reason to write now, from a cited trigger) inside fixed text, read by fixed rules that refuse anything said of him, any invented number and any claim past the trigger. Control Center serves their person rows at protocol 1.25.0. The selling-partner proposal is prepared in his Gmail for his send. (2026-11-13)
 - The daily dispatch runs live: Control Center wakes it at about 05:10 UTC, again the same day when a row of his widget runs low, and a merge to main that changes `src/` runs it at once. Each run reads Krish's instruction first (protocol 1.20.0), builds the five rows, Jonny's pitches and invites and the stage forms from Control Center's context, asks the research desk for lookups and openings, passes every action with words in Krish's name through Control Center's voice check, and reports the number, the bookings and the engine's state (README.md, "The daily Control Center dispatch").
 - Nothing here sends, posts or spends. Control Center drafts Jonny's pitches into Jonny's Gmail each day for Jonny to send; every other action waits on Krish's own press, and an approved exact email runs only through Control Center's shared executor.
 - The number is read from his one tap after each meeting (protocol 1.10.0). On the 12 November run good meetings, podcasts booked and stages confirmed all read as measured; the count itself is the state line above, which Control Center writes.
@@ -45,7 +35,6 @@ Lifecycle: building. The detail is in `README.md`.
 - This week's spec (`gms-2026-11-09`) is unsigned on his list, so every run holds `spec_unsigned` and runs on today's settings, raised to the policy's bounds at U5. Nothing has switched to Phase 5's enforcing route.
 - In shadow, never evidence: the crew's lints and checks, the stages moved out of Control Center (plan section 12) and the Reader Check.
 
-The 27 October trusted-distribution closeout is in [the dated handoff](docs/history/2026-10-27-growth-session-handoff.md). The 22 October producer and Control Center release and its preparation-only canary are historical evidence, not proof of today's outcomes. Of the five 22 October route plans, four were withdrawn on 27 October because their Advisory records are gone, and one is still a real ask on his list. Later AGENTS.md human-action rules and the forms and mailbox gates remain in force.
 
 ## What changed recently
 
@@ -53,9 +42,9 @@ The 27 October trusted-distribution closeout is in [the dated handoff](docs/hist
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-11-14): watch the first pull request after this one merge itself on green.
+- Next (2026-12-10): the pack now sits about 20 bytes under its ceiling after trimming, so the next AGENTS.md addition will trip trim-now again; a session should trim AGENTS.md or the specs before adding to it.
 - Waiting on Krish: signing this week's spec on his list (`gms-2026-11-09`) by 15 November, when it expires; the Google Analytics settings (key event `brief_submit`, custom dimensions `brief_route` and `brief_step`).
-- North Star check (2026-11-14): holds.
+- North Star check (2026-12-10): holds.
 
 ### Existing integration gates to retain
 

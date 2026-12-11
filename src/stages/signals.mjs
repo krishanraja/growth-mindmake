@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { clean } from '../guards.mjs';
 import { lessons, refusedBy, channelOf, servesOf, seniorityOf, actionFor, rowProposal, fitTitleWithin, clause, wholeRole, titleCase, cleanName, cutClean, monthYear, firstName, hasFullName, leadSentences, gainLines, angleLines, sourceLinks, BECAUSE_MAX, BRIEF_LINE_MAX, TITLE_MAX, CARD_WHO_MAX, CARD_LINE_MAX } from './rows.mjs';
+import { briefTakers } from './compliance.mjs';
 
 /**
  * Signals from his buyers (playbook 11, "Signals").
@@ -174,8 +175,13 @@ export function signalCase({ name, headline, author, quote, published, serves, k
   };
 }
 
-export function signalRows({ context, research, weekGoals, canon, files, at, titleMax = TITLE_MAX }) {
-  const L = lessons(context.feedback, at, context.records?.drafts);
+/**
+ * `coldLane` (GET-GOING 1.3): where Control Center serves cold email, a commenter it places outside his network
+ * (routes[id].in_network false) is the cold lane's (src/stages/cold.mjs), with its compliance gate, its footer and its
+ * daily slots, and is held here as `signal_cold_lane`; with it off, as before.
+ */
+export function signalRows({ context, research, weekGoals, canon, files, at, titleMax = TITLE_MAX, coldLane = false }) {
+  const L = lessons(context.feedback, at, context.records?.drafts, briefTakers(context));
   const routes = context.routes ?? {};
   const authorOf = new Map(research.filter(r => r.kind === 'posts').flatMap(r => r.evidence ?? []).map(e => [e.url, clean(String(e.title ?? '').split(':')[0])]));
   const routed = new Map(research.filter(r => r.kind === 'person_route' && r.status === 'answered' && typeof r.subject_ref === 'string').map(r => [String(r.query).slice(3).toLowerCase(), r.subject_ref.slice(8)]));
@@ -190,6 +196,7 @@ export function signalRows({ context, research, weekGoals, canon, files, at, tit
       if (seen.has(id)) continue;
       seen.add(id);
       const subject = `contact:${id}`;
+      if (coldLane && routes[id]?.in_network === false) { held.push('signal_cold_lane'); continue; }
       const features = { sector: icp.sector, topic: 'ai_and_their_job', seniority: icp.seniority };
       const refused = refusedBy(L, { subject, row: 'reach_out', kind: null, sector: icp.sector, topic: features.topic, band: 'unknown' }, at);
       const ch = channelOf(routes[id], 'reach_out');
@@ -216,4 +223,76 @@ export function signalRows({ context, research, weekGoals, canon, files, at, tit
     }
   }
   return { rows: out, held };
+}
+
+// ── Sentiment counts (the seed of the AI-sentiment series) ─────────────────
+
+/** A topic's stable slug: our own words, never anything someone wrote. Pure. */
+export const topicSlug = topic => String(topic).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const TOPIC_READ = /^posts:topic:(\d+):(\d{4}-W\d{2})$/;
+/** The two tags, by the rules icpOf already uses: worried is the comment's worry words with no expert words; executive is a headline seniority other than `other`. Pure. */
+export const worriedComment = text => { const t = clean(text ?? ''); return !!t && !EXPERT.test(t) && (t.match(WORRY) ?? []).length > 0; };
+export const executiveHeadline = headline => seniorityOf(clean(headline ?? '')) !== 'other';
+
+/**
+ * Counts only, per ISO week and topic slug, from the weekly topic reads (`posts:topic:<i>:<week>`) and the
+ * commenters read under those posts: posts read, commenters read, commenters tagged worried and commenters tagged
+ * executive. Never a name, a handle, a comment or a link: the tags are counted and the words stay where they were
+ * read. A commenter is counted once per post (by handle, else by name). A post found by more than one topic read counts
+ * once, for the first read in research order, across all weeks. A voice's posts are not a topic and are not counted here. Sorted by week, then topic. Pure.
+ */
+export function sentimentCounts(research) {
+  const rows = [...new Map((Array.isArray(research) ? research : []).filter(r => r && typeof r.request_id === 'string').map(r => [r.request_id, r])).values()];
+  const tally = new Map(), postOf = new Map();
+  for (const r of rows) {
+    if (r.kind !== 'posts' || !answered(r)) continue;
+    const m = TOPIC_READ.exec(r.request_id), topic = m ? TOPICS[Number(m[1])] : null;
+    if (!topic) continue;
+    const key = `${m[2]}|${topicSlug(topic)}`;
+    const t = tally.get(key) ?? { week: m[2], topic: topicSlug(topic), posts_read: 0, commenters_read: 0, worried: 0, executive: 0 };
+    tally.set(key, t);
+    for (const e of r.evidence ?? []) {
+      const url = typeof e?.url === 'string' ? e.url.trim() : '';
+      if (!url || postOf.has(url)) continue;
+      postOf.set(url, key); t.posts_read++;
+    }
+  }
+  const counted = new Set();
+  for (const r of rows) {
+    if (r.kind !== 'post_engagers' || !answered(r)) continue;
+    const post = typeof r.query === 'string' ? r.query.trim() : '', key = postOf.get(post);
+    if (!key) continue;
+    const t = tally.get(key);
+    for (const e of r.evidence ?? []) {
+      const p = e?.person;
+      if (!p || typeof p !== 'object') continue;
+      const who = String(p.handle ?? p.name ?? '').trim().toLowerCase();
+      const id = `${post}|${who}`;
+      if (who && counted.has(id)) continue;
+      if (who) counted.add(id);
+      t.commenters_read++;
+      if (worriedComment(e.snippet)) t.worried++;
+      if (executiveHeadline(p.headline)) t.executive++;
+    }
+  }
+  return [...tally.values()].sort((a, b) => a.week.localeCompare(b.week) || a.topic.localeCompare(b.topic));
+}
+
+/** The sentiment line, matched by the golden reports so it is left out of their digests like the other supporting readings. */
+export const SENTIMENT_LINE = /^Sentiment counts \(topic reads, counts only\): /;
+/** The report's one line for the sentiment counts, newest week first, as many as fit; null when no topic was read. Pure. */
+export function sentimentLine(counts, max = 500) {
+  if (!Array.isArray(counts) || !counts.length) return null;
+  const head = 'Sentiment counts (topic reads, counts only): ';
+  const parts = [...counts].reverse().map(c => `${c.week} ${c.topic} ${c.posts_read} post${c.posts_read === 1 ? '' : 's'}, ${c.commenters_read} commenter${c.commenters_read === 1 ? '' : 's'}, ${c.worried} worried, ${c.executive} executive`);
+  const kept = [];
+  for (const p of parts) {
+    const left = parts.length - kept.length - 1;
+    const tail = left ? `; ${left} older left out.` : '.';
+    if ((head + [...kept, p].join('; ') + tail).length > max) break;
+    kept.push(p);
+  }
+  if (!kept.length) return null;
+  const left = parts.length - kept.length;
+  return `${head}${kept.join('; ')}${left ? `; ${left} older left out.` : '.'}`;
 }

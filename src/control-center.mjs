@@ -6,12 +6,15 @@ import { parseEngineContext, parseWorkBatch, semanticWorkBatch } from '../contra
 
 const CODE = /^[a-z][a-z0-9_]{0,63}$/;
 /**
- * The most a Control Center answer may carry: Vercel's own response ceiling,
- * so the engine never refuses what Control Center can send. It was 2,000,000
- * until 2026-10-27, when the context grew past it once Krish's own stages
- * (171 with no product) joined Mindmake's two, and every run read no context.
+ * The most a Control Center answer may carry. It was 2,000,000 until 2026-10-27,
+ * when the context grew past it once Krish's own stages (171 with no product)
+ * joined Mindmake's two, and every run read no context. It was then 4,500,000,
+ * taken as Vercel's response ceiling, until the context grew past that too and
+ * every run from 17 November 2026 read no context: Control Center does send more,
+ * so that ceiling was not its own. 16,000,000 keeps a bound on memory, and the
+ * printed run log says the answer's size when it is passed (read_failures).
  */
-export const RESPONSE_BUDGET = 4_500_000;
+export const RESPONSE_BUDGET = 16_000_000;
 /** One bounded HTTPS transport for every Control Center route: no redirects, 20 s, JSON only, no retries. */
 function httpsOrigin(base) {
   const origin = new URL(base);
@@ -28,7 +31,7 @@ async function transport({ origin, token, fetcher, method, path, body, headers =
   }
   if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('Control Center returned a non-JSON response');
   const text = await response.text();
-  if (text.length > RESPONSE_BUDGET) { const over = new Error(`Control Center response of ${text.length} characters exceeded the ${RESPONSE_BUDGET} budget`); over.code = 'response_over_budget'; throw over; }
+  if (text.length > RESPONSE_BUDGET) { const over = new Error(`Control Center response of ${text.length} characters exceeded the ${RESPONSE_BUDGET} budget`); over.code = 'response_over_budget'; over.characters = text.length; throw over; }
   try { return JSON.parse(text); } catch { throw new Error('Control Center returned invalid JSON'); }
 }
 
@@ -182,6 +185,22 @@ export function engineClient(base, token, { fetcher = fetch, slug = ENGINE_SLUG,
     async answers(body) {
       const value = await call('POST', 'answers', body);
       if (!value || value.ok !== true || typeof value.request_id !== 'string') throw new Error('Control Center did not record the AI-answers request');
+      return value;
+    },
+    /** features.divergent: one consult of divergent-thinker through Control Center (`score`, `record`, `diverge`, `provoke`,
+     *  `challenge`, `map`). A diverge runs up to four minutes, so it waits five; the model ops wait two. No retry: a lost
+     *  diverge is not sent again in the same run. src/stages/divergent.mjs decides when to ask. */
+    async divergent(body) {
+      const ms = body?.op === 'diverge' ? 300000 : ['provoke', 'challenge', 'map'].includes(body?.op) ? 120000 : timeoutMs;
+      const value = await call('POST', 'divergent', body, undefined, Math.max(timeoutMs, ms));
+      if (!value || value.ok !== true) throw new Error('Control Center did not answer the divergent consult');
+      return value;
+    },
+    /** features.humour (2026-11-17): one humour-engine reading through Control Center's humour route, on a published
+     *  prompt only, capped at 200 a day. A reading only: it approves, holds and sends nothing (src/lib/humour.mjs). */
+    async humour(call_) {
+      const value = await call('POST', 'humour', call_, undefined, Math.max(timeoutMs, 150000));
+      if (!value || value.ok !== true || !value.payload || typeof value.payload !== 'object') throw new Error('Control Center returned no humour reading');
       return value;
     },
     async decisions(since) {

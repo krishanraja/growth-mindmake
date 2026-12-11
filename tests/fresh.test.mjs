@@ -32,8 +32,8 @@ test('a catch-up is about one fact on its card and no two share more than one se
   const [a, b, c, d] = rows.map(body);
   assert.match(a, /I'd like to hear how your work chairing the Example Association's AI Taskforce is going\./);
   assert.match(b, /I'd like to hear how your move from Example Bank CMO to Other Bank CMO is going/, 'the judgement and the clause after it are cut');
-  assert.match(c, /I hear you lead AI strategy and build production agentic AI systems for recruiting and workforce operations at Example Staffing/, 'a slash in plain words');
-  assert.match(d, /I read your post, "Boards are asking what AI should decide", and I'd like to hear where your thinking has gone since\./);
+  assert.match(c, /I'd like to hear how it's going, now that you lead AI strategy and build production agentic AI systems for recruiting and workforce operations at Example Staffing/, 'a slash in plain words');
+  assert.match(d, /I'd like to hear where your thinking has gone since your post, "Boards are asking what AI should decide"\./);
   for (const x of [a, b, c, d]) {
     assert.match(x, /We go back to 2019 and last wrote in Jun 2024: up for a call in the next few weeks\?/);
     assert.equal(/these days|Been a while|what AI is changing at/.test(x), false, 'never the employer-slot template');
@@ -135,12 +135,12 @@ test('a speaking pitch says the room, the talk and when the call closes; a podca
   const out = pitchRows({ context: { records: { visibility: [t(1), t(2), p(11), p(12)], drafts: [] }, routes: Object.fromEntries([701, 702, 811, 812].map(n => [id(n), { in_network: false }])), feedback: [], research: [] }, weekGoals: [], canon, files: FILES, at: NOW, networkRoutes: true });
   const speak = out.proposals.filter(x => x.row === 'events').map(body);
   assert.equal(speak.length, 2);
-  assert.match(speak[0], /built for the room it gathers, (?:chief marketing officers|finance leaders in insurance)/);
+  assert.match(speak[0], /in front of (?:chief marketing officers|finance leaders in insurance), on "/);
   assert.match(speak[0], /before your call closes on 20 Nov/);
   assert.notEqual(/"([^"]+)"/.exec(speak[0])[1], /"([^"]+)"/.exec(speak[1])[1], 'no two stages are offered the same talk');
   const pods = out.proposals.filter(x => x.row === 'visibility').map(body);
   assert.equal(pods.length, 2);
-  assert.match(pods.join('\n'), /The Example Show 11's listeners, media executives, "What a media business sells once AI can make the content"; would you have him on\?/);
+  assert.match(pods.join('\n'), /The Example Show 11's listeners, media executives, on "What a media business sells once AI can make the content": /);
   assert.match(pods.join('\n'), /Its last episode asked who owns AI in a newsroom\./, 'the angle Nova read for this show');
   assert.deepEqual(sharedBodies(out.proposals), []);
   for (const x of [...speak, ...pods]) assert.equal(x.includes(EM), false);
@@ -202,7 +202,7 @@ test('only someone who backs founders gets the founders wording, and a line writ
   assert.equal(backsFounders('', ['Serial founder running a portfolio of media and recruitment businesses.']), false);
   assert.equal(backsFounders('', ['A venture platform building and backing seed-stage founders.']), true);
   assert.deepEqual(portfolioNames(['His thesis on founders (AI-era, Example One and Example Two).']), ['Example One', 'Example Two']);
-  assert.equal(specificOf({ who: 'CRO at Example Data.' }, { why: ['Noticed your move from Example Ads to CRO at Example Data.'] }), "I saw your move from Example Ads to CRO at Example Data; I'd like to hear what you're changing first.");
+  assert.equal(specificOf({ who: 'CRO at Example Data.' }, { why: ['Noticed your move from Example Ads to CRO at Example Data.'] }), "I'd like to hear what you're changing first since your move from Example Ads to CRO at Example Data.");
   assert.equal(yourWork('His public-facing work (podcast, writing, speaking) also makes him a useful connector.'), 'your public-facing work (podcast, writing, speaking)');
   assert.equal(youFact('Runs North America for Example Data, whose entire business sits on measurement, the same ground Example Co works.'), 'you run North America for Example Data');
 });

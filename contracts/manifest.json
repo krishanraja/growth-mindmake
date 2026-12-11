@@ -42,7 +42,7 @@
     "week": {
       "id": "growth-week/1",
       "file": "specs/schema/week.schema.json",
-      "sha256": "016c03bc8de6d8e1a3502946f117fecbd15c9f0a35455e96022c905d399f4de4"
+      "sha256": "394f03004586085d59fe0bf1131df8fa45d4ce05432b37bd3c0a904e39f7569a"
     }
   }
 }

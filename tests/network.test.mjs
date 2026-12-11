@@ -98,8 +98,8 @@ test('a guest invite: unknown and not served are held, outside his network is Jo
     'Hi Avery,',
     "I write Make Your Mind Up (https://publication.example), and I'd love to have you for one of its weekly conversations.",
     'I\'d like to talk with you because you run a marketing team that changed how it works with AI, and I read "How marketing teams change with AI".',
-    'One episode idea: "What a CMO should hand to AI this quarter, and what stays human"; would you be up for it in the coming weeks?',
-    'Krish',
+    'One episode idea: "What a CMO should hand to AI this quarter, and what stays human"; would you be up for it sometime in the coming weeks, whenever suits you?',
+    'Cheers,\nKrish',
   ].join('\n\n'));
   assert.doesNotMatch(a.body, /Jonny|\bhe\b|\bhim\b|Krish Raja|\bwe\b/i, 'his own first person, never Jonny\'s third');
   assert.equal(parseActionV2(p.exact_payload).ok, true, 'Control Center reads it');
@@ -133,12 +133,12 @@ test('a podcast or stage booker in his network gets his own row; an unknown book
   for (const p of rows) {
     const a = action(p);
     assert.equal('mailbox' in a, false);
-    assert.ok(a.body.endsWith('\n\nKrish') && !/Jonny|\bhe\b|\bhim\b/i.test(a.body));
+    assert.ok(a.body.endsWith('\n\nCheers,\nKrish') && !/Jonny|\bhe\b|\bhim\b/i.test(a.body));
     assert.equal(parseActionV2(p.exact_payload).ok, true);
     assert.ok(p.proposal_id.startsWith('gmw-'));
   }
-  assert.match(action(rows[0]).body.split('\n\n')[1], /^One episode I'd bring to The Example Show 1 for marketing leaders at mid-size companies: "[^"]+"; would you have me on\?$/, 'the show\'s audience, one episode no other pitch in the run is offered, and the ask');
-  assert.match(action(rows[1]).body, /Would you consider me for a talk at The Example Summit 4, before the call closes on \d+ [A-Z][a-z]{2}, with "/);
+  assert.match(action(rows[0]).body.split('\n\n')[1], /^One episode I'd love to bring to The Example Show 1 for marketing leaders at mid-size companies: "[^"]+"; if it suits your listeners, would you be open to having me on\?$/, 'the show\'s audience, one episode no other pitch in the run is offered, and the ask');
+  assert.match(action(rows[1]).body, /If it fits the programme, would you consider me for a talk at The Example Summit 4, before the call closes on \d+ [A-Z][a-z]{2}, with "/);
   // With the flag served and false, every booker is Jonny's as today.
   const served = run({ records: { visibility, drafts: [] }, network, routes: Object.fromEntries([1, 2, 3, 4].map(n => [id(100 + n), { in_network: false }])) }, true);
   assert.deepEqual(jonnyTo(served).sort(), [id(101), id(102), id(103), id(104)]);
@@ -187,7 +187,7 @@ test('the Krish words are his first person, from the same facts as Jonny\'s', ()
   assert.equal(words.subject, 'A guest for The Example Show: an AI that knows the leader');
   assert.ok(words.lines[1].startsWith(`I'm ${KRISH_TITLE}, write Make Your Mind Up (https://publication.example) and help leaders build their AI brain at Mindmake`));
   const speak = krishSpeakWords({ event: 'The Example Summit', ask: 'a panel seat', talk: 'The org chart after AI', canon });
-  assert.equal(speak.lines[0], 'Would you consider me for a panel seat at The Example Summit, with "The org chart after AI", built for the leaders it gathers (what an AI that knows a leader should actually do)?');
+  assert.equal(speak.lines[0], 'If it fits the programme, would you consider me for a panel seat at The Example Summit, with "The org chart after AI", built for the leaders it gathers (what an AI that knows a leader should actually do)?');
   assert.equal(krishInviteWords({ show: inviteShow('makeyourmindup', canon), page: { label: 'x', url: 'https://talks.example/1' } }).lines.length, 2, 'a one-word page title is never quoted');
   for (const w of [words, speak]) assert.equal(JSON.stringify(w).includes(EM), false);
 });
@@ -223,4 +223,79 @@ test('a dispatch run puts an in-network guest on his own row, holds the unknown 
   assert.deepEqual([own[0].row, own[0].ref, own[0].rank], ['visibility', `contact:${id(301)}`, 1]);
   assert.ok(mixed.holds.some(h => h.reason === 'invite_network_is_krish'));
   assert.equal(mixed.holds.some(h => h.reason === 'invite_jonny_network_unknown'), false);
+});
+
+test('the morning QA runs in the dispatch: an email for his box it fails is held by reason, and call prep is counted', async () => {
+  const policy = JSON.parse(await readFile(new URL('../config/policy.json', import.meta.url)));
+  const schema = JSON.parse(await readFile(new URL('../docs/control-center/engine-report.schema.json', import.meta.url), 'utf8'));
+  const served = ['1.6.0', '1.7.0', '1.8.0', '1.9.0'];
+  const routes = { ...routesFor([301], true), ...routesFor([302], false) };
+  const ahead = [{ meeting_id: 'm-1', starts_at: '2026-10-28T15:00:00Z', contact_id: id(301), contact_ids: [id(301)], organizer: 'them', first_meeting: true }];
+  const once = async morningCheck => {
+    const reports = [];
+    const seen = [];
+    const cc = { recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0', week_goals: GOALS }),
+      capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true, network_routes: true, upcoming_meetings: true } }),
+      context: async () => ({ ok: true, context: { schema_version: '1.9.0', engine_id: 'growth-mindmake', product_slug: 'mindmake', observed_at: NOW, coverage: [{ source: 'advisory', available: true, complete: true }, { source: 'upcoming_meetings', available: true, complete: true }], records: { advisory: [], visibility: [show(1)], drafts: [], guests: [guest(1), guest(2)] }, amplifier_candidates: [], routes, feedback: [], research: [], upcoming_meetings: ahead } }),
+      decisions: async () => [], postReport: async rep => { reports.push(rep); return { replayed: false }; }, readReport: async () => reports.at(-1) };
+    const result = await runDispatch({ cc, source: async () => { throw Error('Retired source must not run'); }, policy, registry: {}, attemptId: 'gma-morning-1234', clock: () => NOW,
+      canonReader: async () => canon, wordFiles: async () => [{ repo: 'krishanraja/growth-mindmake', path: 'src/stages/pitches.mjs', sha: 'b'.repeat(40) }], recordReader: async () => null,
+      ...(morningCheck ? { morningCheck: (ps, opts) => { seen.push(opts); return morningCheck(ps, opts); } } : {}) });
+    assert.equal(result.status, 'succeeded');
+    assert.deepEqual(violations(schema, reports[0]), []);
+    return { report: reports[0], seen };
+  };
+  const his = rep => rep.proposals.filter(p => p.exact_payload && !action(p).mailbox && action(p).channel === 'email');
+  // The real QA: the guest invite in his own box is written from the guest's own record, so it passes.
+  const clean = await once(null);
+  assert.equal(his(clean.report).length, 1);
+  assert.equal(clean.report.holds.some(h => /^morning_/.test(h.reason)), false);
+  assert.ok(clean.report.activity.some(a => /^Call prep: 1 booked meeting tomorrow \(1 a first meeting\);.*Control Center takes no call prep yet/.test(a.line)), 'counted in shadow');
+  assert.equal(clean.report.activity.some(a => /Avery|Sam Sample/.test(a.line) && /^Call prep/.test(a.line)), false, 'never a name');
+  // A QA that fails it: the email is held by reason, Jonny's lane untouched, and the QA read the run's own context.
+  const held = await once(ps => ps.filter(p => !action(p).mailbox && action(p).channel === 'email').map(p => ({ proposal_id: p.proposal_id, reason: 'morning_claim_untraced', kinds: ['name'] })));
+  assert.equal(his(held.report).length, 0);
+  assert.ok(held.report.proposals.some(p => p.exact_payload && action(p).mailbox === 'jonny'), "Jonny's box is not the morning lane");
+  assert.equal(held.report.holds.find(h => h.reason === 'morning_claim_untraced')?.detail, "1 email for his box held: a claim (a name) is on neither the person's nor the company's record.");
+  assert.ok(held.seen[0].context.records.guests.length === 2 && typeof held.seen[0].vocabulary === 'string');
+});
+
+// Ruling (Krish, 2026-11-15): call prep reaches him on the meeting in Pipeline. Where Control Center serves
+// features.call_prep at 1.40.0, the run sends each prep in the report and counts the answer; the run's lines never
+// carry a name or a word of the prep.
+test('where Control Center takes call prep, the run sends it at 1.40.0 for the meeting\'s card and counts the answer', async () => {
+  const policy = JSON.parse(await readFile(new URL('../config/policy.json', import.meta.url)));
+  const schema = JSON.parse(await readFile(new URL('../docs/control-center/engine-report.schema.json', import.meta.url), 'utf8'));
+  const MTG = `mtg_${'b'.repeat(32)}`;
+  const ahead = [{ meeting_id: MTG, starts_at: '2026-10-28T15:00:00Z', contact_id: id(301), contact_ids: [id(301)], organizer: 'them', first_meeting: true }];
+  const run = async (served, features, ack = {}) => {
+    const reports = [];
+    const cc = { recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0', week_goals: GOALS }),
+      capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true, network_routes: true, upcoming_meetings: true, ...features } }),
+      context: async () => ({ ok: true, context: { schema_version: '1.9.0', engine_id: 'growth-mindmake', product_slug: 'mindmake', observed_at: NOW, coverage: [{ source: 'advisory', available: true, complete: true }, { source: 'upcoming_meetings', available: true, complete: true }], records: { advisory: [], visibility: [show(1)], drafts: [], guests: [guest(1), guest(2)] }, amplifier_candidates: [], routes: { ...routesFor([301], true), ...routesFor([302], false) }, feedback: [], research: [], upcoming_meetings: ahead } }),
+      decisions: async () => [], postReport: async rep => { reports.push(rep); return { replayed: false, ...ack }; }, readReport: async () => reports.at(-1) };
+    const result = await runDispatch({ cc, source: async () => { throw Error('Retired source must not run'); }, policy, registry: {}, attemptId: 'gma-callprep-12', clock: () => NOW,
+      canonReader: async () => canon, wordFiles: async () => [{ repo: 'krishanraja/growth-mindmake', path: 'src/stages/pitches.mjs', sha: 'b'.repeat(40) }], recordReader: async () => null });
+    assert.equal(result.status, 'succeeded');
+    assert.deepEqual(violations(schema, reports[0]), []);
+    return { result, report: reports[0] };
+  };
+  const base = ['1.6.0', '1.7.0', '1.8.0', '1.9.0'];
+  // Not served: in shadow, nothing sent.
+  const shadow = await run(base, { call_prep: true });
+  assert.equal('call_prep' in shadow.report, false);
+  assert.ok(shadow.report.activity.some(a => /^Call prep: 1 booked meeting tomorrow.*Control Center takes call prep, but this run cannot send it/.test(a.line)));
+  assert.equal(shadow.result.call_prep, undefined, 'no answer is read for preps never sent');
+  // Served: sent, the report raised to 1.40.0, and the answer counted.
+  const ANSWER = { dry_run: false, checked: 1, kept: 1, refused: {}, preps: [{ meeting_id: MTG, outcome: 'kept' }] };
+  const sent = await run([...base, '1.40.0'], { call_prep: true }, { call_prep: ANSWER });
+  assert.equal(sent.report.schema_version, '1.40.0');
+  assert.equal(sent.report.call_prep.length, 1);
+  assert.deepEqual([sent.report.call_prep[0].meeting_id, sent.report.call_prep[0].contact_id], [MTG, id(301)]);
+  assert.deepEqual(sent.report.call_prep[0].test_kit.map(q => q.kit), ['cost', 'today', 'yes']);
+  assert.ok(sent.report.activity.some(a => /^Call prep: 1 booked meeting tomorrow.*Sent to Control Center for each meeting's card in Pipeline: 1\./.test(a.line)));
+  assert.equal(sent.result.call_prep.line, "Call prep: 1 sent; 1 kept for the meeting's card in Pipeline, 0 refused.");
+  // The lines and the outcome are public: counts only, never a name, a company or the meeting's id.
+  const said = [...sent.report.activity.map(a => a.line).filter(l => /^Call prep/.test(l)), JSON.stringify(sent.result.call_prep)].join(' ');
+  assert.equal(/Avery|Sam Sample|mtg_/.test(said), false);
 });

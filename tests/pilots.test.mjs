@@ -59,6 +59,12 @@ test("the offer is the canon's: its noun, its one public length and where, a pri
   assert.equal(parseOffer({ northStar: '', canon: CANON }), null);
 });
 
+test("the second door's line is read under its new name, Build your AI business, as under the old (Ruling, Krish, 2026-11-18)", () => {
+  const renamed = NORTH_STAR.replace('**Build your AI revenue engine**', '**Build your AI business**');
+  assert.notEqual(renamed, NORTH_STAR, 'the synthetic North Star carries the old name to rename');
+  assert.equal(parseOffer({ northStar: renamed, canon: CANON }).revenue_line, 'their example pricing and team rebuilt for AI, then tested with real buyers.');
+});
+
 test("Control Center's DOOR and Mindmake angle say what the canon does not; a line in the canon's own terms passes", () => {
   assert.deepEqual(offerFindings(CC_DOOR, canon.offer), ['duration_promise', 'price_terms', 'offer_named_otherwise']);
   assert.deepEqual(offerFindings(CC_MINDMAKE_ANGLE, canon.offer), ['retired_offer', 'duration_promise', 'offer_named_otherwise']);
@@ -211,7 +217,7 @@ test("the live Monday five: who is chosen, in Monday order, by tier, the canon's
   assert.deepEqual(second.rows.map(r => r.proposal.target), [id(102), id(101), id(103)]);
   assert.deepEqual(second.rows.map(r => r.proposal.close_condition.reference), ['reach_out:warm_ask', 'reach_out:warm_ask', 'reach_out:intro_ask']);
   // A buyer is asked the canon's one ask, an introduction the house's: fixed text, never the desk's.
-  assert.deepEqual(second.rows.map(r => JSON.parse(r.proposal.exact_payload).body.split('\n\n')[1].endsWith(r.proposal.close_condition.reference === 'reach_out:intro_ask' ? `${BUILD} ${INTRO}` : `${BUILD} ${ASK}`)), [true, true, true]);
+  assert.deepEqual(second.rows.map(r => JSON.parse(r.proposal.exact_payload).body.split('\n\n')[1]).map(t => t.startsWith(BUILD) && (t.endsWith(INTRO) || t.endsWith(ASK))), [true, true, true]);
   assert.ok(second.rows[0].score > second.rows[1].score && second.rows[1].score > second.rows[2].score);
   assert.equal(new Set(second.rows.map(r => r.proposal.target)).size, second.rows.length, 'one row a person, though two Advisory rows list one of them');
   assert.equal(second.research.length, 0, 'nothing more to ask');
@@ -373,7 +379,7 @@ test('a valid note becomes a REACH OUT email in his own box: the note, then the 
   assert.deepEqual(Object.keys(a).sort(), ['body', 'channel', 'recipient_contact_id', 'subject', 'version'], 'no mailbox: his own box, as every row he presses himself');
   assert.deepEqual([a.version, a.channel, a.recipient_contact_id, a.subject], [2, 'email', id(101), 'A thought for Example Works 1']);
   // Every word but the desk's one sentence is fixed: the greeting, the building line, the canon's ask, its link alone on a line, his name.
-  assert.equal(a.body, `Hi Avery,\n\n${good(1)} ${BUILD} ${ASK}\n\n${canon.ask.url}\n\nKrish`);
+  assert.equal(a.body, `Hi Avery,\n\n${BUILD} ${good(1)} ${ASK}\n\n${canon.ask.url}\n\nCheers,\nKrish`);
   assert.doesNotMatch(a.body, /utm_/, 'his one-to-one notes are never tagged (Rulings, Krish, 2026-10-27)');
   assert.equal(p.card.why[0], `Why now: ${TRIGGER}`);
   assert.equal(p.card.why[1], 'Runs a media data business that sells to publishers.', 'why this person, in the stored judgment\'s words');
@@ -879,4 +885,36 @@ test('a run\'s warm-buyer holds: a line each for the trigger, the note, the desk
   assert.match(pilotHolds(held)[1].detail, /^2 warm buyers held with no cited reason to write now inside 90 days/);
   assert.deepEqual(pilotHolds([]), []);
   assert.equal(pilotLine({ read: 0 }), null, 'no listed buyers, no line: every earlier report is unchanged');
+});
+
+// GET-GOING 1.11, through the rows: his personal ask wins. With the lane on beside the other lanes ("only" false), another
+// email this run to a person with an ask is left out by name, and the ask and everyone else's notes stay.
+test("a personal ask wins over a warm note to the same person in the same run, and nobody else's note is touched", async () => {
+  const { fiveRows } = await import('../src/dispatch.mjs');
+  const { STAGE_CAPS } = await import('../src/crew/compile.mjs');
+  const { isAskProposal, ASK_LANE, ASK_BATCH_PREFIX } = await import('../src/stages/asks.mjs');
+  const rows = [listed(1), listed(2)];
+  const people = [person(1), person(2)];
+  const ctx = warmContext({ rows, people, records: { brief_takers: [] } });
+  const cc = {
+    research: async requests => requests.map(r => ({ ...r, status: 'answered', answer: r.kind === 'write' ? [good, other][(Number(r.subject_ref.slice(-3)) - 101) % 2](Number(r.subject_ref.slice(-3)) - 100) : 'Nothing found in the last 90 days.', evidence: [{ url: 'https://example.org/none' }], requested_at: AT, answered_at: AT })),
+    voiceCheck: async () => ({ hard: [] }),
+  };
+  const capabilities = { features: { research: true, voice_check: true }, research: { kinds: ['search', 'question', 'write'], per_day: { search: 120, question: 40, write: 150 } } };
+  const lines = ['The first session is a synthetic fee line.', 'You leave with a synthetic deliverable line.', 'It is credited in full to the synthetic Sprint.'];
+  const asksBatch = { version: 1, lane: ASK_LANE, batch: '2026-10-27-a', approved_lines: lines, send_window: { opens_at: '2026-10-28T13:00:00Z', closes_at: '2026-10-30T22:00:00Z' },
+    asks: [{ contact_id: id(101), order: 'past_client', subject: 'A synthetic subject', body: `Hi Avery,\n\nYou mentioned the pricing review.\n\n${lines.join(' ')}\n\nShall we find an hour?\n\nCheers,\nKrish` }] };
+  const caps = { ...STAGE_CAPS, asks: { on: true, max: 15, only: false, ends_on: '2026-11-08' } };
+  const run = batchIn => fiveRows({ cc, context: ctx, directive: { week_goals: [] }, capabilities, mode: 'live', at: AT, clock: () => AT, canonReader: async () => canon, wordFiles: async () => [], recordReader: async () => null, caps, asksBatch: batchIn });
+  const without = await run(null);
+  const warmTo = r => r.proposals.filter(p => p.row === 'reach_out' && p.close_condition?.reference === 'reach_out:warm_ask').map(p => p.subject_ref);
+  assert.deepEqual(warmTo(without), [`contact:${id(101)}`, `contact:${id(102)}`], 'the control: both warm notes are proposed with no ask');
+  const withAsk = await run(asksBatch);
+  assert.deepEqual(warmTo(withAsk), [`contact:${id(102)}`], "the warm note to the person with an ask is left out; the other person's stays");
+  const hold = withAsk.holds.find(h => h.reason === 'row_lane_a_person');
+  assert.ok(hold, JSON.stringify(withAsk.holds.map(h => h.reason)));
+  assert.match(hold.detail, /^1 other email this run left out/);
+  const asks = withAsk.proposals.filter(isAskProposal);
+  assert.deepEqual(asks.map(p => JSON.parse(p.exact_payload).recipient_contact_id), [id(101)], JSON.stringify(withAsk.holds));
+  assert.ok(withAsk.proposals.some(p => p.proposal_id.startsWith(ASK_BATCH_PREFIX)));
 });

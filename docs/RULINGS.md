@@ -247,3 +247,179 @@ In his words (14 November): "everything uses krish@mindmake.co as that is what i
 
 - A stage's form is given krish@mindmake.co as his email (`FORM_EMAIL`, src/stages/pitches.mjs; playbook 11), replacing hello@krishraja.com, which the 26 October ruling named. It is still the one address a form is ever given, and no other.
 - No wall moves: a form is still submitted only on his tap.
+
+## Nothing from outside is named (Ruling, Krish, 2026-11-15)
+
+In his words (15 November): "from this point forward, there is zero mention of any outside influence on my OS".
+
+- The engine's code, rules, lists, tests and words are written in this repository's own words and style, and no file, comment, test, commit or document added from 15 November names an outside source for any of them.
+- What the engine does stays: the cold compliance gate (src/stages/compliance.mjs) and the prospect score (src/stages/qualify.mjs) stand on the full-funnel rulings of 13 November and on playbook 09.
+- No wall moves.
+
+## Codex starts only through codex_thread (Ruling, Krish, 2026-11-15)
+
+In his words (15 November, approving ai-harness docs/proposals/2026-11-15-visible-codex-sessions.md): "yes to the codex proposal". The request behind it, in his words: "I want Claude to spin up codex sessions I can actually see"; "The Claude session that spawned it needs to be able to continually write to it and read from it, but I also need to be able to do the same inside the Codex desktop app."
+
+- Claude starts Codex only through scripts/codex_thread.mjs, a byte-for-byte copy of ai-harness's canonical one: `open` starts a permanent thread in his Codex Desktop recents and runs the card, `send` adds a turn, `read` prints every turn, his included. Each command releases the thread, so he can watch it and type in it. The Codex plugin's long-running server is never used.
+- scripts/dispatch-card.mjs prints `open` and `read` lines for the card, in place of the plugin's background task; the allowance guard, his yes on the card's digest and verification outside the sandbox (scripts/verify-card.mjs) are unchanged.
+- A session he must see or share starts from his computer; a cloud container never produces a thread he sees. A failure to start Codex is reported in one line and the dispatch stops; no session edits MCP or Claude settings to work around it.
+- No wall moves: the thread runs workspace-write in the card's worktree only, and every send, post, spend or permission change keeps its own approval.
+
+## Call prep reaches him on the meeting in Pipeline (Ruling, Krish, 2026-11-15)
+
+In his words (15 November, choosing where the day-before call prep reaches him): "On the meeting in Pipeline (Recommended)".
+
+- The engine writes call prep the day before each booked meeting (src/stages/callprep.mjs) and Control Center shows it on that meeting's card in Pipeline, once it serves `features.call_prep`. Until then it is made and counted in shadow, and none reaches him.
+- No wall moves: call prep is read by him and sends nothing.
+
+## The morning drafts' check: untraced claims hold, length only counts (Ruling, Krish, 2026-11-15)
+
+In his words (15 November, choosing how the morning drafts' check starts): "Hold untraced claims, warn on length (Recommended)".
+
+- An email for his own box with a name, number or quotation on neither the person's nor the company's record is held from the start (`morning_claim_untraced`), because it goes out in his name.
+- An email over 80 words is counted in one activity line and still proposed (`MORNING_LENGTH_HOLDS` false). It holds only once he has read a week of counts and says so.
+- No wall moves.
+
+## Cold email: one click or STOP deletes the address (Rulings, Krish, 2026-11-15)
+
+In his words (15 November): "cold email is fine, it just needs a one click opt out/STOP which purges the email address from my database permanently". Asked for the old Instantly and Apollo opt-out exports, in his words: "nobody in those lists had opted out".
+
+- Cold email needs no outside reviewer: his waiver is recorded in config/compliance.json (`reviewer: { waived_on: "2026-11-15", by: "krish" }`), and only his own waiver closes it (src/stages/compliance.mjs `reviewerOf`).
+- Every cold email carries a one-click opt-out and a STOP reply, either of which purges the address from his database permanently, keeping only a one-way fingerprint so it is never added again. Control Center adds the footer, holds the link and does the purge; this engine proposes a cold email only where Control Center serves exactly the footer he approved, by digest, with both (`footerHold`).
+- He approved, as written, the footer words, the privacy page section for mindmake.co and the legitimate-interests assessment, each recorded by digest; the texts stay private.
+- Nobody in the old Instantly and Apollo lists had opted out, so there is nothing to import: `old_opt_outs: { none_on: "2026-11-15", by: "krish" }` closes `opt_outs_not_imported` (`noOldOptOutsOf`).
+- No wall moves: a cold email is still drafted into his own box for his send.
+- Later the same day, his answers on how Control Center carries it out, each recorded in Control Center's and mindmake's changes: the opt-out link lives on a mindmake.co path that forwards to Control Center; the link deletes the address in the reader's browser as the page loads, never on a bare open; an opt-out deletes the address everywhere except the billing records a paying customer's invoices must keep; a cold contact drafted but never sent is deleted 90 days after the first cold draft; and the cold footer's words stay in Control Center's private code, held to his approved digest by a test. None changes what this engine does: it still proposes a cold email only where Control Center serves the approved footer.
+
+## Warmer pitches and drafts (Rulings, Krish, 2026-11-16)
+
+In his words, as relayed by the session that took them on 16 November: Jonny's speaking pitches must showcase https://www.krishraja.com as his speaking profile and https://mindmake.co as his media channel; and every draft, Jonny's and his own, is "sincere and genuinely helpful, laid-back and confident, personable, with a real desire to connect as one human to another, and clear respect for the other person". Then: Jonny should pitch what Krish loves talking about with real conviction: we are on the cusp of AI extracting our human IP (our knowledge, judgement and know-how), and we must be able to use AI rather than be used by it. He also approved redrafting the pitches already waiting unsent in Jonny's Gmail, and his own morning drafts, in the new words.
+
+- A speaking pitch names his speaking profile (`SPEAKER_PROFILE`) and his media channel (`MEDIA_CHANNEL`) once each, with at most two credentials; a podcast pitch names Make Your Mind Up, https://makeyourmindup.ai (`PODCAST_LINK`), as its one link (src/stages/pitches.mjs; Ruling, Krish, 2026-11-16: "podcast pitches should link makeyourmindup.ai").
+- Every pitch leads with why he is good for that room and the message told for it (`HUMAN_IP`, `conviction`), never a superlative, then who he is in one sentence, then one easy ask; nobody is greeted "Hi there" (their first name, else the show's or event's team, else "Hello"), and Jonny signs "Thanks either way". His own emails sign "Cheers".
+- A Jonny pitch or invite still unsent, unanswered and unbinned in Jonny's Gmail, made in the last 30 days, is proposed again under its own proposal id to the same recipient (`unsentJonny`), inside the run's caps; an unsent morning draft of his own is not rotated behind the unseen. Control Center replaces each draft in place.
+- No wall moves: nothing here sends.
+
+## The lead generation plan of 16 November (Rulings, Krish, 2026-11-16)
+
+Krish set the plan in docs/STRATEGY.md in one session. His answers, as he gave them:
+
+- His daily send time: "20 min a day". Volume across his own box is sized to one fixed daily block in which he sends what is prepared and taps his meetings.
+- Hosted rooms: "Keep guest seats only". No hosted event this year; the engine targets other people's rooms and stages.
+- What comes first: "focus on meetings", then a resource page on mindmake.co selling kits senior executives can pay $59 for, one-off, each solving one specific problem, one-click to install, relying on no infrastructure of his, and "not just nice prompts or claude skills"; and he wants to "send volumes of outreach, and then if people show interest then the system auto prepares a tailored proposal for them", one that "should feel like it knows THEM and their business", and "if the system cannot reliably identify their linkedin profile etc, then stop to ask me". The proposal is a PDF, and the reply that carries it, with his Calendly link, waits for his review.
+- Jonny: "not yet, he starts today".
+- Public price: the kits show $59 publicly as a carve-out; the paid proof's price stays private.
+- Calendly: his Calendly link goes only in a one-to-one reply to someone who showed interest, never on the site and never in a first note.
+- The proposal PDF reaches people as a tracked per-person link, keeping the ruling that an asset is a link in the words, never an attachment.
+- Kits carry a 14-day full refund; no countdown and no scarcity.
+
+What this repository does with them: each run reports what became of the drafts in both boxes (src/stages/sends.mjs). The tailored proposal, the identity check and the PDF are built in Control Center, which is private, because each carries a named person; this public repository only counts. The kits and their page are built in the mindmake repository. No wall moves: every send, the kit shortlist, the page, live prices and the proposal pipeline going live each wait for his yes.
+
+## Who decides: the mission thesis (Rulings, Krish, 2026-11-17)
+
+Krish shared an employability corpus of 17 November 2026 and wrote: "Here is living evidence that my entire business exists to solve. This should feel it has a mission and urgency behind it, but a truly incredibly unique approach to data literacy + standards, judgement, decision making, and augmenting yourself in a specific area, whilst using AI to bring together complex streams of information for your clarity and speed of thought. The lead magnet exercise and everything you do should anchor around this with substantial proof in the critical need for it at the leadership level." He asked that it "become somewhat the north star", and added: "If you don't master AI, it will master you if you don't have human agency and accountability, you will cede your decision-making to AI. You will not notice when it's pulling the wool over your eyes, and it will learn your thinking patterns. Companies will build institutional brains that simply replace you."
+
+He then chose, from the mission brief of 17 November 2026 (Drive, Growth strategy, Plans and briefs), "D, yes to all four", and added: "my name is critical publicly in this founder story".
+
+- The thesis is line D: "AI makes strong judgement stronger and weak judgement weaker. Mindmake builds the strong kind." Every lead, opening, pitch and proposal argues it, with its evidence cited from docs/EVIDENCE.md. "Institutional brains replace leaders" is said only as the direction of travel, never as fact, because no study shows it for leaders yet.
+- The first lead magnet is the judgement audit, "Who decided?": one real recent decision, six questions, a private read at four evidence levels, never a score, one ask.
+- His founding story is told publicly under his full name. This settles founder visibility for that story; every other use stays open.
+- docs/NORTH_STAR.md carries a "Why this matters" line above the number. The number itself is unchanged.
+- No wall moves: the story, the audit page and every send still wait for his yes on the exact words.
+
+## "Who decided?" is locked (Rulings, Krish, 2026-11-18)
+
+On the live audit page he wrote: "final page should be a stunningly rendered set of scorecards, benchmarks, and analyses. No scroll, looking like a professional dashboard." and "the entire experience should be no scroll on all devices." Shown the rendered redesign, he said "merge it", then: "when this is complete, file it and lock it as a completed lead magnet for use when we do outbound".
+
+- Every screen fits the viewport on every device. The read is a dashboard: a judgement profile, who decided across the six readings (counts), six scorecards on a four-step meter from Aware to Adapting, the one to strengthen first, and the three sourced facts as a benchmark strip. There is no overall total. Benchmarks are the published studies only: the page collects nothing, so there is no comparison with other leaders.
+- It is complete and locked at https://mindmake.co/who-decided (mindmake d5f89044, pull requests 309 and 313). Its words, questions, levels and layout change only with his yes on the rendered change. Its record is in Drive, Growth assets, Lead magnets, Current.
+- Outbound may link it as the free offer, said plainly as a private 20-minute audit of one decision made with AI's help.
+- No wall moves: every send still waits for his yes on the exact words.
+
+## Parts of your AI brain (Ruling, Krish, 2026-11-17)
+
+In another session Krish said of the kit videos: "I am not keen at all on things like ad spend waste finder, where did sales come from, etc. Those are standalone software products... This is an AI brain product that magnifies the brain power of a human leader." Asked whether to reframe the $59 kits as parts of his AI brain or pause them, he chose: "Reframe as brain parts".
+
+- The twelve kits are parts of a leader's AI brain, each named for the judgement it strengthens and grouped under judgement, standards, reading the numbers and directing attention. Nothing a buyer sees presents a part as a standalone tool named after its task.
+- The software and its checks do not change; names, framing, routes (mindmake.co/parts) and copy do.
+- No wall moves: the parts page, live prices and every send still wait for his yes.
+- Then on the names (Rulings, Krish, 2026-11-17): "they're a bit ambiguous to me, but maybe thats because I dont know exactly what they mean. I am already struggling to explain this concept to people, so I'd appreciate anything that is incredibly clear." Then "i dont think ad money is the biggest question when it comes to what Mindmake exists for", then "can i back this up is vague too", then "sure" to seven plain names: Fact-check my board update; Fact-check an email before I send it; Check a number before I rely on it; Brief me before a meeting; Work out my lowest price; Test a discount before I agree to it; Audit a decision I made with AI. The six operational parts are held back, and the parts are explained in one line: "Your AI brain is your judgement, written down so AI can use it. Each part does one job you'd do before a decision, using your own files and your own rules, and then hands the decision back to you."
+- Then on the word (Ruling, Krish, 2026-11-18): "A part sounds stupid - can we make it sound a bit more like an AI brain without saying its a full AI Brain?" Offered brain module, a piece of your AI brain, brain function, or keeping part, he chose "Brain module". One part alone is a brain module ("Each brain module is working software, not a prompt", "Add this brain module, $59"); the collection stays Parts of your AI brain at mindmake.co/parts. No wall moves.
+
+## His former employer is never named (Ruling, Krish, 2026-11-18)
+
+In his words (18 November): "don't name Nine anywhere".
+
+- What it binds: no surface, draft, template, profile or file a drafter reads names the media company he worked at before Mindmake. Where the proof point is worth keeping, the figure stays and the company is written as "a national media group", that exact phrase, so every surface matches. Where the company is only a logo, a list item or an outlet name, it is dropped.
+- In this engine: a clause of his record that names it is dropped before any bio line, pitch or form answer is written (`parseRecord` in src/stages/canon.mjs; `recordWithout` and `recordParts` in src/stages/pitches.mjs). A shared employer that is the company is never a place a catch-up shares (`sharedPlace` in src/stages/rows.mjs), and no fact that names it is a catch-up's subject or the fact the desk writes an opening from. Any proposal whose outbound words still name it, in his name or Jonny's and in any channel, is held as `former_employer_named` before the report, and an approved email that names it is not carried out (src/stages/unnamed.mjs and its calls in src/dispatch.mjs). The word used as a number is not the company and passes.
+- His card may still say a contact worked there: the card is his, and nothing from it is read as words to them.
+- Left as they are: verbatim quotes of other people and of his own past words kept as evidence, historical logs, release receipts and archives, and the word used as a number.
+- No wall moves.
+
+## Maven is free workshops for lead generation only (Ruling, Krish, 2026-11-18)
+
+In his words (18 November): "we should restart free Maven workshops that will get the most attendees based on where we land here", then, on the paid cohort and the close: "unpublish, maven is free workshops for lead gen only - yes we should give a choice of subscribe to media, or go through the mindmake lead magnet you are in the middle of building".
+
+- What it binds: Maven carries free workshops only, as lead generation for Mindmake. The paid cohort is unpublished (never deleted), on his yes on the screen, and nothing on Maven is sold.
+- Every lesson closes on one choice of two: subscribe to the media channel, or take Mindmake's lead magnet (the free read, then "Who decided?" once it is live). A link from a lesson to mindmake.co carries `utm_source=growth-webinar&utm_medium=referral` (src/stages/traffic.mjs `TAG_PATHS`), and a meeting from a lesson is traced on the `webinar` path.
+- It sharpens the 13 November carve-out (hosted free Maven Lightning Lessons every two weeks); every other hosted room stays ruled out.
+- No wall moves: every listing, publish, unpublish and profile change on Maven still takes his yes on the exact screen.
+
+## The 2-minute AI upgrade toolkit (Rulings, Krish, 2026-11-19)
+
+In a session on mindmake.co he wrote: "change parts to 'brain modules' in the URL", then "there is too much verbal diahorrea on this Who Decided quiz, it should be completely minimal. Rename Who decided to \"Measure your AI judgement\" everywhere, and then make sure each lead magnet asks the user if they want to do the other one in the pop up modals when they are about to leave. Sames as if the customer is about to leave mindmake.co, they should be offered the brain modules or the Judgement audit. On the judgement audit, The user should have literally nothing to look at other than the question to answer." Then: "OK, just separate blog and make it invisible to humans then - and make the two lead magnets the only two things on the 2-minute toolkit page", and "Change SUBSCRIBE to \"OUR MEDIA CHANNEL\" on mindmake.co".
+
+- The brain modules live at mindmake.co/brain-modules; /parts and /kits redirect there.
+- The judgement audit is "Measure your AI judgement", at mindmake.co/measure-your-ai-judgement; /who-decided redirects there. Each question screen shows only the question and its answers. The 18 November lock on its words, questions, levels and layout still stands, under the new name.
+- Leaving the audit offers the brain modules; leaving the brain modules offers the audit; leaving any other page offers both, once a visit.
+- "Your 2-minute AI upgrade toolkit" (mindmake.co/2-minute-ai-upgrade-toolkit) holds the two lead magnets and nothing else, and takes the blog's place in the menus. The blog keeps its pages for search engines and AI crawlers, with no link from the menus.
+- Every "Subscribe" label on mindmake.co reads "Our media channel".
+- No wall moves: every send, publish and spend still waits for his yes.
+
+## Codex uses the newest models, in a stated order (Ruling, Krish, 2026-11-20)
+
+When asked to hand heavy work to Codex, Krish said "use Astra 6.2 in codex", and when told the installed docs list no 6.2: "you should be able to use 6.2 though", then "change the docs to be able to use this" and "update the docs to be able to use all new models and preference them". Codex's own model list carries `gpt-6.2-astra` and the rest of the 6.2 family; the OpenAI docs skill installed beside it still stops at `gpt-6-astra`.
+
+- Codex's own model list is the truth, re-read at every dispatch. The OpenAI docs skill lags it and is never the source for what exists.
+- The order is in docs/codex/TASK-CARD.md: by the job, the newest model whose description fits (heavy work `gpt-6.2-astra`, everyday `gpt-6.2-sol`, visual and browser work `gpt-6.1-terra`, easy work `gpt-6-luna`), the highest version within a job, and no hidden, previous-generation or legacy model without a measured reason.
+- A card still pins one model id and effort. No wall moves: a Codex card still runs behind the allowance guard and his yes on its digest, and Codex's report is never proof.
+
+## Brain module checkout, codes and install (Rulings, Krish, 2026-11-20)
+
+Shown his checkout he asked for "the Stripe coupon here to get either one free pack or unlimited free packs", then "Also lets add more payment types like Link, Google pay and more", and "MAKEMYMINDUP and MAKEMYMINDUP-FOREVER (for unlimited). These will be the permanent codes". Of the purchase email he wrote: "looks HORRIBLE and exposes a full supabase URL - and doesn't try to get a user to subscribe free at makeyourmindup.ai if they have not come in from a code ... There is also no immediate sincere confirmation thank you page experience". Of the download: "I also just get a ZIP file ... we should be really clear that this is for Claude users ONLY, right from the start? With a Claude logo on the brain modules page, and a checkbox", then "every part of the experience needs to be 10/10 one click, beautiful, branded ... They should click and then automatically be inside their Claude platform and nothing else really".
+
+- The brain module checkout shows Stripe's promotion code box again (this reverses the 19 November removal). MAKEMYMINDUP is one free module per person, held by email; MAKEMYMINDUP-FOREVER is every module, as often as the member likes. Both are permanent and have no use limit; any other code that takes the whole price fails closed.
+- Checkout offers every payment method the account has on (card, Link, Apple Pay, Google Pay and the rest). A bank payment that settles later is delivered when it settles.
+- Every module page says it is for Claude Desktop only, with the Claude mark, and the buy button asks for a tick that the buyer uses Claude Desktop on a Mac or Windows computer.
+- After paying: a thank-you page that says what happens next, one designed email with one button and no storage address, and a download page that starts the download itself as `mindmake-<module>.mcpb`. Buyers who did not come in by a member code are asked once to subscribe free to makeyourmindup.
+- A page cannot install into Claude Desktop; opening the saved file is the one step left.
+- No wall moves: the Substack welcome-email wording that carries the codes waits for his yes on the exact text.
+
+## The makeyourmindup codes are for the member's own address (Ruling, Krish, 2026-11-20)
+
+Asked to tighten the codes he said: "Make sure that only the email address of the Substack member is allowed access to that specific code not just everyone and anyone. And make sure the \"make my mind up\" code is a one-time use per email address."
+
+- A free brain module code works only for an address on the loaded makeyourmindup member list: paid or founding members for MAKEMYMINDUP, founding members for MAKEMYMINDUP-FOREVER. Anyone else is told kindly, given no module, and Krish is told.
+- MAKEMYMINDUP is one use per person, held on a normalised address (plus-tags and Gmail dots are the same mailbox).
+- The list comes from Substack's own export and is reloaded to release waiting claims; until the first list is loaded the gate is off.
+- No wall moves: loading a list and every Substack email still wait for his yes.
+
+## The insight desk (Rulings, Krish, 2026-11-24)
+
+Asked how each growth engine should get a creative director, Krish chose the ai-harness `insight-desk` skill with a thin adapter in each growth engine, all five wired now, and no separate repository until the desk outgrows the skill. Asked whether to admit the skill, and whether to credit an outside source for its method, he wrote: "1. yes. 2. no."
+
+- The method is the ai-harness `insight-desk` skill, read live with Control Center `get_skill`. This engine keeps only its adapter: `config/insight-desk.json` and `src/lib/insight-sheet.mjs`.
+- A sheet holds at most three ideas, never copy, at most one a week, in ignored `runtime/insight/`. The idea Krish approves may become the optional angle for the research desk's openings; without a sheet every ask is as before.
+- Approving an idea approves a plan behind `strategy`, never a send. Every draft keeps its own gate.
+- No outside source is credited for the method, as the 15 November ruling that nothing from outside is named already holds.
+- No wall moves.
+
+## Never open on the person (Rulings, Krish, 2026-12-10)
+
+Reading an offer email that opened on what the recipient had done, Krish wrote: "\"You've sat in the CRO seat\" is absolutely not what I would say in an email. I absolutely detest emails that start with a basic, generic observation about the person. It's so obviously AI-written." Asked whether the softer openers ("I saw your ...", "Congratulations on ...") should also fail the voice check, and whether this engine's openers should be rewritten, he wrote: "yes, make it a hard fail and rewrite those openers".
+
+- No email or message this engine drafts opens on the recipient. The first sentence after the greeting is his own line; the fact about them comes second, as the reason.
+- The cold note opens on the building line, then the fact (`SIGNAL_LINE` reworded), then the ask. The warm buyer note opens on the building line, then the desk's sentence, then the ask.
+- A catch-up's fixed opening leads with what he wants to hear ("I'd like to hear ..."), never "Congratulations on", "I saw your" or "I hear you". A pitch's "Read that ..." line follows the first line.
+- krish-voice's `recipient_opener` and `observation_opener` (ai-harness #375, control-center #1116) are the check; `tests/openers.test.mjs` holds this engine's fixed openings to them.
+- No wall moves.

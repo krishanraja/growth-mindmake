@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { namesUnnamed } from './unnamed.mjs';
 
 /**
  * Mindmake's canon, read live from its own repository on every run.
@@ -47,10 +48,18 @@ export function parseCanon({ northStar, canon }) {
   // Protocol 1.8.0, the angles on the full card: the locked site copy in the
   // canon's own table. Each is optional; a line the canon no longer carries is
   // simply not offered as an angle, never written from memory.
-  const cell = label => { const m = new RegExp(`^\\| ${label} \\| ([^|\\n]{3,200}) \\|\\s*$`, 'm').exec(canon); return m ? flat(m[1]) : null; };
-  const revenueLabel = cell('Revenue engine door'), revenueLine = cell('Revenue engine door explanation');
+  // A cell's trailing note in brackets is the canon talking to itself ("(no door or page since ...)"), never copy.
+  const cell = label => { const m = new RegExp(`^\\| ${label} \\| ([^|\\n]{3,200}) \\|\\s*$`, 'm').exec(canon); return m ? flat(m[1]).replace(/\s*\([^()]*\)\s*$/, '') || null : null; };
+  // The second door is "Build your AI business" everywhere (Ruling, Krish,
+  // 2026-11-18); the canon's row may still be keyed by its older placement
+  // name, so either key is read and the label is whatever the canon says.
+  const revenueLabel = cell('(?:Revenue engine|Business) door'), revenueLine = cell('(?:Revenue engine|Business) door explanation');
   const problem = cell('Homepage section 1 \\(the problem\\)'), answer = cell('Homepage section 2 \\(how it works\\)');
   const headline = cell('Homepage headline \\(first, and the h1\\)');
+  // The Talk door's name (Ruling, Krish, 2026-12-08: "AI Chief of Staff" is the name of Mindmake's Talk door), and
+  // what it is for in the North Star's own words. Optional: a canon that no longer names it offers no Talk angle.
+  const talkName = /Talk door(?:,[^*\n]{0,160},)? is named \*\*([^*\n]{3,60})\*\*/.exec(northStar)?.[1] ?? /Talk door(?:,[^*\n]{0,160},)? is named \*\*([^*\n]{3,60})\*\*/.exec(canon)?.[1] ?? null;
+  const talkFor = /Talk door, where ([^,*\n]{10,160}), is named/.exec(northStar)?.[1] ?? null;
   return {
     ask: { label: flat(ask[1]), url: ask[2], description: flat(describe[1]) },
     publication: { name: flat(publicationName), url: pub[2] },
@@ -62,6 +71,7 @@ export function parseCanon({ northStar, canon }) {
       answer,
       revenue: revenueLabel && revenueLine ? { label: revenueLabel, line: revenueLine } : null,
     },
+    talk: talkName ? { name: flat(talkName), for: talkFor ? flat(talkFor) : null } : null,
     // Plan section 12, M6 and M12: who buys and what is offered, read here so no
     // stage restates them. Each is null when the canon no longer carries it; a
     // null is never a reason to hold a row, only a reason the shadow says so.
@@ -137,10 +147,16 @@ export function parseBuyer({ northStar = '', canon = '' }) {
 
 /** Whether a title is one of the canon's buyer groups: every word of one of a group's alternatives, each as a whole word or, for a short title, its long form. Null when either is missing. Pure. */
 export function canonBuyerTitle(title, buyer) {
-  if (!buyer?.groups?.length || typeof title !== 'string' || !title.trim()) return null;
+  const group = canonBuyerGroup(title, buyer);
+  return group === undefined ? null : group !== null;
+}
+
+/** The first of the canon's buyer groups a title is in, by the canon's own label; null when it is in none, undefined when either is missing. Pure. */
+export function canonBuyerGroup(title, buyer) {
+  if (!buyer?.groups?.length || typeof title !== 'string' || !title.trim()) return undefined;
   const t = ` ${title.toLowerCase().replace(/[^a-z]+/g, ' ')} `;
   const has = w => t.includes(` ${w} `) || Boolean(TITLE_LONG_FORMS[w] && t.includes(` ${TITLE_LONG_FORMS[w]} `));
-  return buyer.groups.some(g => g.alternatives.some(words => words.every(has)));
+  return buyer.groups.find(g => g.alternatives.some(words => words.every(has)))?.label ?? null;
 }
 
 /**
@@ -155,7 +171,7 @@ export function parseOffer({ northStar = '', canon = '' }) {
   const days = /public shape is (\d{1,3}) days/.exec(flat(northStar))?.[1] ?? /the (\d{1,3})-day shape/.exec(flat(canon))?.[1] ?? null;
   const ladder = bullets(section(canon, 'Do not reintroduce'), 'One list, so it does not have to be repeated:').find(b => /offer ladder/i.test(b)) ?? '';
   const retired = ladder.replace(/[.]$/, '').split(/,\s*(?:or\s+)?|\s+or\s+/).map(x => x.replace(/^(?:the|any other)\s+/i, '').trim()).filter(x => x && !/offer ladder/i.test(x));
-  const revenue = /^- \*\*Build your AI revenue engine\*\* \(`[^`]+`\): ([\s\S]+?\.)\s*$/m.exec(northStar)?.[1];
+  const revenue = /^- \*\*Build your AI (?:business|revenue engine)\*\* \(`[^`]+`\): ([\s\S]+?\.)\s*$/m.exec(northStar)?.[1];
   return {
     noun: flat(noun),
     public_days: days ? Number(days) : null,
@@ -217,7 +233,10 @@ export async function readCanon({ fetcher = fetch, timeoutMs = 15000 } = {}) {
 // in project-documentation/FACTS.md. Only two things are read: the first
 // role's first sentence (where he grew what), and the stage he has spoken on.
 // A file that does not parse leaves the record out of the pitch; it never
-// holds a pitch and nothing is written from an older copy.
+// holds a pitch and nothing is written from an older copy. A clause that
+// names the company he does not name is left out (Ruling, Krish, 2026-11-18;
+// src/stages/unnamed.mjs); the ruling keeps the proof by writing the company
+// as a national media group at its source.
 
 export const RECORD_REPO = 'krishanraja/krish-raja';
 export const RECORD_PATH = 'src/content/receipts.ts';
@@ -232,8 +251,10 @@ export function parseRecord(text) {
   const detail = role ? flat((role[3] ?? role[4] ?? '').replace(/\\(['"])/g, '$1')) : '';
   const grew = /^([a-z][^.]{10,180}?\.)(?=\s|$)/.exec(detail)?.[1] ?? '';
   const venue = /'Public Speaker \(([^)'"]{3,60})\)'/.exec(src)?.[1] ?? '';
-  const did = org && grew ? `At ${org} he ${grew.replace(/\.$/, '')}` : '';
-  const spoke = venue ? `he has spoken at ${/^the\s/i.test(venue) ? venue : `the ${venue}`}` : '';
+  const at = org && grew ? `At ${org} he ${grew.replace(/\.$/, '')}` : '';
+  const said = venue ? `he has spoken at ${/^the\s/i.test(venue) ? venue : `the ${venue}`}` : '';
+  const did = at && !namesUnnamed(at) ? at : '';
+  const spoke = said && !namesUnnamed(said) ? said : '';
   if (did && spoke) return `${did}, and ${spoke}.`;
   if (did) return `${did}.`;
   if (spoke) return `${spoke.charAt(0).toUpperCase()}${spoke.slice(1)}.`;

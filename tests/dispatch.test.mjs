@@ -9,7 +9,7 @@ import { runDispatch, readDirective, reportDigest, canonicalJson, buildReport, o
 import { plan } from '../src/orchestrator.mjs';
 import { enginePlan } from '../src/engine.mjs';
 import { startProtocolService, STAND_IN_TOKEN, violations, digest, directiveFixture } from './support/engine-protocol-service.mjs';
-import { AT, POLICY, snapshot, contact } from './helpers.mjs';
+import { AT, POLICY, snapshot, contact, OPEN_COLD } from './helpers.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const schema = JSON.parse(await readFile(new URL('../docs/control-center/engine-report.schema.json', import.meta.url), 'utf8'));
@@ -20,7 +20,7 @@ let attempts = 0;
 const attemptId = () => `gma-synthetic-${String(++attempts).padStart(8, '0')}`;
 const bridge = (service, token = service.token) => engineClient(service.origin, token, { fetcher: service.fetcher });
 const fromSnapshot = value => async () => ({ snapshot: structuredClone(value) });
-const dispatch = (service, options = {}) => runDispatch({ cc: bridge(service), source: fromSnapshot(snapshot()), policy: POLICY, registry, mode: 'synthetic', kind: 'synthetic', attemptId: attemptId(), clock: () => AT, ...options });
+const dispatch = (service, options = {}) => runDispatch({ cc: bridge(service), source: fromSnapshot(snapshot()), policy: POLICY, registry, mode: 'synthetic', kind: 'synthetic', attemptId: attemptId(), clock: () => AT, coldGateOf: () => OPEN_COLD, ...options });
 const posts = (service, route) => service.requests.filter(r => r.method === 'POST' && r.route === route);
 
 test('the report digest reproduces the worked example exactly', async () => {
@@ -66,14 +66,14 @@ test('objectives without complete outcome coverage are missing with a reason, ne
 test('the report builder produces a schema-valid envelope, refuses unknown fields and names no private person', () => {
   const source = snapshot();
   source.contacts[0].full_name = 'PRIVATE_SYNTHETIC_PERSON';
-  const batch = plan(source, POLICY, { at: AT });
+  const batch = plan(source, POLICY, { coldGate: OPEN_COLD, at: AT });
   const mapped = proposalsFrom({ batch, snapshot: source, policy: POLICY });
   const fields = { run_id: 'mindmake:2026-10-16:synthetic', mode: 'synthetic', observed_at: AT, source: { revision: 'synthetic-revision-1', captured_at: AT }, status: 'ready', objectives: objectiveReadings({ at: AT }), activity: ['Read one synthetic page.', ...mapped.activity], proposals: mapped.proposals, holds: mapped.holds };
   const report = buildReport(fields);
   assert.deepEqual(violations(schema, report), []);
   assert.equal(report.payload_sha256, digest(report));
-  // origin_candidates and withdrawn (1.10.0), suppression and taxonomy (features.suppression), credits_spent (1.16.0), buffer_channels, post_metrics and offdays (1.17.0, other engines) found_routes (1.18.0), circle and mirror (1.19.0), and priorities, obsessions, next_steps and instruction_acks (1.20.0) are the optional fields: sent only when there is one.
-  assert.deepEqual(Object.keys(report).sort(), Object.keys(schema.properties).filter(k => !['origin_candidates', 'withdrawn', 'suppression', 'taxonomy', 'credits_spent', 'buffer_channels', 'post_metrics', 'offdays', 'found_routes', 'circle', 'mirror', 'priorities', 'obsessions', 'next_steps', 'instruction_acks', 'inspiration_used', 'answers_served'].includes(k)).sort());
+  // origin_candidates and withdrawn (1.10.0), suppression and taxonomy (features.suppression), credits_spent (1.16.0), buffer_channels, post_metrics and offdays (1.17.0, other engines) found_routes (1.18.0), circle and mirror (1.19.0), priorities, obsessions, next_steps and instruction_acks (1.20.0), and call_prep (1.40.0) are the optional fields: sent only when there is one. systems_states (1.50.0, the internal-auditor alone) and reading (1.56.0, the ai-observatory alone) are other engines' fields this one never sends.
+  assert.deepEqual(Object.keys(report).sort(), Object.keys(schema.properties).filter(k => !['origin_candidates', 'withdrawn', 'suppression', 'taxonomy', 'credits_spent', 'buffer_channels', 'post_metrics', 'offdays', 'found_routes', 'circle', 'mirror', 'priorities', 'obsessions', 'next_steps', 'instruction_acks', 'inspiration_used', 'answers_served', 'call_prep', 'systems_states', 'reading'].includes(k)).sort());
   assert.doesNotMatch(JSON.stringify([report.activity, report.holds]), /PRIVATE_SYNTHETIC/);
   const smuggled = structuredClone(mapped.proposals); smuggled[0].send_now = true;
   assert.throws(() => buildReport({ ...fields, proposals: smuggled }), e => e instanceof DispatchError && e.code === 'report_invalid');
@@ -81,7 +81,7 @@ test('the report builder produces a schema-valid envelope, refuses unknown field
 });
 
 test('a prepared note becomes a send proposal bound to its exact words, channel and target, with a stable id', () => {
-  const batch = plan(snapshot(), POLICY, { at: AT });
+  const batch = plan(snapshot(), POLICY, { coldGate: OPEN_COLD, at: AT });
   const { proposals } = proposalsFrom({ batch, snapshot: snapshot(), policy: POLICY });
   const send = proposals.find(p => p.wall === 'send');
   assert.equal(send.channel, 'email');
@@ -94,13 +94,13 @@ test('a prepared note becomes a send proposal bound to its exact words, channel 
   const improvement = proposals.find(p => p.proposal_id.startsWith('gmi-'));
   assert.ok(['strategy', 'none'].includes(improvement.wall));
   const changed = snapshot(); changed.contacts[0].buying_moment.fact = 'A different pricing decision is being tested this month.';
-  const again = proposalsFrom({ batch: plan(changed, POLICY, { at: AT }), snapshot: changed, policy: POLICY }).proposals.find(p => p.wall === 'send');
+  const again = proposalsFrom({ batch: plan(changed, POLICY, { coldGate: OPEN_COLD, at: AT }), snapshot: changed, policy: POLICY }).proposals.find(p => p.wall === 'send');
   assert.equal(again.proposal_id, send.proposal_id);
   assert.notEqual(again.payload_sha256, send.payload_sha256);
 });
 
 test('no note is proposed to someone Advisory already holds', () => {
-  const batch = plan(snapshot(), POLICY, { at: AT });
+  const batch = plan(snapshot(), POLICY, { coldGate: OPEN_COLD, at: AT });
   const held = snapshot({ deals: [{ id: 'advisory-deal-a', contact_id: 'buyer-a', state: 'drafted', drafted_at: '2026-10-15T10:00:00Z' }] });
   const mapped = proposalsFrom({ batch, snapshot: held, policy: POLICY });
   assert.equal(mapped.proposals.filter(p => p.wall === 'send').length, 0);
@@ -108,7 +108,7 @@ test('no note is proposed to someone Advisory already holds', () => {
 });
 
 test('full-cycle work items map to send, post, strategy or internal prep within the proposal cap', () => {
-  const work = enginePlan(engineContext, POLICY, registry, { at: FIXTURE_AT });
+  const work = enginePlan(engineContext, POLICY, registry, { at: FIXTURE_AT, coldGate: OPEN_COLD });
   const { proposals } = proposalsFrom({ work, workSnapshot: { deals: [] }, policy: POLICY });
   assert.equal(proposals.length, work.items.length);
   for (const item of work.items) {
@@ -182,7 +182,7 @@ test('a 401 surfaces as a failed attempt with a lower_snake code', async () => {
     const terminal = posts(service, 'attempts').at(-1).body;
     assert.equal(terminal.status, 'failed'); assert.equal(terminal.error_code, 'unauthorized'); assert.equal(terminal.phase, 'directive');
     assert.equal(posts(service, 'reports').length, 0);
-    const wrong = await runDispatch({ cc: bridge(service, `gen1_${'W'.repeat(48)}`), source: fromSnapshot(snapshot()), policy: POLICY, registry, mode: 'synthetic', attemptId: attemptId(), clock: () => AT });
+    const wrong = await runDispatch({ cc: bridge(service, `gen1_${'W'.repeat(48)}`), source: fromSnapshot(snapshot()), policy: POLICY, registry, coldGateOf: () => OPEN_COLD, mode: 'synthetic', attemptId: attemptId(), clock: () => AT });
     assert.equal(wrong.status, 'failed'); assert.equal(wrong.error_code, 'unauthorized'); assert.equal(wrong.journaled, false);
   } finally { await service.close(); }
 });
@@ -271,7 +271,7 @@ test('any 1.x directive is read, since Control Center only adds within 1.x; anyt
 });
 
 test('a report is sent as 1.2.0 and a note\'s subject passes the schema; an unwalled item names no subject', () => {
-  const batch = plan(snapshot(), POLICY, { at: AT });
+  const batch = plan(snapshot(), POLICY, { coldGate: OPEN_COLD, at: AT });
   const { proposals } = proposalsFrom({ batch, snapshot: snapshot(), policy: POLICY });
   const report = buildReport({ run_id: 'gmr-run-1', mode: 'synthetic', observed_at: AT, source: { revision: 'r1', captured_at: AT }, status: 'ready', objectives: [], activity: [], proposals, holds: [] });
   assert.equal(report.schema_version, '1.2.0');
@@ -289,11 +289,12 @@ test('a context read that fails says why, by class and never by body', async () 
   assert.equal(failureClass(new TypeError("Cannot read properties of undefined (reading 'secret')")), 'the engine could not plan from it', 'never the message of an unexpected error');
 });
 
-test('the byte budget is Control Center\'s own ceiling: a 2.5 MB context is read, one past the budget is refused', async () => {
+test('the byte budget holds the context Control Center sends: a 5 MB context is read, one past the budget is refused with its size', async () => {
   const { RESPONSE_BUDGET } = await import('../src/control-center.mjs');
   const answer = n => async () => new Response(JSON.stringify({ ok: true, context: { pad: 'x'.repeat(n) } }), { status: 200, headers: { 'content-type': 'application/json' } });
   const token = `gen1_${'a'.repeat(43)}`;
-  const big = await engineClient('https://cc.example', token, { fetcher: answer(2_500_000) }).context();
-  assert.equal(big.context.pad.length, 2_500_000);
-  await assert.rejects(engineClient('https://cc.example', token, { fetcher: answer(RESPONSE_BUDGET) }).context(), e => e.code === 'response_over_budget' && /exceeded the 4500000 budget/.test(e.message));
+  // Every run from 17 November 2026 read no context: the answer had grown past the old 4,500,000.
+  const big = await engineClient('https://cc.example', token, { fetcher: answer(5_000_000) }).context();
+  assert.equal(big.context.pad.length, 5_000_000);
+  await assert.rejects(engineClient('https://cc.example', token, { fetcher: answer(RESPONSE_BUDGET) }).context(), e => e.code === 'response_over_budget' && /exceeded the 16000000 budget/.test(e.message) && e.characters > RESPONSE_BUDGET);
 });

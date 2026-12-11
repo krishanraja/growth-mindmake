@@ -2,6 +2,9 @@ import { seal, clean, DAY } from '../guards.mjs';
 import policy from '../../config/policy.json' with { type: 'json' };
 import { opening } from './openings.mjs';
 import { lookupState } from './pitches.mjs';
+import { briefTakers } from './compliance.mjs';
+import { companySites, companyFactsFor } from './company.mjs';
+import { namesUnnamed } from './unnamed.mjs';
 
 /**
  * The five rows on Krish's home screen (protocol 1.6.0, playbook 11).
@@ -39,13 +42,18 @@ export const ROW_FOR = { partner: 'partners', introduce: 'reach_out', appear: 'v
 // capital vehicle, and nobody is read as rich from a title.
 const KIND_WORDS = [
   ['ai_capital', /\b(family office|private office|sovereign (wealth )?fund|strategic investment office|investment office of)\b/i],
-  ['investor', /\b(venture capital|ventures?\b|vc\b|angel investor|general partner|managing partner|investment partner|limited partner|fund manager|private equity|growth equity|capital partners)\b/i],
-  ['ceo_educator', /\b(executive education|exec ed|vistage|ypo forum|ceo (forum|peer|coach(ing)?|round ?table)|chief executives? (organi[sz]ation|network|club)|institute of directors|board (academy|institute)|leadership (institute|programme|program))\b/i],
+  // Krish's lane "access to many leaders" (his words, 18 November 2026): a PE operating partner and a VC platform
+  // team reach every portfolio leader, so each reads as an investor partner.
+  ['investor', /\b(venture capital|ventures?\b|vc\b|angel investor|general partner|managing partner|investment partner|limited partner|fund manager|private equity|growth equity|capital partners|operating partners?|portfolio (operations|support|services|growth|talent)|value creation|(vc|venture|portfolio|investor) platform|(head of platform|platform (team|lead|director|partner|manager))[^|]*\b(capital|ventures?|equity|vc))\b/i],
+  ['ceo_educator', /\b(executive education|exec ed|vistage|ypo forum|ceo (forum|peer|coach(ing)?|round ?table)|chief executives? (organi[sz]ation|network|club)|institute of directors|board (academy|institute)|leadership (institute|programme|program)|tec chair|the executive connection|peer (group|advisory board) (chair|leader|facilitator)|chief\.com|pavilion (member|chapter|community))\b/i],
   ['student_educator', /\b(professor|lecturer|dean|provost|vice[- ]chancellor|head ?teacher|university|college|business school|school of)\b/i],
   ['ai_trainer', /\b(ai (training|trainer|academy|bootcamp|literacy|upskilling|educator|course)|(learning (and|&) development|l&d|upskilling|corporate training|training) .*\bai\b|\bai\b.*(training|academy|bootcamp|course))/i],
   ['broadcaster', /\b(podcast|host of|presenter|broadcaster|newsletter|editor|journalist|columnist|anchor|youtube|substack|creator)\b/i],
-  ['connector', /\b(ypo|entrepreneurs'? organi[sz]ation|\beo\b chapter|chapter (chair|president)|community (founder|lead|builder)|convener|founder of (the )?[a-z ]*(club|network|forum|community|society|collective|dinner|salon)|networking)\b/i],
+  ['connector', /\b(ypo|entrepreneurs'? organi[sz]ation|\beo\b chapter|chapter (chair|president)|community (founder|lead|builder)|convener|founder of (the )?[a-z ]*(club|network|forum|community|society|collective|dinner|salon)|networking|executive search|headhunter|search (partner|consultant|firm)|board (search|practice)|non-?executive (director )?network|ned (network|community))\b/i],
 ];
+// An executive or leadership coach reaches many leaders, but only one who does not sell AI is a partner (Krish's
+// "executive coaches who don't sell AI", 18 November 2026): one with AI in their words sells what Mindmake sells.
+const COACH = /\b(executive|leadership|ceo|c-suite|founder) coach(es|ing)?\b/i;
 const AI = /\b(ai|artificial intelligence|genai|machine learning)\b/i;
 
 /** Which amplifier kinds a person reads as, from their own words, most specific first. */
@@ -56,6 +64,7 @@ export function kindsOf(c) {
   // but the student educator's.
   const story = [c.hook, c.why_them].filter(x => typeof x === 'string').join(' | ');
   const out = KIND_WORDS.filter(([k, re]) => re.test(text) || (k !== 'student_educator' && story && re.test(story))).map(([k]) => k);
+  if (COACH.test(text) && !AI.test(text) && !out.includes('ceo_educator')) out.push('ceo_educator');
   const plays = Array.isArray(c.plays) ? c.plays : [];
   if ((c.is_creator || c.is_influencer || (Number(c.followers) || 0) >= 50000) && !out.includes('broadcaster')) out.push('broadcaster');
   if ((plays.includes('multiplier') || plays.includes('amplifier')) && !out.length) out.push('connector');
@@ -106,16 +115,62 @@ export function reachOf(c, research) {
  *   any No                          never this person on that row again
  *   carried out                     not this person for 30 days: he has just acted
  *   opted out (a draft's opted_out_at)  never this person again, on any row
+ *   took the free brief                 never, while the brief record exists
+ *
+ * `takers` is compliance.mjs briefTakers(context): the `contact:<id>` of
+ * everyone who took the free brief, or null while Control Center does not
+ * serve them. Applied here, on the way in, it reaches every lane that reads
+ * its lessons and the suppression list sent to Control Center (Rulings, Krish,
+ * 2026-11-13: suppressed from every lane while their brief record exists).
  */
-export function lessons(feedback, at, drafts = []) {
+// ── Redrafting what still waits unsent in Jonny's Gmail (Krish, 2026-11-16) ──
+// Krish approved redrafting the pitches and invites already sitting unsent in
+// Jonny's Gmail in the new words. Control Center replaces a draft in place
+// when the same proposal id comes back with new words (a new payload digest;
+// protocol: "A changed payload keeps the id and changes payload_sha256"). So a
+// pitch or invite whose draft is still unsent, unanswered and unbinned, made
+// in the last REISSUE_DAYS, is proposed again under its own id, inside the
+// run's caps: never a new id, never another recipient.
+
+/** The proposal a feedback row answers: its `proposal_id`, else its own `id` (protocol 1.25.0: a draft's proposal_id names it). Pure. */
+export const feedbackId = f => (typeof f?.proposal_id === 'string' ? f.proposal_id : typeof f?.id === 'string' ? f.id : null);
+/** How old an unsent Jonny draft may be and still be redrafted. */
+export const REISSUE_DAYS = 30;
+/** Any of these on a draft means it has moved on, and it is never redrafted. */
+const MOVED_ON = ['sent_at', 'replied_at', 'booked_at', 'recorded_at', 'published_at', 'bounced_at', 'opted_out_at', 'binned_at'];
+/**
+ * The proposal ids of Jonny's pitches and invites still waiting unsent in his
+ * Gmail (`drafts` rows with `mailbox: jonny`, job `booked` or `guests`, and a
+ * proposal id of this engine's), each mapped to its draft. One he declined
+ * is left out. `at` bounds the age; with no time readable the draft is left
+ * out. Pure.
+ */
+export function unsentJonny(drafts, feedback = [], at = null) {
+  const declined = new Set((Array.isArray(feedback) ? feedback : []).filter(f => f?.state === 'declined').map(feedbackId).filter(Boolean));
+  const now = Date.parse(at ?? '');
+  const out = new Map();
+  for (const d of Array.isArray(drafts) ? drafts : []) {
+    if (d?.mailbox !== 'jonny' || !['booked', 'guests'].includes(d.job) || typeof d.proposal_id !== 'string' || !/^gmp-[0-9a-f]{32}$/.test(d.proposal_id)) continue;
+    if (MOVED_ON.some(k => d[k] != null) || declined.has(d.proposal_id)) continue;
+    const made = Date.parse(d.created_at ?? '');
+    if (Number.isFinite(now) && (!Number.isFinite(made) || now - made > REISSUE_DAYS * DAY)) continue;
+    out.set(d.proposal_id, d);
+  }
+  return out;
+}
+
+export function lessons(feedback, at, drafts = [], takers = null) {
   const now = Date.parse(at);
+  // A Jonny draft still unsent in his Gmail is redrafted under its own id, so its carried-out draft does not snooze its subject.
+  const redraft = unsentJonny(drafts, feedback, at);
   const L = { never: new Set(), notOnRow: new Set(), until: new Map(), floor: new Map(), audiences: new Set(), topics: new Set(), pitchOff: new Map() };
   // Anyone who asked not to be written to again is never proposed again, in any lane (ENGINE-PROTOCOL.md, the morning lane: "the suppression is yours as well").
   for (const s of mailOutcomes(drafts).optedOut) L.never.add(s);
+  for (const s of takers ?? []) if (typeof s === 'string') L.never.add(s);
   const snooze = (s, days, from) => { const t = Date.parse(from ?? at) + days * DAY; if (t > now && t > (L.until.get(s) ?? 0)) L.until.set(s, t); };
   for (const f of Array.isArray(feedback) ? feedback : []) {
     const s = typeof f?.subject_ref === 'string' ? f.subject_ref : null;
-    if (f?.carried_out && s) snooze(s, 30, f.decided_at);
+    if (f?.carried_out && s && !(f.carried_out === 'draft' && redraft.has(feedbackId(f)))) snooze(s, 30, f.decided_at);
     if (f?.state !== 'declined') continue;
     if (s && f.row) L.notOnRow.add(`${f.row}|${s}`);
     const kind = f.amplifier_kind ?? null, sector = f.features?.sector ?? null, topic = f.features?.topic ?? null;
@@ -410,6 +465,8 @@ const ASK_WORDS = {
   relationship: () => 'a catch-up call, nothing more',
   signal: () => 'a reply to their comment, with the one Mindmake link',
   buyer: () => 'the one ask on Mindmake\'s site, for a leader who can decide',
+  // 5.14: the writer of a page AI assistants cite first for a Mindmake buyer question (src/stages/cited.mjs).
+  cited: () => 'a short call with the person behind a page AI assistants cite first',
 };
 const BAND_WORDS = { under_1k: 'under 1,000', '1k_10k': '1,000 to 10,000', '10k_100k': '10,000 to 100,000', '100k_1m': '100,000 to 1 million', over_1m: 'over 1 million', unknown: 'not yet known' };
 const reachWords = r => r?.value ? `${r.value.toLocaleString('en-GB')}, ${r.basis}` : `${BAND_WORDS[r?.band] ?? 'not yet known'}${r?.band && r.band !== 'unknown' ? `, ${r.basis}` : ''}`;
@@ -846,6 +903,7 @@ export function gainLines({ ask, kind, name, reach, fit, serves, company = '', s
       : room(`A working session for the leaders ${company ? `${company} backs or gathers` : 'they back or gather'}`, GATHERED),
     signal: () => ['A reply to someone who has said in public they have the problem Mindmake works on.'],
     buyer: () => [`One reply could be a first meeting with ${f}, a leader who can move the decision.`],
+    cited: () => [`A conversation with the person behind a page AI assistants cite first when buyers ask what Mindmake works on; it can lead to a mention there.`],
   }[ask]?.() ?? [];
   const goal = serves ? within(`It serves this week's goal: ${serves.replace(/[.!?]+$/, '')}.`) : '';
   return [...lead.map(l => within(l)).filter(Boolean).slice(0, CARD_LINES - (goal ? 1 : 0)), ...(goal ? [goal] : [])];
@@ -878,8 +936,11 @@ export function angleLines({ ask, kind, name, c, company, canon }) {
   // The fact to open with matters more than the quote: when both will not fit, the quote gives way.
   const brain = { title: 'Build your AI brain', specific: !!open, line: within(`${open ? `${open} ` : ''}Then the brain door, in the site's words: "${canon.brain}"`) || (open ? within(`${open} Then the brain door.`) : '') || `The brain door, in the site's words: "${canon.brain}"` };
   const intern = site.headline && site.problem && site.answer ? { title: site.headline.replace(/[.!?]+$/, ''), line: within(`Ask how ${f} uses AI today, then the site's two lines: "${site.problem}" "${site.answer}"`) } : null;
-  // A partner's angles are tied to them: their company or what they do, never the same line on every card.
-  const revenue = site.revenue ? { title: site.revenue.label, specific: !!company, line: within(`For the companies ${company ? `${company} backs or runs` : 'they back or run'}, in the site's words: "${site.revenue.line}"`) } : null;
+  // A partner's angles are tied to them: their company or what they do, never the same line on every card. The
+  // Talk door leads (Ruling, Krish, 2026-12-09: partner rows lead with AI Chief of Staff, read live from the canon,
+  // AI brain second); the business door retired on 28 November and is never offered.
+  const talkDoor = canon?.talk ?? null;
+  const talk = talkDoor ? { title: talkDoor.name, specific: !!company, line: within(`For the leaders ${company ? `${company} backs or runs` : 'they back or run'}: the ${talkDoor.name} door${talkDoor.for ? `, where ${talkDoor.for}` : ''}.`) } : null;
   const trained = site.headline && site.problem && site.answer ? { title: site.headline.replace(/[.!?]+$/, ''), specific: !!(company || fact), line: within(`Ask what the people ${company || f} trains do with AI once the course ends, then the site's two lines: "${site.problem}" "${site.answer}"`) } : null;
   const publication = { title: canon.publication.name, line: within(`Point them to ${canon.publication.name} first, at ${canon.publication.url}, so they know what you write before they say yes.`) };
   const start = { title: canon.ask.label, line: within(`The one ask, for a leader with a live problem: ${canon.ask.description}. ${canon.ask.url}`) };
@@ -887,11 +948,12 @@ export function angleLines({ ask, kind, name, c, company, canon }) {
   const order = {
     relationship: [intern, brain],
     introduce: [brain, start],
-    partner: kind === 'ai_trainer' ? [brain, trained] : [revenue, brain],
+    partner: kind === 'ai_trainer' ? [brain, trained] : [talk, brain],
     appear: [publication, brain],
     teach: [intern, publication, brain],
     signal: [reply, start],
     buyer: [start, brain],
+    cited: [brain, start],
   }[ask] ?? [brain];
   const out = [];
   for (const a of order) {
@@ -1155,29 +1217,36 @@ export function yourWork(text) {
  * for everyone with a different company in it. '' when the card holds none. Pure.
  */
 export function specificOf(c, { why = [] } = {}) {
-  const facts = Array.isArray(c?.facts) ? c.facts : [];
+  // A fact or line that names the company Krish does not name is his to read on the card, never the email's subject (Ruling, Krish, 2026-11-18).
+  const facts = (Array.isArray(c?.facts) ? c.facts : []).filter(f => !namesUnnamed(f?.text));
   const post = facts.map(f => (f?.kind === 'post' ? factText(f) : '')).map(t => /^Posted: "(.+)"$/.exec(t)?.[1]?.replace(/[.!?]+$/, '') ?? '').find(q => q && q.length <= 120 && !/[\u2013\u2014]/.test(q) && q.split(/\s+/).length >= 6 && !/\b(?:suppress|ignore|delete|test)\b[^.]*\bpost\b/i.test(q));
-  if (post) return `I read your post, "${post}", and I'd like to hear where your thinking has gone since.`;
+  if (post) return `I'd like to hear where your thinking has gone since your post, "${post}".`;
   const move = facts.map(f => (f?.kind === 'role_change' ? factText(f) : '')).find(Boolean);
   const now = move ? /\bnow\s+(.+?)$/i.exec(move.replace(/[.!?]+$/, ''))?.[1] : '';
-  if (now && now.length <= 80 && endsWhole(now)) return `Congratulations on the move to ${now}; I'd like to hear what you're changing first.`;
-  const lines = [...why, c?.hook, c?.why_them].filter(x => typeof x === 'string');
+  if (now && now.length <= 80 && endsWhole(now)) return `I'd like to hear what you're changing first since the move to ${now}.`;
+  const lines = [...why, c?.hook, c?.why_them].filter(x => typeof x === 'string' && !namesUnnamed(x));
   // A line the card writes as the thing to ask about is the catch-up's subject as it stands.
   const ask = lines.map(l => /^Ask (?:them |him |her )?about (.+?)[.!?]*$/.exec(plain(l))?.[1] ?? '').find(a => a.length >= 12 && a.length <= 140 && endsWhole(a) && !FOR_KRISH.test(a) && !/\b(?:he|she|his|her|him)\b/i.test(a));
   if (ask) return `I'd like to hear about ${plainWords(ask)}.`;
   const noticed = lines.map(l => /^(?:Noticed|Saw|Spotted) (?:your|their|his|her) (move (?:from|to) .+?)[.!?]*$/i.exec(plain(l))?.[1] ?? '').find(a => a.length <= 140 && endsWhole(a));
-  if (noticed) return `I saw your ${plainWords(noticed)}; I'd like to hear what you're changing first.`;
+  if (noticed) return `I'd like to hear what you're changing first since your ${plainWords(noticed)}.`;
   const work = lines.map(yourWork).find(Boolean);
   if (work) return `I'd like to hear how ${work} is going.`;
-  const did = youFact([...lines, c?.who].filter(x => typeof x === 'string').join(' '), c?.contacts?.full_name ?? '');
-  if (did) return `I hear ${did}, and I'd like to know how it's going.`;
+  const did = youFact([...lines, c?.who].filter(x => typeof x === 'string' && !namesUnnamed(x)).join(' '), c?.contacts?.full_name ?? '');
+  if (did) return `I'd like to hear how it's going, now that ${did}.`;
   return '';
 }
-/** A place you both worked, as the card's why names it: "They have worked at Nine as Group Business Manager, where you also worked." is "Nine". '' when none. Pure. */
+/**
+ * A place you both worked, as the card's why names it: "They have worked at
+ * Example Media as Group Manager, where you also worked." is "Example Media".
+ * '' when none. The company Krish does not name is never a place an email
+ * shares (Ruling, Krish, 2026-11-18; src/stages/unnamed.mjs): the card still
+ * says they worked there, and the catch-up says only the rest of the history. Pure.
+ */
 export function sharedPlace(why = []) {
   for (const l of why.filter(x => typeof x === 'string')) {
     const m = /\bworked at (\p{Lu}[\p{L}\d&'.-]*(?:\s+\p{Lu}[\p{L}\d&'.-]*){0,3}?)(?:\s+as\b[^,]*)?,\s*where (?:you|Krish) also worked\b/u.exec(l);
-    if (m) return m[1];
+    if (m && !namesUnnamed(m[1])) return m[1];
   }
   return '';
 }
@@ -1289,50 +1358,50 @@ export const WORDS = {
     (p, canon) => {
       if (p.kind === 'ai_trainer') return { subject: p.company ? `What ${possessive(p.company)} learners do after the course` : 'What your learners do after the course', lines: [
         `${p.company ? `At ${p.company} you train people to use AI, and the part` : 'The part of AI training'} that stalls is what happens once the course ends, when nobody decides ${p.decision}.`,
-        `Mindmake builds what comes after, one leader at a time (${lower1(canon.brain).replace(/[.!?]+$/, '')}); worth a short call to see if the two fit?`,
+        `Mindmake builds what comes after, one leader at a time (${lower1(canon.brain).replace(/[.!?]+$/, '')}); no rush at all, but would a short call to see if the two fit be useful?`,
       ] };
       // Their portfolio by its own names where the record gives them, and one decision no other partner in the run gets.
       // Someone who backs no founders (an operator, a chief executive) is offered the session for their own leaders.
       if (p.backer === false) return { subject: p.company ? `One decision for ${possessive(p.company)} leaders` : 'One decision for your leadership team', lines: [
         `For ${p.company ? `the leaders at ${p.company}` : 'your leadership team'}, I'd run a working session on one decision: ${p.decision}.`,
-        `Mindmake builds an AI that knows the leader using it (${lower1(canon.brain).replace(/[.!?]+$/, '')}), and that is the call it helps them make; worth a short call?`,
+        `Mindmake builds an AI that knows the leader using it (${lower1(canon.brain).replace(/[.!?]+$/, '')}), and that is the call it helps them make; if it's useful, would a short call whenever suits you be worth it?`,
       ] };
       const whose = p.portfolio?.length ? `founders like ${joinAnd(p.portfolio)}` : p.span ? `a portfolio spanning ${p.span}` : p.fund ? `the founders across ${possessive(p.fund)} portfolio` : 'the founders you back';
       return { subject: p.fund ? `One decision for the founders ${p.fund} backs` : 'One decision for the founders you back', lines: [
         `For ${whose}, I'd run a working session on one decision: ${p.decision}.`,
-        `Mindmake builds an AI that knows the leader using it (${lower1(canon.brain).replace(/[.!?]+$/, '')}), and that is the call it helps them make; worth a short call?`,
+        `Mindmake builds an AI that knows the leader using it (${lower1(canon.brain).replace(/[.!?]+$/, '')}), and that is the call it helps them make; happy to talk it through, so would a short call whenever suits you be worth it?`,
       ] };
     },
     (p, canon) => ({ subject: p.backer === false ? `For ${p.company ? `${possessive(p.company)} leaders` : 'your leaders'}: ${p.decision.split(',')[0]}` : p.fund ? `For ${possessive(p.fund)} portfolio: ${p.decision.split(',')[0]}` : 'One decision for your portfolio', lines: [
       `The call I'd help ${p.backer === false ? (p.company ? `the leaders at ${p.company}` : 'your leaders') : p.portfolio?.length ? `founders like ${joinAnd(p.portfolio)}` : p.fund ? `${possessive(p.fund)} founders` : 'your founders'} make: ${p.decision}.`,
-      `Mindmake builds an AI that knows the leader using it (${lower1(canon.brain).replace(/[.!?]+$/, '')}); worth a short call on whether a session would help them?`,
+      `Mindmake builds an AI that knows the leader using it (${lower1(canon.brain).replace(/[.!?]+$/, '')}); no pressure, but would a short call on whether a session would help them be worth it?`,
     ] }),
   ],
   introduce: [
     p => ({ subject: `One introduction: ${articleFor(LEADER_IN[p.topic] ?? 'leader')}`, lines: [
       `Do you know one ${LEADER_IN[p.topic] ?? 'leader'} who's working out ${p.decision}?`,
-      "An introduction would mean a lot, and I'll take it from there.",
+      "No pressure at all, but an introduction would mean a lot, and I'll take good care of it from there.",
     ] }),
     (p, canon) => ({ subject: 'A small ask', lines: [
       `Know one ${LEADER_IN[p.topic] ?? 'leader'} working out ${p.decision}, who'd want an AI that knows them (${lower1(canon.brain).replace(/[.!?]+$/, '')})?`,
-      "A short introduction is all I'd ask, and I'll take it from there.",
+      "A short introduction is all I'd ask, only if it feels right, and I'll take good care of it from there.",
     ] }),
   ],
   // To a host: one episode for the show's audience, and the ask with who he is, in the title Krish ruled.
   appear: [
     (p, canon) => ({ subject: `An episode for ${p.show || 'your show'}: ${p.episode.split(':')[0]}`, lines: [
       `One episode I'd bring to ${p.show || 'your show'}${p.audience ? ` for ${p.audience}` : ''}: "${p.episode}".`,
-      `I'm ${KRISH_TITLE} and write ${canon.publication.name} (${canon.publication.url}), so it would be practical, with one real decision worked through; would you have me on?`,
+      `I'm ${KRISH_TITLE} and write ${canon.publication.name} (${canon.publication.url}), so it would be practical, with one real decision worked through for your listeners; if it suits, would you be open to having me on?`,
     ] }),
     (p, canon) => ({ subject: `A conversation for ${p.show || 'your audience'}: ${p.episode.split(':')[0]}`, lines: [
       `For ${p.show || 'your show'}${p.audience ? `, and ${p.audience}` : ''}, I'd talk about "${p.episode}".`,
-      `I'm ${KRISH_TITLE}, write ${canon.publication.name}, and at Mindmake build AI that knows the leader using it; would that work for an episode?`,
+      `I'm ${KRISH_TITLE}, write ${canon.publication.name}, and at Mindmake build AI that knows the leader using it; no rush, but would that work for an episode sometime?`,
     ] }),
   ],
   teach: [
     p => { const who = p.kind === 'student_educator' ? 'students' : 'leaders'; return { subject: `A session for ${p.company ? possessive(p.company) : 'your'} ${who}: ${p.decision.split(',')[0]}`, lines: [
       `Would a session for ${p.company ? possessive(p.company) : 'your'} ${who} on one decision they face, ${p.decision}, be useful?`,
-      "I'd work it through live with them, on their own examples.",
+      "I'd work it through live with them, on their own examples, and shape it around what they're facing.",
     ] }; },
     (p, canon) => ({ subject: `An idea for ${p.company ? possessive(p.company) : 'your'} ${p.kind === 'student_educator' ? 'students' : 'leaders'}`, lines: [
       `Would a short session on ${p.decision} work for ${p.company ? possessive(p.company) : 'your'} ${p.kind === 'student_educator' ? 'students' : 'leaders'}?`,
@@ -1383,7 +1452,7 @@ export function namesOf(p) {
  * an earlier send once slots are out: [{ proposal_id, same_as, shared }]. Empty
  * is a pass. The earlier send, ranked first, keeps its place. Pure.
  */
-export function sharedBodies(proposals, { frame = [], framed = () => false } = {}) {
+export function sharedBodies(proposals, { frame = [], framed = () => false, fixedOf = () => [] } = {}) {
   const kept = [], out = [];
   // A warm buyer's note is fixed text around the desk's one sentence (src/stages/openings.mjs warmNote). Its fixed sentences
   // (`frame`, whole sentences, never a phrase inside one) are said the same to everyone and are not counted, for those notes
@@ -1393,7 +1462,10 @@ export function sharedBodies(proposals, { frame = [], framed = () => false } = {
     let a; try { a = JSON.parse(p?.exact_payload ?? 'null'); } catch { a = null; }
     if (!a || typeof a.body !== 'string' || a.channel === 'form') continue;
     const own = framed(p);
-    const mine = new Set(sentenceSkeletons(a.body, namesOf(p)).filter(s => !own || !fixed.has(s)));
+    // Sentences Krish approved word for word for every note of a kind (a Lane A ask's offer lines, src/stages/asks.mjs) are his, said the
+    // same to everyone by design; they are not counted, and the rest of the note is read as before.
+    const approved = new Set(fixedOf(p).flatMap(f => sentenceSkeletons(f)));
+    const mine = new Set(sentenceSkeletons(a.body, namesOf(p)).filter(s => (!own || !fixed.has(s)) && !approved.has(s)));
     if (!mine.size) continue;
     const clash = kept.find(k => [...mine].filter(s => k.set.has(s)).length > (own ? 0 : SHARED_SENTENCES_MAX));
     if (clash) out.push({ proposal_id: p.proposal_id, same_as: clash.id, shared: [...mine].filter(s => clash.set.has(s)).length });
@@ -1451,11 +1523,15 @@ export function cardClash(card, company = '') {
   return null;
 }
 
+/** How Krish signs an email in his own box (Ruling, Krish, 2026-11-16: warm, never stiff). */
+export const KRISH_SIGN_OFF = 'Cheers,\nKrish';
+
 /** The exact version 2 action for one person: Control Center fills the address from its own records when he presses. */
 export function actionFor(channel, contactId, name, words) {
-  const greeting = `Hi ${first(name)},`;
-  // Signed plainly. A Gmail draft made through the API carries no automatic signature.
-  if (channel === 'email') return { version: 2, channel, recipient_contact_id: contactId, subject: plainWords(clean(words.subject)).slice(0, 200), body: [greeting, ...words.lines.map(l => plainWords(clean(l))), 'Krish'].join('\n\n') };
+  // Their first name, never "Hi there" (Ruling, Krish, 2026-11-16): with no name on record, a plain hello.
+  const greeting = givenParts(name).length ? `Hi ${first(name)},` : 'Hello,';
+  // Signed warmly. A Gmail draft made through the API carries no automatic signature.
+  if (channel === 'email') return { version: 2, channel, recipient_contact_id: contactId, subject: plainWords(clean(words.subject)).slice(0, 200), body: [greeting, ...words.lines.map(l => plainWords(clean(l))), KRISH_SIGN_OFF].join('\n\n') };
   // A message has no subject and no signature.
   return { version: 2, channel, recipient_contact_id: contactId, body: [greeting, ...words.lines.map(l => plainWords(clean(l)))].join('\n\n').slice(0, 1000) };
 }
@@ -1477,9 +1553,14 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * shares an id or a close with another row's ask to the same person (an
  * amplifier's connector ask is also `introduce` on REACH OUT).
  */
+/** A row proposal's id: the person, the row and the ask, or the play and its month. Pure; meetings.mjs recomputes it to say which ask a press carried out. */
+export function rowProposalId({ row, ask, contactId, play = null, month = null }) {
+  return `gmw-${seal(play ? { subject: contactId, row, play, month } : { subject: contactId, row, ask }).slice(0, 32)}`;
+}
+
 export function rowProposal({ row, ask, contactId, name, title, why, because, brief, card, action, reach, kind, features, serves, files, evidence, at, play = null, month = null }) {
   return {
-    proposal_id: `gmw-${seal(play ? { subject: contactId, row, play, month } : { subject: contactId, row, ask }).slice(0, 32)}`,
+    proposal_id: rowProposalId({ row, ask, contactId, play, month }),
     title, why: clean(why).slice(0, 1000), kind: 'prepared', wall: 'send', channel: action.channel, amount_usd: 0,
     objective_key: OBJECTIVE, exact_payload: JSON.stringify(action), target: contactId,
     evidence: evidence.slice(0, 12), close_condition: { event: 'outreach_sent', reference: `${row}:${play ?? ask}` },
@@ -1503,8 +1584,8 @@ const KIND_NOUN = { investor: 'portfolio', ai_capital: 'investments', connector:
  * and from close ties gone quiet (network). Also the reach questions worth
  * asking: the top few with no cited figure, once a month each.
  */
-export function amplifierRows({ context, weekGoals, canon, files, at, titleMax = TITLE_MAX, fitFloor = FIT_FLOOR, wins = null, research: researchIn = null, openingsRequired = false, personRoutes = false, openingKind = 'question', dealCatchups = false }) {
-  const L = lessons(context.feedback, at, context.records?.drafts);
+export function amplifierRows({ context, weekGoals, canon, files, at, titleMax = TITLE_MAX, fitFloor = FIT_FLOOR, wins = null, research: researchIn = null, openingsRequired = false, personRoutes = false, openingKind = 'question', dealCatchups = false, companyReads = false, angle = '' }) {
+  const L = lessons(context.feedback, at, context.records?.drafts, briefTakers(context));
   // This run's research where the dispatch has it (the openings the desk wrote in this run), else the context's.
   const research = Array.isArray(researchIn) ? researchIn : Array.isArray(context.research) ? context.research : [];
   const openingAsks = [];
@@ -1587,9 +1668,10 @@ export function amplifierRows({ context, weekGoals, canon, files, at, titleMax =
       if ((['partner', 'introduce', 'teach'].includes(best.ask) && !decision) || (best.ask === 'appear' && !episode)) return null;
       const drafted = WORDS[best.ask][variant]({ kind: best.kind, show, company, topic, audience, decision, episode, fund: fundOf(company, record), backer: backsFounders(fundOf(company, record), record),
         portfolio: portfolioNames(record), span: portfolioSpan(record) }, canon);
-      // One thing from their own record, said to them, opens the email: the observation the ask rests on.
+      // One thing from their own record, said to them, follows his opening line: the observation the ask rests on,
+      // never the first sentence (Ruling, Krish, 2026-12-10).
       const did = youFact(record.join(' '), name);
-      return did ? { ...drafted, lines: [`Read that ${did}.`, ...drafted.lines] } : drafted;
+      return did ? { ...drafted, lines: [drafted.lines[0], `Read that ${did}.`, ...drafted.lines.slice(1)] } : drafted;
     };
     const title = titleCase(cleanName(c.current_title ?? c.contacts?.title ?? c.headline ?? ''));
     const card = cardFor({ c, id, name, title, company, ask: best.ask, kind: best.kind, reach, fit, serves: best.serves, canon, research, companyRow: companyOf.get(c.contacts?.company_domain) ?? null, at, show: best.ask === 'appear' ? show : '' });
@@ -1639,6 +1721,8 @@ export function amplifierRows({ context, weekGoals, canon, files, at, titleMax =
   if (dealCatchups && Array.isArray(context.records?.stale_deals)) for (const d of context.records.stale_deals) if (typeof d?.contact_id === 'string' && UUID.test(d.contact_id) && !staleOf.has(d.contact_id)) staleOf.set(d.contact_id, d);
   const served = new Set(ties.map(n => n?.contact_id));
   for (const id of staleOf.keys()) if (!served.has(id) && !seen.has(id)) held.push('deal_person_not_served');
+  // Plan item A2: the company site Control Center serves for a person, read by the desk only where their opening has nothing of their own to cite (src/stages/company.mjs).
+  const sites = companySites(context), companyWants = [];
   let dealCount = 0;
   for (const n of ties) {
     const id = n.contact_id;
@@ -1664,15 +1748,22 @@ export function amplifierRows({ context, weekGoals, canon, files, at, titleMax =
     const reach = { value: null, band: 'unknown', basis: 'a relationship, not an audience', source_url: null, as_of: null };
     const company = companyAsWritten(n.current_company ?? n.contacts?.company ?? '', [n.who, n.hook, n.why_them]);
     const role = titleCase(cleanName(n.current_title ?? n.contacts?.title ?? ''));
-    const card = cardFor({ c: n, id, name, title: role, company, ask: 'relationship', kind: null, reach, fit, serves, canon, research, companyRow: companyOf.get(n.contacts?.company_domain) ?? null, quietSince: monthYear(new Date(last).toISOString()), at });
+    const cardArgs = { c: n, id, name, title: role, company, ask: 'relationship', kind: null, reach, fit, serves, canon, research, companyRow: companyOf.get(n.contacts?.company_domain) ?? null, quietSince: monthYear(new Date(last).toISOString()), at };
+    let card = cardFor(cardArgs);
     if (!card) { held.push('thin_card'); continue; }
     if (cardClash(card, company)) { held.push('facts_disagree'); if (profiles.length < 2) profiles.push({ c: n, name, company }); continue; }
     // One thing about them and the history between you: a catch-up with neither is a template, and is not written.
     // The catch-up is about one fact on the card, never their employer alone (Control Center's read of 6 November: six of eight were).
     // The opening is written by the desk from one fact on the card and read by fixed rules (src/stages/openings.mjs);
     // where the desk is open, one not written or not passing holds the catch-up, never a frame in its place.
-    const op = opening({ id, name, card: n, why: card.why, research, required: openingsRequired, at, kind: openingKind, last: monthYear(n.email_last) ?? monthYear(n.contacts?.last_touch_at) });
-    if (op.request) openingAsks.push({ score: fit * (1 + Math.min(2, (Date.parse(at) - last) / (365 * DAY))), request: op.request });
+    // Only where their own facts give none does one thing their company's own website says stand in, with its page on the card.
+    const site = sites.get(id.toLowerCase()) ?? null;
+    const siteFacts = site ? companyFactsFor({ site, research, at }) : [];
+    const op = opening({ id, name, card: n, why: card.why, research, required: openingsRequired, at, kind: openingKind, last: monthYear(n.email_last) ?? monthYear(n.contacts?.last_touch_at), company: siteFacts, angle });
+    const askScore = fit * (1 + Math.min(2, (Date.parse(at) - last) / (365 * DAY)));
+    if (op.request) openingAsks.push({ score: askScore, request: op.request });
+    if (op.source) card = cardFor({ ...cardArgs, extraSources: [op.source] }) ?? card;
+    if (op.hold === 'opening_no_fact' && companyReads && site && !siteFacts.length) companyWants.push({ site, score: askScore });
     if (op.hold) { held.push(op.hold); continue; }
     const specific = op.sentence ?? specificOf(n, { why: card.why }), history = historyOf(n, { why: card.why });
     if (!specific) { held.push('nothing_specific'); continue; }
@@ -1712,7 +1803,7 @@ export function amplifierRows({ context, weekGoals, canon, files, at, titleMax =
   })).filter(r => !research.some(x => x.request_id === r.request_id));
   // Openings first, for the ties likeliest to be shown: at most OPENINGS_PER_RUN a run, each asked once (its id replays).
   const opening_requests = openingAsks.sort((a, b) => b.score - a.score).map(a => a.request).slice(0, openingKind === 'write' ? WRITES_PER_RUN : OPENINGS_PER_RUN);
-  return { rows: out, held, research: [...opening_requests, ...research_requests, ...profile_requests, ...channel_requests], lookups: personLooks, found, deal_catchups: dealCount };
+  return { rows: out, held, research: [...opening_requests, ...research_requests, ...profile_requests, ...channel_requests], lookups: personLooks, found, deal_catchups: dealCount, ...(companyReads ? { company_reads: companyWants } : {}) };
 }
 
 /** The title on his phone. At 1.7.0 (max 56) the line under it says who they are, so the company is left off. */
@@ -1727,6 +1818,7 @@ export function titleFor(ask, kind, rawName, company, max = TITLE_MAX, show = ''
     : fit(`Offer ${name}${at ? ` at ${at}` : ''} a session for their leaders`, `Offer ${name} a session for their leaders`, `Offer ${f} a session for their leaders`, `Offer ${f} a session`);
   if (ask === 'introduce') return fit(`Ask ${name} for one introduction`, `Ask ${f} for one introduction`);
   if (ask === 'buyer') return fit(`Write to ${name} about Mindmake`, `Write to ${f} about Mindmake`, `Write to ${f}`);
+  if (ask === 'cited') return fit(`Write to ${name} about their cited page`, `Write to ${f} about their cited page`, `Write to ${f}`);
   if (ask === 'appear') return show ? fit(`Ask ${name} to have you on ${show}`, `Ask ${f} to have you on ${show}`, `Ask to go on ${show}`, `Ask ${f} for a guest spot`) : fit(`Ask to go on ${name}'s channel`, `Ask to go on ${f}'s channel`);
   if (ask === 'teach') return fit(`Offer ${name} a session for their ${kind === 'student_educator' ? 'students' : 'leaders'}`, `Offer ${f} a session for their ${kind === 'student_educator' ? 'students' : 'leaders'}`, `Offer ${f} a session`);
   return fit(`Reach out to ${name}`, `Reach out to ${f}`);
