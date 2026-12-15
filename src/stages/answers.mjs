@@ -246,7 +246,7 @@ export function readKit(value, product) {
     h2s: strs(value.h2s, 20, 300),
     beat: objs(value.beat, b => ({ url: str(b.url, 2000), host: str(b.host, 300), engine: str(b.engine, 50), position: num(b.position), features: readFeatures(b.features) })),
     site_fixes: objs(value.site_fixes, f => ({ gate: str(f.gate, 100), host: str(f.host, 300), url: str(f.url, 2000), fix: str(f.fix, 1000), owner_repo: str(f.owner_repo, 200) })),
-    off_site: objs(value.off_site, o => ({ host: str(o.host, 300), url: str(o.url, 2000), source_type: str(o.source_type, 100), engines: strs(o.engines, 10, 50), why: str(o.why, 1000) })),
+    off_site: objs(value.off_site, o => ({ host: str(o.host, 300), url: str(o.url, 2000), source_type: str(o.source_type, 100), engines: strs(o.engines, 10, 50), why: str(o.why, 1000), route: str(o.route, 50), mention: str(o.mention, 20), mention_ok: bool(o.mention_ok) })),
     verify: isObj(value.verify) ? { engines: strs(value.verify.engines, 10, 50), samples: Number.isInteger(value.verify.samples) ? value.verify.samples : null, success: str(value.verify.success, 500), recheck: str(value.verify.recheck, 100), baseline: value.verify.baseline ?? null } : null,
     evidence: strs(value.evidence, 20, 1000)
   };

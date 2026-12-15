@@ -29,7 +29,8 @@ import { libraryListing } from './crew/library.mjs';
 import { guestsShadow } from './stages/guests.mjs';
 import { visibilityShadow } from './stages/visibility.mjs';
 import { roomsShadow } from './stages/rooms.mjs';
-import { citedRows, citedLine } from './stages/cited.mjs';
+import { citedRows, citedLine, CITED_PER_RUN } from './stages/cited.mjs';
+import { offsiteRows, offsiteLine } from './stages/offsite.mjs';
 import { pilotsShadow, pilotRows, pilotHolds, pilotLine, isWarmProposal, othersThisRun, readDeals, dealsLine } from './stages/pilots.mjs';
 import { warmFrame } from './stages/openings.mjs';
 import { morningQa, morningHolds, morningLengthLine, engineVocabulary } from './stages/morning.mjs';
@@ -154,7 +155,7 @@ export async function engineFiles() {
   return Promise.all(WORD_FILES.map(async path => ({ repo: ENGINE_REPO, path, sha: blobSha(await readFile(new URL(path, repoRoot), 'utf8')) })));
 }
 /** Every file an email's fixed words come from: the row word files and the warm, cited and opening notes. Its string literals are the morning QA's own words (src/stages/morning.mjs). */
-export const MORNING_WORD_FILES = [...WORD_FILES, 'src/stages/pilots.mjs', 'src/stages/cited.mjs', 'src/stages/openings.mjs'];
+export const MORNING_WORD_FILES = [...WORD_FILES, 'src/stages/pilots.mjs', 'src/stages/cited.mjs', 'src/stages/openings.mjs', 'src/stages/offsite.mjs'];
 const MORNING_WORD_TEXT = await Promise.all(MORNING_WORD_FILES.map(path => readFile(new URL(path, repoRoot), 'utf8')));
 /** The cold lane's words (GET-GOING 1.3): its fixed lines are its own vocabulary in the morning QA, and the file is named in each cold note's source_revision. */
 export const COLD_WORD_FILE = 'src/stages/cold.mjs';
@@ -706,6 +707,9 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, at,
   const pilotsFirst = pilotRows(pilotArgs(research, othersFirst));
   // The cold lane's first pass: what it would ask the desk for, so its research joins this run's bounded round.
   const coldFirst = coldOn ? coldRows(coldArgs(research, new Set([...othersFirst, ...othersThisRun({ rows: pilotsFirst.rows })]))) : null;
+  // AEO's off-site places with nobody held there want the desk's free read of their site, last in the round (src/stages/offsite.mjs).
+  const citedServed = capabilities?.features?.ai_answers_detail === true;
+  const offsiteFirst = citedServed && companyReads ? offsiteRows({ standing: directive.ai_answers, context: ctx, canon, files, at, research, deskReads: true }) : null;
   // The trigger questions the desk took this run: the row's own pass reads them back as asked, so they are counted here.
   let pilotAsked = 0;
   let pitchOpenings = [];
@@ -733,7 +737,7 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, at,
     if (personRoutes) counts.person_lookups_asked = 0;
     // The company reads come after the warm buyers' trigger questions and before the openings, at most five a run inside the desk's day:
     // the warm buyers' first, then the close ties'. A site read in the first round lets its opening be asked in the second.
-    const reads = companyReads ? companyReadRequests({ wants: [...(pilotsFirst.company_reads ?? []), ...(amplifiersFirst.company_reads ?? []), ...(coldFirst?.company_reads ?? [])], research, at, capabilities }) : [];
+    const reads = companyReads ? companyReadRequests({ wants: [...(pilotsFirst.company_reads ?? []), ...(amplifiersFirst.company_reads ?? []), ...(coldFirst?.company_reads ?? []), ...(offsiteFirst?.company_reads ?? [])], research, at, capabilities }) : [];
     // A qualified cold prospect with nothing specific on file asks once, after the row people's lookups (GET-GOING 1.3).
     const coldAsks = coldFirst?.research ?? [];
     if (reads.length) { counts.company_reads_asked = 0; counts.company_reads_answered = 0; }
@@ -809,17 +813,22 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, at,
   const pilots = pilotRows(pilotArgs(mergeResearch(research, ctx.research ?? []), others));
   // 5.14: a page AI assistants cite first for a Mindmake buyer question, at a company whose person is served with an address,
   // is one REACH OUT note in his own box; only where Control Center serves AEO's cited pages (features.ai_answers_detail, 1.26.0).
-  const citedServed = capabilities?.features?.ai_answers_detail === true;
   const cited = citedServed ? citedRows({ standing: directive.ai_answers, context: ctx, canon, files, at, weekGoals: directive.week_goals, titleMax, fitFloor: caps.fit_floor,
     taken: new Set([...amplifiers.rows, ...signals.rows, ...krishRows, ...pilots.rows].map(e => e.proposal.target)) }) : null;
   const citedNow = citedLine(cited, citedServed);
+  // AEO's off-site places (Ruling, Krish, 2026-12-15): a person held there with an address gets the route's REACH OUT note, inside what CITED_PER_RUN leaves.
+  const offsite = citedServed ? offsiteRows({ standing: directive.ai_answers, context: ctx, canon, files, at, research: mergeResearch(research, ctx.research ?? []), deskReads: companyReads, weekGoals: directive.week_goals, titleMax, fitFloor: caps.fit_floor,
+    taken: new Set([...amplifiers.rows, ...signals.rows, ...krishRows, ...pilots.rows, ...(cited?.rows ?? [])].map(e => e.proposal.target)), max: Math.max(0, CITED_PER_RUN - (cited?.rows.length ?? 0)) }) : null;
+  const offsiteNow = offsiteLine(offsite, citedServed);
   // GET-GOING 1.3: the cold lane, last, with this run's research: never anyone another lane writes to this run.
-  const cold = coldOn ? coldRows(coldArgs(mergeResearch(research, ctx.research ?? []), new Set([...others, ...othersThisRun({ rows: [...pilots.rows, ...(cited?.rows ?? [])] })]))) : null;
+  const cold = coldOn ? coldRows(coldArgs(mergeResearch(research, ctx.research ?? []), new Set([...others, ...othersThisRun({ rows: [...pilots.rows, ...(cited?.rows ?? []), ...(offsite?.rows ?? [])] })]))) : null;
   if (citedNow) activity.push(citedNow);
+  if (offsiteNow) activity.push(offsiteNow);
   counts.cited = cited ? cited.counts.proposed : null;
+  counts.offsite = offsite ? offsite.counts.proposed : null;
   // A note of his still unsent in his Gmail is redrafted in the new words under its own id (Krish, 2026-11-16), so it is not rotated behind the unseen.
   const unsentMorning = new Set((Array.isArray(ctx?.records?.drafts) ? ctx.records.drafts : []).filter(d => d?.job === 'morning' && typeof d.proposal_id === 'string' && !['sent_at', 'replied_at', 'booked_at', 'bounced_at', 'opted_out_at', 'binned_at'].some(k => d[k] != null)).map(d => d.proposal_id));
-  const { kept, dropped, off } = rankRows([...amplifiers.rows, ...signals.rows, ...krishRows, ...pilots.rows, ...(cited?.rows ?? [])], caps.rows, typeof shown === 'function' ? id => (unsentMorning.has(id) ? 0 : shown(id)) : shown);
+  const { kept, dropped, off } = rankRows([...amplifiers.rows, ...signals.rows, ...krishRows, ...pilots.rows, ...(cited?.rows ?? []), ...(offsite?.rows ?? [])], caps.rows, typeof shown === 'function' ? id => (unsentMorning.has(id) ? 0 : shown(id)) : shown);
   // A stage that asked leads its row, one tap from done: the people ranked on that row come after its forms (at most two a row).
   const lead = {};
   for (const p of pitched.proposals.filter(isForm)) lead[p.row] = (lead[p.row] ?? 0) + 1;
@@ -1441,7 +1450,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     // 1.22.0: Mindmake's AI answers are AEO-Engine's: one line, and the weekly plan's questions to AEO when none are on file.
     // The recent reports say which exact lists it already asked for (their digest marks), so a digest that never meets never asks every day.
     activity.push(...await answersStep({ cc, standing: directive.ai_answers, served: directive.ai_answers_served, readable: directive.ai_answers_readable, detail: directive.ai_answers_detail, capabilities, mode, context: suppliedContext, canon: rowsRun?.canon ?? null, reports: recent }));
-    // 1.26.0, features.ai_answers_detail (Ruling, Krish, 2026-11-13): AEO's win kits, read and kept in memory only; no stage uses them yet, and the report carries counts.
+    // 1.26.0, features.ai_answers_detail (Ruling, Krish, 2026-11-13): AEO's win kits, read and kept in memory only; their off-site places are prepared targets (src/stages/offsite.mjs), and the report carries counts.
     if (directive.ai_answers_served && directive.ai_answers_readable) {
       try { const line = weeklyKitsLine(weeklyAnswerKits({ standing: directive.ai_answers, detail: directive.ai_answers_detail })); if (line) activity.push(line); }
       catch { activity.push('AI-answer kits from AEO-Engine: could not be read this run, so none are carried.'); }

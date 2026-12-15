@@ -490,6 +490,7 @@
         "src/lib/humour.mjs",
         "src/stages/company.mjs",
         "src/stages/cited.mjs",
+        "src/stages/offsite.mjs",
         "src/stages/signals.mjs",
         "src/stages/ownposts.mjs",
         "src/stages/pitches.mjs",

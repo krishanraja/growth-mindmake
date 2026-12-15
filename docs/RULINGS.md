@@ -241,6 +241,14 @@ As recorded (13 November, in AEO-Engine's brief to Control Center, docs/briefs/2
 - This engine sends no `shipped` or `targets`: it has no record of either.
 - No wall moves: a kit is read, never published, and asking AEO is not spending.
 
+## AEO's off-site places are prepared up to the send (Ruling, Krish, 2026-12-15)
+
+As recorded in the fleet's ruling-line form for the AI-answers push: "Ruling (Krish, 2026-12-15): Markdown copies and llms.txt carrying the same words as the live page, AI crawler visit counts, daily checks on close buyer questions inside the fortnight's 30 USD, off-site citation routes prepared up to the send, and Grok: build them all and merge to main." His own typed words were in no record this change could read; they go here word for word when found.
+
+- It replaces "No stage reads them yet" in the 13 November ruling above for the kits' off-site places only. The part this engine owns is the off-site routes: each `off_site[]` item of AEO's kits for Mindmake becomes a prepared target (src/stages/offsite.mjs): the page cited first (its `url`, else its host), its `route` (else one read from its `source_type`), and its `why`.
+- A person Control Center serves at that host with an address gets one REACH OUT email in his own box, his own line first, sharing `CITED_PER_RUN` with the cited-page notes, through the same words rule, the morning QA, the voice check and the in_network rule. Nobody held there wants the research desk's free site read inside its existing caps, never a paid lookup. Answer threads, places already mentioning Mindmake and portfolio kits are counted only.
+- No wall moves: nothing sends, posts or spends, and the report carries counts only.
+
 ## One address (Ruling, Krish, 2026-11-14)
 
 In his words (14 November): "everything uses krish@mindmake.co as that is what is auto connected to every part of the OS"
