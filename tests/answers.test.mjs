@@ -320,7 +320,7 @@ test('kitsFor reads Mindmake\'s and its portfolio\'s kits loosely, best priority
   assert.equal(odd.target, null);
   assert.deepEqual(odd.capsule, { rules: [], must_cover: null });
   assert.deepEqual([odd.h2s, odd.beat, odd.site_fixes, odd.evidence], [[], [], [], ['An invented reading.']]);
-  assert.deepEqual(odd.off_site, [{ host: null, url: null, source_type: null, engines: [], why: null }]);
+  assert.deepEqual(odd.off_site, [{ host: null, url: null, source_type: null, engines: [], why: null, route: null, mention: null, mention_ok: null }]);
   assert.equal(odd.verify, null);
   // At most five a standing, as Control Center serves them.
   assert.equal(kitsFor(standing({ kits: Array.from({ length: 8 }, (_, i) => kit(`k${i}`, i)) })).length, KITS_PER_STANDING);
@@ -343,9 +343,9 @@ test('the weekly review carries the best five kits, to the Trust-Asset Steward a
   assert.deepEqual(angle, { kit_id: 'm2', product: 'mindmake', angle: 'Which invented firm helps with question m2?', places: ['forum.example', 'pod.example'] });
   assert.equal(weeklyAnswerKits({ standing: withKits([kit('t1', 1, { question: null })]), detail: true }).pitches[0].angle, 'Invented answer page t1', 'the title where no question is served');
   const line = weeklyKitsLine(review);
-  assert.equal(line, "AI-answer kits from AEO-Engine: 2 for Mindmake and 4 for its portfolio read, the best 5 kept in this run's memory; no stage uses them yet.");
+  assert.equal(line, "AI-answer kits from AEO-Engine: 2 for Mindmake and 4 for its portfolio read, the best 5 kept in this run's memory; every off-site place in them is prepared as a target by the off-site stage.");
   assert.doesNotMatch(line, /Trust-Asset|pitch|routed|carries/, 'the line claims no routing that does not happen');
-  assert.equal(weeklyKitsLine(weeklyAnswerKits({ standing: withKits([kit('d1', 1), 'x']), detail: true })), "AI-answer kits from AEO-Engine: 1 for Mindmake and 0 for its portfolio read, 1 misshapen and left out, the best 1 kept in this run's memory; no stage uses them yet.");
+  assert.equal(weeklyKitsLine(weeklyAnswerKits({ standing: withKits([kit('d1', 1), 'x']), detail: true })), "AI-answer kits from AEO-Engine: 1 for Mindmake and 0 for its portfolio read, 1 misshapen and left out, the best 1 kept in this run's memory; every off-site place in them is prepared as a target by the off-site stage.");
   assert.doesNotMatch(line, /invented|example|Which|rival|forum|pod\./i, 'counts only, never a kit\'s words');
   assert.equal(weeklyKitsLine(weeklyAnswerKits({ standing: standing({ kits: ['x'] }), detail: true })), 'AI-answer kits from AEO-Engine: none served this run, 1 misshapen and left out.');
   assert.equal(weeklyKitsLine(weeklyAnswerKits({ standing: null, detail: true })), 'AI-answer kits from AEO-Engine: none served this run.');
@@ -377,7 +377,7 @@ test('a dispatch carries the kits as one counted line where the detail is served
   const served = await dispatch({ ai_answers: true, ai_answers_detail: true });
   const lines = served.activity.map(a => a.line);
   const kitLines = lines.filter(l => l.startsWith('AI-answer kits from AEO-Engine: '));
-  assert.deepEqual(kitLines, ["AI-answer kits from AEO-Engine: 2 for Mindmake and 1 for its portfolio read, the best 3 kept in this run's memory; no stage uses them yet."]);
+  assert.deepEqual(kitLines, ["AI-answer kits from AEO-Engine: 2 for Mindmake and 1 for its portfolio read, the best 3 kept in this run's memory; every off-site place in them is prepared as a target by the off-site stage."]);
   assert.equal(lines.indexOf(kitLines[0]), lines.indexOf('AI answers: tracked, not asked yet.') + 1, 'right after the standing line');
   const sent = JSON.stringify(served);
   for (const words of ['Which invented firm', 'Invented answer page', 'rival.example', 'forum.example', 'pod.example', 'An invented fix', 'Answer in the first sentence']) assert.ok(!sent.includes(words), `the report never carries a kit's words: ${words}`);

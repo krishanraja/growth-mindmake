@@ -34,8 +34,8 @@ const pitchAngle = k => ({
 /**
  * AEO's win kits (Ruling, Krish, 2026-11-13: AEO's win kits reach him through each venture's own growth engine):
  * up to five, the best priority across Mindmake and its portfolio (CTRL, Circle and Pulse), each shaped as a decision
- * aid for the Trust-Asset Steward and as an angle for pitches. No stage reads these shapes yet: the dispatch reports
- * their counts and nothing more, and the weekly review object (contracts/operations.ts `parseWeeklyReview`, posted to
+ * aid for the Trust-Asset Steward and as an angle for pitches. The off-site stage (src/stages/offsite.mjs) reads every
+ * kit's off-site places as prepared targets; these shapes are reported as counts and nothing more, and the weekly review object (contracts/operations.ts `parseWeeklyReview`, posted to
  * Control Center) does not carry them. Only where Control Center serves `features.ai_answers_detail` (`detail`);
  * before that every part is null and nothing is assumed. The kits' words live in the run's memory only (this
  * repository is public): a report or a log carries `weeklyKitsLine`'s counts. Pure.
@@ -58,7 +58,7 @@ export function weeklyKitsLine(review) {
   const { mindmake, portfolio, dropped } = review.read, n = review.ai_answer_kits.length;
   const left = dropped ? `, ${dropped} misshapen and left out` : '';
   if (!mindmake && !portfolio) return `AI-answer kits from AEO-Engine: none served this run${left}.`;
-  return `AI-answer kits from AEO-Engine: ${mindmake} for Mindmake and ${portfolio} for its portfolio read${left}, the best ${n} kept in this run's memory; no stage uses them yet.`;
+  return `AI-answer kits from AEO-Engine: ${mindmake} for Mindmake and ${portfolio} for its portfolio read${left}, the best ${n} kept in this run's memory; every off-site place in them is prepared as a target by the off-site stage.`;
 }
 
 export function weeklyReview(input, policy, at) {
