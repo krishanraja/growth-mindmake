@@ -38,8 +38,8 @@ Lifecycle: building. The detail is in `README.md`.
 
 ## What changed recently
 
-- 17 December 2026: the warm-buyer gate on REACH OUT now asks for the one buyer the canon names, a commercial or operating leader of a media, entertainment, sport, arts or creative business. The sectors are read live from the canon, and a buyer with no sector on record is held, never guessed (#190). A vice president no longer passes as the canon's President, and the customers an ad-tech vendor sells to no longer count as its sector (#191). Buyer notes still carry the canon's one ask; the AI Chief of Staff door has no link in the canon yet.
-- 17 December 2026: Lane A's retired batch was checked against the one buyer. Two of its people are kept out (family, excluded), five are on the refile list Krish chose, and the refile waits on the offer session and his yes, filed in his actions ledger. In Control Center, family, partners and people he excludes are kept out of every row, draft and batch, and a note pasted into a contact's first name is now corrected on write (control-center #1167).
+- 2026-12-17 Warm buyers must lead a media, entertainment, sport, arts or creative business, read live from the canon (#190); a vice president is no President and a vendor's customers are not its sector (#191).
+- 2026-12-17 Lane A's retired batch checked against the one buyer; the refile waits on the offer session and Krish's yes. Control Center keeps family, partners and excluded people out of every proposal, and fixes notes pasted into first names (control-center #1167).
 - Older changes are in [docs/history/LOG.md](docs/history/LOG.md), moved there word for word to keep this file short.
 
 ## What is next and what is waiting on Krish
