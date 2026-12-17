@@ -223,6 +223,11 @@ test("the live Monday five: who is chosen, in Monday order, by tier, the canon's
   assert.equal(second.research.length, 0, 'nothing more to ask');
 });
 
+test('a vice president is no president: the canon\'s President group means the one at the top', () => {
+  const groups = parseBuyer({ northStar: '', canon: '## Who buys\n\n**Buyer groups.** CRO, or whoever owns revenue. President. Founder.\n' });
+  for (const [title, want] of [['President', true], ['President and CEO', true], ['Senior Vice President of Innovation', false], ['Executive Vice President, Growth', false], ['Vice President', false], ['Co-Founder', true]]) assert.equal(canonBuyerTitle(title, groups), want, title);
+});
+
 test('a buyer with no title read is held, and a canon with no buyer reads no one as a buyer', async () => {
   const { pilotRows } = await import('../src/stages/pilots.mjs');
   const ctx = warmContext({ rows: [listed(1)], people: [person(1, { current_title: null, contacts: { ...person(1).contacts, title: null } })] });
@@ -240,6 +245,10 @@ test("the one buyer leads a business in the canon's sectors: a founder of a coac
   assert.equal(canonBuyerSector(['Multimedia hardware'], buyer), false, 'a whole word only');
   assert.equal(canonBuyerSector([null, ''], buyer), null, 'nothing on record is unknown, never a no');
   assert.equal(canonBuyerSector(['Founder of a studio'], { sectors: { public: [], internal: [] } }), null, 'a canon with no sector reads no one');
+  // Who a vendor sells to is not its sector.
+  assert.equal(canonBuyerSector(['CMO of Example Data, a collaboration platform for publishers and advertisers.'], buyer), false);
+  assert.equal(canonBuyerSector(['Founder of Example Metrics, a measurement startup serving media owners.'], buyer), false);
+  assert.equal(canonBuyerSector(['Runs a media data business that sells to brands.'], buyer), true, 'its own sector still counts');
   // The live gate: the same founder title, three businesses.
   const { pilotRows } = await import('../src/stages/pilots.mjs');
   // The canon's sectors as Mindmake's canon names them since 8 December (this file's fixture canon is older).
