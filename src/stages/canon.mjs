@@ -163,6 +163,9 @@ export const SECTOR_FORMS = Object.freeze({
   creative: ['creative', 'creatives', 'design', 'content', 'creator', 'creators', 'animation', 'fashion'],
 });
 
+/** A vendor's noun and the customers it serves, up to the end of the clause: "platform for publishers and advertisers". */
+const VENDOR_CUSTOMERS = /\b(?:platforms?|software|tools?|solutions?|services?|providers?|compan(?:y|ies)|technolog(?:y|ies)|tech|marketplaces?|vendors?|businesse?s?|startups?)\s+(?:built\s+)?(?:for|serving|that\s+serves?|that\s+sells?\s+to|selling\s+to|used\s+by)\b[^.;|()]*/gi;
+
 /**
  * Whether what is on record about a buyer's work names one of the canon's sectors (the Horizon's public list and the
  * internal sales wedge; the one buyer, Ruling, Krish, 2026-12-08): true when a sector word or one of its forms is in
@@ -173,14 +176,18 @@ export function canonBuyerSector(texts, buyer) {
   const named = [...new Set([...(buyer?.sectors?.public ?? []), ...(buyer?.sectors?.internal ?? [])])];
   const text = (Array.isArray(texts) ? texts : [texts]).filter(x => typeof x === 'string' && x.trim()).join(' | ');
   if (!named.length || !text) return null;
-  const t = ` ${text.toLowerCase().replace(/[^a-z]+/g, ' ')} `;
+  // Who a vendor sells to is not its sector: "a platform for publishers" is ad tech, not media. The customer clause after
+  // a vendor's noun is set aside before the words are read.
+  const own = text.replace(VENDOR_CUSTOMERS, ' ');
+  const t = ` ${own.toLowerCase().replace(/[^a-z]+/g, ' ')} `;
   return named.some(w => (SECTOR_FORMS[w] ?? [w]).concat(w).some(f => t.includes(` ${f} `)));
 }
 
 /** The first of the canon's buyer groups a title is in, by the canon's own label; null when it is in none, undefined when either is missing. Pure. */
 export function canonBuyerGroup(title, buyer) {
   if (!buyer?.groups?.length || typeof title !== 'string' || !title.trim()) return undefined;
-  const t = ` ${title.toLowerCase().replace(/[^a-z]+/g, ' ')} `;
+  // A vice president is no president: the canon's "President" group means the one at the top (language, not strategy).
+  const t = ` ${title.toLowerCase().replace(/[^a-z]+/g, ' ')} `.replace(/ vice president /g, ' vp ');
   const has = w => t.includes(` ${w} `) || Boolean(TITLE_LONG_FORMS[w] && t.includes(` ${TITLE_LONG_FORMS[w]} `));
   return buyer.groups.find(g => g.alternatives.some(words => words.every(has)))?.label ?? null;
 }
