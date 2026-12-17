@@ -42,7 +42,7 @@ Lifecycle: building. The detail is in `README.md`.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-17): Once the offer session settles the door, point warm-buyer notes at the AI Chief of Staff door if the canon names it as the ask.
+- Next (2026-12-17): After the offer session, refile Lane A with the new offer lines and a send window, on Krish's yes.
 - Waiting on Krish: signing this week's spec on his list (`gms-2026-11-09`) by 15 November, when it expires; the Google Analytics settings (key event `brief_submit`, custom dimensions `brief_route` and `brief_step`).
 - North Star check (2026-12-17): holds.
 

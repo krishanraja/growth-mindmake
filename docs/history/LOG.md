@@ -6,6 +6,12 @@ The dated records of this engine's sessions, newest first. NOW.md names this fil
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-17, to keep the session pack under 36 KB; newest first.
 
+- The warm-buyer gate no longer reads a vice president as the canon's President, or an ad-tech vendor's customers as its sector. Lane A refile list checked (five people, ids only, outside this repository) and its refile ask is in his actions ledger. (2026-12-17)
+
+## 2026-12-17: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-17, to keep the session pack under 36 KB; newest first.
+
 - A warm buyer is now only a leader of a business in the canon's sectors (media, entertainment, sport, arts, creative), read live; a title alone no longer passes. Wording unchanged: buyer notes still carry the canon's one ask, since the AI Chief of Staff door has no link in the canon yet. (2026-12-17)
 
 ## 2026-12-10: older NOW.md lines
