@@ -151,6 +151,32 @@ export function canonBuyerTitle(title, buyer) {
   return group === undefined ? null : group !== null;
 }
 
+/**
+ * A sector word's usual other forms, used only for a sector the canon names (its Horizon or its internal sales wedge).
+ * Language, not strategy: it adds no sector the canon does not name, and nothing here is ever written in a message.
+ */
+export const SECTOR_FORMS = Object.freeze({
+  media: ['media', 'broadcast', 'broadcaster', 'broadcasting', 'publisher', 'publishers', 'publishing', 'newspaper', 'newspapers', 'magazine', 'magazines', 'news', 'television', 'tv', 'radio', 'streaming', 'podcasting', 'audio'],
+  entertainment: ['entertainment', 'film', 'films', 'studio', 'studios', 'music', 'records', 'label', 'gaming', 'games', 'theatre', 'theater', 'live events', 'production', 'productions'],
+  sport: ['sport', 'sports', 'football', 'soccer', 'rugby', 'cricket', 'basketball', 'baseball', 'hockey', 'tennis', 'golf', 'athletics', 'league', 'club', 'esports'],
+  arts: ['arts', 'art', 'gallery', 'galleries', 'museum', 'museums', 'orchestra', 'opera', 'ballet', 'culture', 'cultural'],
+  creative: ['creative', 'creatives', 'design', 'content', 'creator', 'creators', 'animation', 'fashion'],
+});
+
+/**
+ * Whether what is on record about a buyer's work names one of the canon's sectors (the Horizon's public list and the
+ * internal sales wedge; the one buyer, Ruling, Krish, 2026-12-08): true when a sector word or one of its forms is in
+ * it as a whole word, false when there is text and none is, null when there is nothing to read or the canon names no
+ * sector. The sector is read to decide, never written. Pure.
+ */
+export function canonBuyerSector(texts, buyer) {
+  const named = [...new Set([...(buyer?.sectors?.public ?? []), ...(buyer?.sectors?.internal ?? [])])];
+  const text = (Array.isArray(texts) ? texts : [texts]).filter(x => typeof x === 'string' && x.trim()).join(' | ');
+  if (!named.length || !text) return null;
+  const t = ` ${text.toLowerCase().replace(/[^a-z]+/g, ' ')} `;
+  return named.some(w => (SECTOR_FORMS[w] ?? [w]).concat(w).some(f => t.includes(` ${f} `)));
+}
+
 /** The first of the canon's buyer groups a title is in, by the canon's own label; null when it is in none, undefined when either is missing. Pure. */
 export function canonBuyerGroup(title, buyer) {
   if (!buyer?.groups?.length || typeof title !== 'string' || !title.trim()) return undefined;

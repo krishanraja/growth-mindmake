@@ -1,5 +1,5 @@
 import { DAY, clean } from '../guards.mjs';
-import { canonBuyerTitle, offerFindings } from './canon.mjs';
+import { canonBuyerTitle, canonBuyerSector, offerFindings } from './canon.mjs';
 import { shadowLine } from './visibility.mjs';
 import { rowProposal, actionFor, cardFor, caseFor, cardClash, titleFor, lessons, refusedBy, fitHold, fitOf, cleanName, hasFullName,
   companyAsWritten, titleCase, servesOf, seniorityOf, leadFacts, hostOf, lastContact, NOT_A_SOURCE, CARD_LINE_MAX, TITLE_MAX, PER_ROW } from './rows.mjs';
@@ -610,6 +610,8 @@ export function pilotRows({ context, canon, research: researchIn = null, at, fil
   const hold = reason => held.push(reason);
   // Plan item A2: the company site Control Center serves for a person, read by the desk for a buyer with no reason to write (src/stages/company.mjs).
   const sites = companySites(context), companyWants = [];
+  // What kind of business each company is, as Control Center classed it, read for the buyer's sector.
+  const companyKind = new Map((Array.isArray(context?.companies) ? context.companies : []).filter(c => typeof c?.domain === 'string').map(c => [c.domain, typeof c.kind === 'string' ? c.kind : null]));
   for (const row of listed) {
     const id = row.contact_id;
     if (typeof id !== 'string' || !UUID.test(id) || seen.has(key(id))) continue;
@@ -632,6 +634,12 @@ export function pilotRows({ context, canon, research: researchIn = null, at, fil
       const verdict = canonBuyerTitle(title, canon.buyer ?? null);
       if (verdict === null) { hold(canon.buyer ? 'title_unknown' : 'buyer_not_in_canon'); continue; }
       if (verdict === false) { hold('not_canon_buyer'); continue; }
+      // The one buyer leads a media, entertainment, sport, arts or creative business (Ruling, Krish, 2026-12-08; the
+      // canon's sectors, read live): a title alone is no buyer. Unknown waits for a profile, never a guess.
+      const sector = canonBuyerSector([companyKind.get(person.contacts?.company_domain), person.current_company, person.contacts?.company,
+        person.headline, person.who, person.why_them, row.who, row.why_them], canon.buyer ?? null);
+      if (sector === null) { hold(canon.buyer?.sectors?.public?.length || canon.buyer?.sectors?.internal?.length ? 'sector_unknown' : 'sector_not_in_canon'); continue; }
+      if (sector === false) { hold('not_canon_sector'); continue; }
       if (person.sells_competing_services === true) { hold('competitor'); continue; }
     } else {
       const unfit = fitHold(person, fitFloor);

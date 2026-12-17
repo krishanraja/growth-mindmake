@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseBuyer, parseOffer, canonBuyerTitle, offerFindings } from '../src/stages/canon.mjs';
+import { parseBuyer, parseOffer, canonBuyerTitle, canonBuyerSector, offerFindings } from '../src/stages/canon.mjs';
 import { triggerFromIntent, triggerFromResearch, triggerKinds, isHunterCard, mondayBatch, dropSelfReference, whyFace, askKindOf, collaboratorsLast, canonSector, pilotBrief, pilotsShadow, firstSentence, plainCopy,
   MONDAY_BATCH, PIPELINE_ASK_KINDS, SEED_TIERS, NO_TRIGGER_LINE } from '../src/stages/pilots.mjs';
 import { NORTH_STAR, CANON, canon, AT, id, daysAgo, CC_DOOR, CC_MINDMAKE_ANGLE, CC_INDUSTRY } from './support/section12.mjs';
@@ -228,6 +228,31 @@ test('a buyer with no title read is held, and a canon with no buyer reads no one
   const ctx = warmContext({ rows: [listed(1)], people: [person(1, { current_title: null, contacts: { ...person(1).contacts, title: null } })] });
   assert.deepEqual(pilotRows({ context: ctx, canon, at: AT, ...live }).held, ['title_unknown']);
   assert.deepEqual(pilotRows({ context: warmContext({ rows: [listed(1)], people: [person(1)] }), canon: { ...canon, buyer: null }, at: AT, ...live }).held, ['buyer_not_in_canon']);
+});
+
+test("the one buyer leads a business in the canon's sectors: a founder of a coaching practice is no buyer, one of a studio is (Ruling, Krish, 2026-12-08)", async () => {
+  const buyer = { sectors: { public: ['media', 'entertainment', 'sport', 'arts', 'creative'], internal: ['media', 'entertainment', 'sport', 'arts', 'creative'] } };
+  assert.equal(canonBuyerSector(['Runs a leadership coaching practice.'], buyer), false);
+  assert.equal(canonBuyerSector(['Chief Commercial Officer of a radio network.'], buyer), true, 'a form of media counts');
+  assert.equal(canonBuyerSector(['COO, Example Football Club'], buyer), true, 'a form of sport counts');
+  assert.equal(canonBuyerSector(['Founder of a design studio'], buyer), true);
+  assert.equal(canonBuyerSector(['Founder of a logistics company'], buyer), false);
+  assert.equal(canonBuyerSector(['Multimedia hardware'], buyer), false, 'a whole word only');
+  assert.equal(canonBuyerSector([null, ''], buyer), null, 'nothing on record is unknown, never a no');
+  assert.equal(canonBuyerSector(['Founder of a studio'], { sectors: { public: [], internal: [] } }), null, 'a canon with no sector reads no one');
+  // The live gate: the same founder title, three businesses.
+  const { pilotRows } = await import('../src/stages/pilots.mjs');
+  // The canon's sectors as Mindmake's canon names them since 8 December (this file's fixture canon is older).
+  const today = { ...canon, buyer: { ...canon.buyer, sectors: buyer.sectors } };
+  const coach = person(1, { who: 'Runs a leadership coaching practice.', why_them: 'Coaches founders on communication.', current_company: 'Example Coaching' });
+  const blank = person(2, { who: null, why_them: null, current_company: null, contacts: { ...person(2).contacts, company: null } });
+  const run = pilotRows({ context: warmContext({ rows: [listed(1), listed(2, { who: null, why_them: null }), listed(3)], people: [coach, blank, person(3)] }), canon: today, at: AT, ...live });
+  assert.deepEqual([...run.held].sort(), ['not_canon_sector', 'note_waiting', 'sector_unknown'], 'only the media founder reaches the desk');
+  assert.deepEqual(run.research.map(r => r.subject_ref), [`contact:${id(103)}`]);
+  // A company Control Center classed as media counts though the person's own words do not say it.
+  const classed = warmContext({ rows: [listed(1)], people: [person(1, { who: 'Runs the company.', why_them: 'Owns the decision.', current_company: 'Example Holdings' })] });
+  classed.companies = [{ domain: 'works1.test', kind: 'Broadcaster' }];
+  assert.deepEqual(pilotRows({ context: classed, canon: today, at: AT, ...live }).held, ['note_waiting']);
 });
 
 test('no cited trigger holds the row and files one research question a person a month; an answered one becomes the reason', async () => {
