@@ -38,13 +38,11 @@ Lifecycle: building. The detail is in `README.md`.
 
 ## What changed recently
 
-- 2026-12-17 Warm buyers must lead a media, entertainment, sport, arts or creative business, read live from the canon (#190); a vice president is no President and a vendor's customers are not its sector (#191).
-- 2026-12-17 Lane A's retired batch checked against the one buyer; the refile waits on the offer session and Krish's yes. Control Center keeps family, partners and excluded people out of every proposal, and fixes notes pasted into first names (control-center #1167).
 - Older changes are in [docs/history/LOG.md](docs/history/LOG.md), moved there word for word to keep this file short.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-17): After the offer session, refile Lane A with the new offer lines and a send window, on Krish's yes.
+- Next (2026-12-17): Refile the batch only after Krish settles the offer and says yes.
 - Waiting on Krish: signing this week's spec on his list (`gms-2026-11-09`) by 15 November, when it expires; the Google Analytics settings (key event `brief_submit`, custom dimensions `brief_route` and `brief_step`).
 - North Star check (2026-12-17): holds.
 

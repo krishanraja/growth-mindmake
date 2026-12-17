@@ -6,6 +6,15 @@ The dated records of this engine's sessions, newest first. NOW.md names this fil
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-17, to keep the session pack under 36 KB; newest first.
 
+- The held Lane A batch in Control Center now holds 11 notes, down from 13: the two contacts since marked do not contact were removed (the batch trigger refused any edit while they were in it), and one note's opening was corrected to match what happened, passing the voice check (distance 0.25, no hard fails). The batch stays retired, so the engine proposes nothing and nothing is drafted or sent. (2026-12-17)
+- 2026-12-17 Krish ruled on 9 Dec that one recipient is family and another is out, and gave a correction to a third note; the batch now matches.
+- 2026-12-17 Warm buyers must lead a media, entertainment, sport, arts or creative business, read live from the canon (#190); a vice president is no President and a vendor's customers are not its sector (#191).
+- 2026-12-17 Lane A's retired batch checked against the one buyer; the refile waits on the offer session and Krish's yes. Control Center keeps family, partners and excluded people out of every proposal, and fixes notes pasted into first names (control-center #1167).
+
+## 2026-12-17: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-17, to keep the session pack under 36 KB; newest first.
+
 - The warm-buyer gate no longer reads a vice president as the canon's President, or an ad-tech vendor's customers as its sector. Lane A refile list checked (five people, ids only, outside this repository) and its refile ask is in his actions ledger. (2026-12-17)
 
 ## 2026-12-17: older NOW.md lines
