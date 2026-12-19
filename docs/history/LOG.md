@@ -2,6 +2,13 @@
 
 The dated records of this engine's sessions, newest first. NOW.md names this file as its history log; scripts/check-drift.mjs fails when it is missing. The completion record stays docs/RELEASE.md.
 
+## 2026-12-19: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-19, to keep the session pack under 36 KB; newest first.
+
+- The daily dispatch now prints a momentum line (whether earlier reports were read, whether the pool stood still, how many searches for new shows and stages were built and how many the research round cut), a served history read that fails is the hold lane_history_unread instead of a silent catch, and a round that cuts every sourcing search holds sourcing_squeezed; the podcast and stage lanes have read 0 and no sourcing search has been asked on any sampled run since 10 December. (2026-12-19)
+- 2026-12-19 Every daily run was green while the pitch, invite and stage lanes stood still for over a week and the engine never asked the desk for new shows or stages, and nothing in the run's log said why.
+
 ## 2026-12-17: older NOW.md lines
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-17, to keep the session pack under 36 KB; newest first.
