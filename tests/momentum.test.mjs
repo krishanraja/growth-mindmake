@@ -228,6 +228,19 @@ test('a live run with three flat runs behind it leads with the gap and its lanes
   assert.ok(!bare.report.proposals.some(p => p.proposal_id.startsWith(STARVED_PREFIX)));
   assert.ok(!asked.some(r => r.request_id.startsWith('source:')));
   assert.ok(bare.report.activity.some(a => /^Starved lanes: not known/.test(a.line)));
+  // The printed outcome says why, so a green run that sources nothing is visible in its own log.
+  assert.equal(result.momentum.history, 'read');
+  assert.equal(result.momentum.flat, true);
+  assert.ok(result.momentum.sourcing_built > 0);
+  assert.equal(result.rows.sourcing_cut, 0);
+  assert.equal(bare.result.momentum.history, 'unserved');
+  assert.equal(bare.result.momentum.flat, false);
+  assert.ok(!bare.report.holds.some(h => h.reason === 'lane_history_unread'), 'a feature Control Center does not serve is a counted line, not a hold');
+  // A served read that fails was a silent catch: it is a hold now.
+  const broken = await capsReport({ runDispatch, directiveFixture, parseCanon, blobSha, parseRecord, policy, context: stagesOff, features: { research: true }, research, run: { historyReader: async () => { throw new Error('recent reports unavailable'); } } });
+  assert.equal(broken.result.status, 'succeeded');
+  assert.equal(broken.result.momentum.history, 'failed');
+  assert.ok(broken.report.holds.some(h => h.reason === 'lane_history_unread'));
 });
 
 test('a wake after Jonny\'s ten are drafted reads his lanes as capped, so the weekly ask never calls them starved', async () => {

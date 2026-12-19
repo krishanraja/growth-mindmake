@@ -760,6 +760,12 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, at,
     // A trigger question counts as asked this run only when the desk ran it now: a replay of a stored answer is not a new question.
     const ranNow = r => r.status !== 'over_cap' && Date.parse(r.requested_at ?? '') >= Date.parse(at) - 15 * 60000;
     let pending = fit(once([...lookups.requests, ...pilotAsks, ...reads, ...openings, ...personLookups, ...coldAsks, ...sourcing, ...circleAsks, ...amplifiersFirst.research.filter(r => !isOpening(r)), ...ownPostRequests({ research, at, profile: ownProfileRead }), ...signalRequests({ voices: ctx.voices, research, at })]).slice(0, RESEARCH_ROUND));
+    // Sourcing sits behind the lookups, the warm buyers, the reads, the openings and the cold asks in a round of RESEARCH_ROUND:
+    // when they fill it the new shows and stages are never asked for, which no line said. Counted, and a hold when none got in.
+    if (sourcing.length) {
+      counts.sourcing_cut = sourcing.filter(r => !pending.includes(r)).length;
+      if (counts.sourcing_cut === sourcing.length) holds.push({ reason: 'sourcing_squeezed', detail: `The pool has stood still, but the ${sourcing.length} search${sourcing.length === 1 ? '' : 'es'} for new shows and stages did not fit this run's round of ${RESEARCH_ROUND} or the desk's searches left today, so none was asked.` });
+    }
     let down = false;
     for (let round = 0; round < 2 && pending.length && !down; round++) {
       for (let i = 0; i < pending.length; i += RESEARCH_BATCH) {
@@ -1297,10 +1303,18 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     // Momentum and wins (C4): the lane lines of this engine's recent reports, read from Control Center, and what has worked lately.
     let history = null;
     let seenBefore = null, recent = null;
-    try { recent = await historyReader({ cc, mode, capabilities }); history = laneHistory(recent); seenBefore = shownHistory(recent); } catch { recent = null; history = null; seenBefore = null; }
+    let historyRead = 'unserved';
+    try { recent = await historyReader({ cc, mode, capabilities }); history = laneHistory(recent); seenBefore = shownHistory(recent); historyRead = recent === null ? 'unserved' : 'read'; } catch { recent = null; history = null; seenBefore = null; historyRead = 'failed'; }
     const pool = poolOf(suppliedContext);
     const won = suppliedContext ? readWins({ context: suppliedContext, meetings: taps?.meetings ?? null, at }) : null;
-    const sourcing = suppliedContext ? sourcingRequests({ flat: poolFlat({ pool, history }), research: suppliedContext.research ?? [], at, weekOf: thisWeek.start, lanesOn: { visibility: caps.rows.visibility?.on, events: caps.rows.events?.on } }) : [];
+    const flat = poolFlat({ pool, history });
+    const sourcing = suppliedContext ? sourcingRequests({ flat, research: suppliedContext.research ?? [], at, weekOf: thisWeek.start, lanesOn: { visibility: caps.rows.visibility?.on, events: caps.rows.events?.on } }) : [];
+    // Without the lane lines of earlier reports a flat pool and a starved lane can never be seen, so no new shows or stages are
+    // ever sourced and no starved-lane ask is posted. That was silent: the run's printed outcome now says which (momentum), and a
+    // served read that fails is a hold.
+    const laneLines = Array.isArray(history) ? history.length : 0;
+    outcome.momentum = { history: historyRead, lane_lines: laneLines, pool: Number.isInteger(pool) ? pool : null, flat, sourcing_built: sourcing.length };
+    if (mode === 'live' && suppliedContext && historyRead === 'failed') holds.push({ reason: 'lane_history_unread', detail: `Control Center serves this engine's earlier reports, but reading them failed this run, so a pool that has stood still and a lane at 0 for ${STARVED_RUNS} runs cannot be seen: no new shows or stages are sourced and no starved-lane ask is posted this run.` });
     // GET-GOING 1.11: Lane A's batch, read only when the signed spec turns the lane on and Control Center serves it (features.lane_a):
     // the recipients, the notes and his approved offer lines are private and live in Control Center, never in this repository.
     const askServed = takesAsks(capabilities);
