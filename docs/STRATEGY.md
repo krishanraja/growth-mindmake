@@ -14,7 +14,7 @@ The first lead magnet is **"Who decided?"**, a free 20-minute audit of one real 
 
 ## What is wrong today
 
-**Read on 21 December 2026:** the gap is still sending. No prepared draft had been sent from either box in the daily runs sampled since 28 November, and good meetings went unread in all of them. [NOW.md](../NOW.md) holds the one next action. The finding below was written on 16 November.
+**Read on 21 December 2026:** the gap is still sending. In the daily runs sampled since 28 November no prepared draft had been sent, every one waiting was in Jonny's box and none in Krish's, and good meetings went unread in all of them. [NOW.md](../NOW.md) holds the one next action. The finding below was written on 16 November.
 
 The strategy was never the gap. Eleven playbooks and GET-GOING exist. Since 26 October nothing the engine prepared reached a person: the morning drafts, the partner proposal and the week spec waited on a press, and the work went into more machinery. So the first rule of this strategy is that **a draft only counts once it is sent**, and every run now says how many were (src/stages/sends.mjs).
 

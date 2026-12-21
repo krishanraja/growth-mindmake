@@ -8,7 +8,7 @@ An executable growth producer for relationships, introductions, researched named
 
 This repository is the growth-mindmake producer. Since 2026-10-19 it reports to Control Center through the one growth engine protocol: [the Control Center brief](docs/CONTROL-CENTER-BRIEF.md) supersedes [the earlier handoff](docs/CONTROL-CENTRE-HANDOFF.md). [The release record](docs/RELEASE.md) keeps built, tested, merged, deployed and activated apart.
 
-The mindmake repository keeps the website, free AI brief, lead delivery and capability. Control Center remains the intended private operational store and single human dashboard. The publication's engine keeps editorial production. This repository creates no UI, second CRM or parallel action queue.
+The mindmake repository keeps the website, free AI brief, lead delivery and capability. Control Center is the private operational store and single human dashboard. The publication's engine keeps editorial production. This repository creates no UI, second CRM or parallel action queue.
 
 ## Run the synthetic producer
 
@@ -53,9 +53,9 @@ Outcome reporting remains separate from the bounded prospect page. A qualified c
 
 Five new recommendations per run is the default and ten is the hard maximum, for the producer's own recommendations and the dispatch's campaign plans; the five rows, pitches, invites and forms have their own caps from the week spec in force, and a report carries at most 40 proposals. These are preparation limits, never sending quotas or assumed conversion rates. There are no generic sequences, automatic connection requests, auto-subscriptions, sends, posts, advertisements or spend.
 
-## Intended consumer and operating boundary
+## The consumer and the operating boundary
 
-The versioned contracts describe how a future private consumer supplies global measures and source coverage, receives producer artifacts, exposes run health and persists feedback and weekly review. A successful handoff needs independent readback. Unsupported consumer capabilities remain explicitly pending.
+Control Center is the live consumer. The versioned contracts describe how it supplies global measures and source coverage, receives producer artifacts, exposes run health and persists feedback and weekly review. A successful handoff needs independent readback. Unsupported consumer capabilities remain explicitly pending.
 
 The [operations guide](docs/OPERATIONS.md) covers producer checks, the dispatch loop and safe recovery. The [Control Center brief](docs/CONTROL-CENTER-BRIEF.md) and its [protocol](docs/control-center/ENGINE-PROTOCOL.md) own the API, reporting and Krish's one list. This repository keeps no schedule of its own: Control Center's daily wake-up starts the dispatch, and the activation date is read from Control Center, never invented.
 

@@ -31,7 +31,7 @@ Lifecycle: building. The detail is in `README.md`.
 - The daily dispatch runs live: Control Center wakes it at about 05:10 UTC and again when a row of Krish's widget runs low, and a merge to main that changes `src/` runs it at once. It prepares the five rows, Jonny's pitches and invites and the stage forms, and reports the number, the bookings and the engine's state (README.md, "The daily Control Center dispatch").
 - Nothing here sends, posts or spends. Control Center drafts Jonny's pitches into Jonny's Gmail each day for Jonny to send; every other action waits on Krish's own press, and an approved exact email runs only through Control Center's shared executor.
 - **The number has gone unread.** It comes from Krish's one tap after each meeting (protocol 1.10.0). In every run sampled (one a day, 28 November to 21 December) the live report gave good meetings as missing; podcasts booked and stages confirmed read as measured. If still missing once all are tapped, a session fixes the reason the report gives.
-- **Sending is the gap.** In the same runs no prepared draft had been sent from either box.
+- **Sending is the gap.** In the same runs no prepared draft was sent; all waiting sit in Jonny's box.
 - The current week's spec is unsigned, so every run holds `spec_unsigned` and runs on today's settings, raised to the policy's bounds at U5. The 9 November spec expired unsigned on 15 November. Nothing has switched to Phase 5's enforcing route.
 - In shadow, never evidence: the crew's lints and checks, the stages moved out of Control Center (plan section 12) and the Reader Check.
 
@@ -43,7 +43,8 @@ Lifecycle: building. The detail is in `README.md`.
 ## What is next and what is waiting on Krish
 
 - Next (2026-12-21): Krish taps good or not good on every held meeting on their Control Center list, so the next live report reads good meetings as measured.
-- Waiting on Krish: sending or binning the prepared drafts in Gmail (Jonny does the same in Jonny's box); signing the current week's spec on their list; a new date or ladder for the North Star number; whether sourcing gets a seat in the research round; Google Analytics settings (key event `brief_submit`, custom dimensions `brief_route` and `brief_step`).
+- Waiting on Jonny: sending or binning those drafts.
+- Waiting on Krish: signing the current week's spec on their list; a new date or ladder for the North Star number; whether sourcing gets a seat in the research round; Google Analytics settings (key event `brief_submit`, custom dimensions `brief_route` and `brief_step`).
 - North Star check (2026-12-21): recalibration proposed. The 30 November deadline passed off target and no reading has been measured since 8 November; Krish sets the new date or ladder.
 
 ### Existing integration gates to retain
