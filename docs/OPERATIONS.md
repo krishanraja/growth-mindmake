@@ -82,7 +82,9 @@ Readiness is a read-only capability check. It checks the consumer's advertised f
 | `npm run daily -- --commit` | After separate consumer readiness and canonical activation, journal an attempt and persist a daily batch with independent readback. |
 | `npm run weekly-review -- --commit --summary` | Under the same gates, journal an attempt and persist/read back one weekly review. |
 
-Write-enabled commands describe future consumer execution. Do not run them against live Control Center as part of this producer-only task. A readiness success does not activate anything. Selected-context and selected-page measures must never be presented as the global commercial scorecard.
+The commands above are the older manual modes; the canon pinned for the snapshot route (`daily`, `plan`) lapsed on 15 November 2026. The live daily run is the `dispatch` job, below.
+
+Write-enabled commands describe future consumer execution. Do not run them against live Control Center. A readiness success does not activate anything. Selected-context and selected-page measures must never be presented as the global commercial scorecard.
 
 Daily and weekly execution remain explicit manual modes. Dry run is the default. A write-enabled mode belongs only to a separately authorised consumer rollout after the handoff is implemented. Unsupported endpoints remain consumer-pending; do not switch credentials, invent a source or silently omit the missing behaviour.
 

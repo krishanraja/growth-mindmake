@@ -10,7 +10,7 @@ send with a version 2 action that names no address, written from Mindmake's
 canon read live this run and naming those files by blob SHA. It asks Control
 Center's research desk for cited reach figures and LinkedIn signals, inside
 its daily caps. Before Control Center serves 1.6.0 the report is 1.2.0 and
-unchanged; it serves every version from 1.0.0 to 1.21.0 today (1.21.0 adds only growth-makeyourmindup's inspiration instructions, so this engine speaks up to 1.20.0). Doctrine:
+unchanged; at protocol 1.21.0 it served every version from 1.0.0 (the versions in force now are in docs/control-center/ENGINE-PROTOCOL.md; 1.21.0 adds only growth-makeyourmindup's inspiration instructions, so this engine spoke up to 1.20.0 then). Doctrine:
 playbook 11; contract: docs/control-center/ENGINE-PROTOCOL.md.
 
 **Current implementation, 2026-10-22:** the additive shared protocol provides
@@ -34,7 +34,7 @@ Written 2026-10-18 by Control Center. This brief **supersedes `docs/CONTROL-CENT
   4. otherwise, waiting on him
   5. otherwise, naming the gap
 - **Puts what only Krish can do on his one list on Home.** This means every message to send, every spend and every strategy call, and returns his decision to you bound to the exact payload.
-- **Shows your health, objectives, today's push and what you did** on Growth > Engines, next to the other five engines, and, since protocol 1.20.0, your state (`priorities`, `obsessions`, `next_steps`) and his instruction on every place: the Engine drawer, a dot in the desk's rail and the phone's More drawer, Home's Engines widget and the chips beside each place you drive.
+- **Shows your health, objectives, today's push and what you did** on Growth > Engines, next to the other engines, and, since protocol 1.20.0, your state (`priorities`, `obsessions`, `next_steps`) and his instruction on every place: the Engine drawer, a dot in the desk's rail and the phone's More drawer, Home's Engines widget and the chips beside each place you drive.
 - **Carries Krish's instruction (1.20.0).** When he instructs you through the one door, the directive carries `krish_instruction` and he wakes you; you act on it first in the run, ahead of the rule's `next_action`, inside the walls (below, "Krish's instruction and the engine's state").
 
 ## Control Center already grows Mindmake: work with it

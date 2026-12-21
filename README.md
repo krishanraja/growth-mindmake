@@ -1,6 +1,8 @@
 # Mindmake growth engine
 
-Start a continuation with [NOW.md](NOW.md). The [27 October session handoff](docs/history/2026-10-27-growth-session-handoff.md) records the earlier release, prepared trust routes, live readback discrepancies and what must be reconciled before resuming. Current AGENTS.md rulings and live Control Center decisions take precedence over historical preparation notes.
+**The outcome: good meetings for Mindmake every week, each marked good by Krish after it and traced to where it came from.** The number, its target and its deadline are in [the North Star](docs/NORTH_STAR.md). A draft only counts once it is sent, and work that does not move that number waits.
+
+Start a continuation with [NOW.md](NOW.md): the gap today, the one next action and what each hold is waiting on. The [27 October session handoff](docs/history/2026-10-27-growth-session-handoff.md) records the earlier release, prepared trust routes, live readback discrepancies and what must be reconciled before resuming. Current AGENTS.md rulings and live Control Center decisions take precedence over historical preparation notes.
 
 An executable growth producer for relationships, introductions, researched named outreach, inbound, qualification, paid proof preparation, trust assets and speaking, with operating playbooks and outcome reporting. The current weekly ambition and ladder are in [the North Star](docs/NORTH_STAR.md). The original commercial baseline was **five qualified conversations per London week and at least one paid proof in the first 30 days after actual activation**. These are targets, not results claimed by the software; preserve the original activation window when measuring the first-month baseline.
 
