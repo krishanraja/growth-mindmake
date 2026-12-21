@@ -1,5 +1,7 @@
 # Full producer scope
 
+**Status, 21 December 2026:** the Control Center consumer is live. Control Center wakes the `dispatch` job in [operate.yml](../.github/workflows/operate.yml) every day and the live report is read back. This page records the original producer build; [NOW.md](../NOW.md) says what runs today and what comes next.
+
 The original request is a growth engine for Mindmake, with runnable software
 and operating playbooks. The outbound draft pipeline was a useful foundation;
 it did not execute the whole acquisition portfolio. The full-engine entry
@@ -17,7 +19,7 @@ work without introducing another CRM, provider, scheduler or human interface.
 | Authority | Local producer implementation and synthetic verification; no consumer changes or external actions |
 | Pass signals | Every selected input has one disposition; every campaign can produce its real artifact; shared bounded capacity; strict provenance and action gates; replay-safe persistence with independent readback |
 | Rollback boundary | Preserve the prior revision above; a future release owner may restore that producer artifact through the normal review process. This build has no production migration to undo. |
-| Readback | Synthetic consumer tests exercise the producer protocol. Production consumer implementation, deployment, activation and human visibility remain separately pending. |
+| Readback | Synthetic consumer tests exercise the producer protocol. At that build, production consumer implementation, deployment, activation and human visibility were separately pending; the status line above says what is live now. |
 
 The release record owns final commands, revisions and overall verification
 status. This matrix describes executable producer responsibilities and their

@@ -1,5 +1,7 @@
 # Architecture
 
+**Status, 21 December 2026:** the Control Center consumer is live. Control Center wakes the `dispatch` job in [operate.yml](../.github/workflows/operate.yml) every day and the live report is read back. Where this page calls the consumer pending, it describes the original producer build; the contract in force is [CONTROL-CENTER-BRIEF.md](CONTROL-CENTER-BRIEF.md).
+
 This repository implements the growth producer and its client protocol. The
 Control Center consumer is a separate handoff: the requirements below are not
 claims that its database, endpoints or dashboard have been implemented or
@@ -86,7 +88,7 @@ and requires every named capability. Unsupported consumer endpoints report
 pending integration; refused authentication remains a failure. Live commits
 also require the consumer's canonical activation date.
 
-## Consumer requirements, pending handoff
+## Consumer requirements, as handed over
 
 The consumer must implement the existing lifecycle boundary without a second
 contact database, CRM or action queue. It must re-read suppression, relevant

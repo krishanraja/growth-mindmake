@@ -1,7 +1,7 @@
 ---
 repo: krishanraja/growth-mindmake
 product: Mindmake growth engine
-as_of: 2026-12-19
+as_of: 2026-12-21
 head: 5d3d7ff
 lifecycle: building
 production_url: none
@@ -22,29 +22,29 @@ Mindmake's growth engine: relationships, introductions, researched named outreac
 
 The leaders who buy Mindmake's paid proofs. This is the engine that fills Krish's calendar with the right conversations.
 
-## Where it is right now (as of 2026-12-19)
+## Where it is right now (as of 2026-12-21)
 
-<!-- north-star-state {"week_of":"2026-11-02","week_target":5,"current":0,"current_as_of":"2026-11-08","current_source":"growth-mindmake's latest live report to Control Center (objective good_meetings: meetings Krish marked good, each traced to its path, in the week it counts), read by Control Center","urgency":5,"urgency_reason":"under 40% of the week's target two weeks running (0% now)"} --> **North Star number: U5, stalled.** Good meetings a week, each marked good by Krish after it and traced to where it came from: 0, against 5 in the week of 2 November 2026, on the way to 20 by 30 November 2026. Everything else pauses unless it moves the number.
+<!-- north-star-state {"week_of":"2026-11-30","week_target":20,"current":0,"current_as_of":"2026-11-08","current_source":"good_meetings, latest measured report, read from Control Center on 2026-12-21","urgency":5,"urgency_reason":"past the deadline, off target"} --> **North Star number: U5, stalled.** Good meetings a week, each marked good by Krish after it and traced to where it came from: 0 at the last measured reading (8 November 2026), against 20 by 30 November 2026. Deadline missed. Everything else pauses unless it moves the number.
 
 Lifecycle: building. The detail is in `README.md`.
 
-- The daily dispatch runs live: Control Center wakes it at about 05:10 UTC, again the same day when a row of his widget runs low, and a merge to main that changes `src/` runs it at once. Each run reads Krish's instruction first (protocol 1.20.0), builds the five rows, Jonny's pitches and invites and the stage forms from Control Center's context, asks the research desk for lookups and openings, passes every action with words in Krish's name through Control Center's voice check, and reports the number, the bookings and the engine's state (README.md, "The daily Control Center dispatch").
+- The daily dispatch runs live: Control Center wakes it at about 05:10 UTC and again when a row of Krish's widget runs low, and a merge to main that changes `src/` runs it at once. It prepares the five rows, Jonny's pitches and invites and the stage forms, and reports the number, the bookings and the engine's state (README.md, "The daily Control Center dispatch").
 - Nothing here sends, posts or spends. Control Center drafts Jonny's pitches into Jonny's Gmail each day for Jonny to send; every other action waits on Krish's own press, and an approved exact email runs only through Control Center's shared executor.
-- The number is read from his one tap after each meeting (protocol 1.10.0). On the 12 November run good meetings, podcasts booked and stages confirmed all read as measured; the count itself is the state line above, which Control Center writes.
-- Krish has not given this engine an instruction yet. The code that reads one, ranks the rows that serve it first and acks it (only when its state changes) is built and tested.
-- This week's spec (`gms-2026-11-09`) is unsigned on his list, so every run holds `spec_unsigned` and runs on today's settings, raised to the policy's bounds at U5. Nothing has switched to Phase 5's enforcing route.
+- **The number has gone unread.** It comes from Krish's one tap after each meeting (protocol 1.10.0). In every run sampled (one a day, 28 November to 21 December) the live report gave good meetings as missing; podcasts booked and stages confirmed read as measured. If still missing once all are tapped, a session fixes the reason the report gives.
+- **Sending is the gap.** In the same runs no prepared draft had been sent from either box.
+- The current week's spec is unsigned, so every run holds `spec_unsigned` and runs on today's settings, raised to the policy's bounds at U5. The 9 November spec expired unsigned on 15 November. Nothing has switched to Phase 5's enforcing route.
 - In shadow, never evidence: the crew's lints and checks, the stages moved out of Control Center (plan section 12) and the Reader Check.
-
 
 ## What changed recently
 
-- Older changes are in [docs/history/LOG.md](docs/history/LOG.md), moved there word for word to keep this file short.
+- 2026-12-21: The momentum read is done: Control Center serves the history; runs 252 to 258 cut both sourcing searches while the pool sat flat; runs 259 and 260 grew it.
+- Older changes are in [docs/history/LOG.md](docs/history/LOG.md), word for word.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-19): Read the momentum field in the next live dispatch log: history unserved means Control Center must serve recent_reports, a cut count above zero means sourcing needs a seat in the round (an ordering change under the 31 October and 5 November rulings, so Krish's call).
-- Waiting on Krish: signing this week's spec on his list (`gms-2026-11-09`) by 15 November, when it expires; the Google Analytics settings (key event `brief_submit`, custom dimensions `brief_route` and `brief_step`).
-- North Star check (2026-12-19): holds.
+- Next (2026-12-21): Krish taps good or not good on every held meeting on their Control Center list, so the next live report reads good meetings as measured.
+- Waiting on Krish: sending or binning the prepared drafts in Gmail (Jonny does the same in Jonny's box); signing the current week's spec on their list; a new date or ladder for the North Star number; whether sourcing gets a seat in the research round; Google Analytics settings (key event `brief_submit`, custom dimensions `brief_route` and `brief_step`).
+- North Star check (2026-12-21): recalibration proposed. The 30 November deadline passed off target and no reading has been measured since 8 November; Krish sets the new date or ladder.
 
 ### Existing integration gates to retain
 
@@ -53,7 +53,7 @@ Lifecycle: building. The detail is in `README.md`.
 - The Reader Check on a live report's drafts (`npm run reader -- brief --report <file>`), on a machine that keeps runtime/reader/ledger.json, so `calibrate` can score it once 20 sends are 7 days old.
 - The Canva Cowork session finishes C1 and C2, after which this engine attaches `asset_ref` to the one-sheet's link (C3).
 - Control Center's own Mindmake pilot drafts still left in his Gmail are binned from an operator session (`scripts/bin-pilot-drafts.mts` in control-center; his yes is given).
-- The pinned `APPROVED_CANON` in `contracts/growth.ts` lapses on 15 November by decision: it gates only the snapshot route (`daily`, `plan`), which the live dispatch does not use. That route needs Krish's review of the current canon before it runs again.
+- The pinned `APPROVED_CANON` in `contracts/growth.ts` lapsed on 15 November by decision. Only the snapshot route (`daily`, `plan`) needs it, and that route waits on Krish's review of the current canon; the live dispatch does not use it.
 
 ## Read next
 
