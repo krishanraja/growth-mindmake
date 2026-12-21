@@ -24,7 +24,7 @@ The leaders who buy Mindmake's paid proofs. This is the engine that fills Krish'
 
 ## Where it is right now (as of 2026-12-21)
 
-<!-- north-star-state {"week_of":"2026-11-30","week_target":20,"current":0,"current_as_of":"2026-11-08","current_source":"good_meetings, latest measured report, read from Control Center on 2026-12-21","urgency":5,"urgency_reason":"past the deadline, off target"} --> **North Star number: U5, stalled.** Good meetings a week, each marked good by Krish after it and traced to where it came from: 0 at the last measured reading (8 November 2026), against 20 by 30 November 2026. Deadline missed. Everything else pauses unless it moves the number.
+<!-- north-star-state {"week_of":"2026-12-21","week_target":1,"current":0,"current_as_of":"2026-11-08","current_source":"good_meetings, latest measured report, read from Control Center on 2026-12-21","urgency":5,"urgency_reason":"0 at the last reading, with no movement for more than 14 days"} --> **North Star number: U5, stalled.** Good meetings a week, each marked good by Krish after it and traced to where it came from: 0 at the last measured reading (8 November 2026), short of 20. The 30 November 2026 deadline was missed. New ladder: 1 in the week of 4 January 2027, 20 by 29 March 2027. Everything else pauses unless it moves the number.
 
 Lifecycle: building. The detail is in `README.md`.
 
@@ -44,8 +44,8 @@ Lifecycle: building. The detail is in `README.md`.
 
 - Next (2026-12-21): Krish taps good or not good on every held meeting on their Control Center list, so the next live report reads good meetings as measured.
 - Waiting on Jonny: sending or binning those drafts.
-- Waiting on Krish: signing the current week's spec on their list; a new date or ladder for the North Star number; whether sourcing gets a seat in the research round; Google Analytics settings (key event `brief_submit`, custom dimensions `brief_route` and `brief_step`).
-- North Star check (2026-12-21): recalibration proposed. The 30 November deadline passed off target and no reading has been measured since 8 November; Krish sets the new date or ladder.
+- Waiting on Krish: signing the current week's spec on their list; whether sourcing gets a seat in the research round; Google Analytics settings (key event `brief_submit`, custom dimensions `brief_route` and `brief_step`).
+- North Star check (2026-12-21): holds. The target stands and the deadline is now 29 March 2027, set under Krish's ruling of 21 December.
 
 ### Existing integration gates to retain
 
