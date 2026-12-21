@@ -29,7 +29,8 @@ const run = (h, extra = {}) => runDispatch({ cc: h.cc, source: async () => ({ ho
 
 test('the ladder is read from docs/NORTH_STAR.md itself, and a week takes its own rung', () => {
   assert.deepEqual(LADDER[0], ['2026-10-26', 2]);
-  assert.deepEqual(LADDER.at(-1), ['2026-11-30', 20]);
+  assert.deepEqual(LADDER.at(-1), ['2027-03-29', 20]);
+  assert.equal(ladderTarget(LADDER, '2026-12-28'), 1, 'the restarted ladder (Ruling, Krish, 2026-12-21)');
   assert.equal(ladderTarget(LADDER, '2026-10-26'), 2);
   assert.equal(ladderTarget(LADDER, '2026-11-17'), 11);
   assert.equal(ladderTarget(LADDER, '2026-10-12'), 2);

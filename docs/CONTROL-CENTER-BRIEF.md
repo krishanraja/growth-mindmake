@@ -56,8 +56,8 @@ Every directive carries `in_house: { rule, counts }`, this week's Advisory, Netw
 | Slug in the path | `mindmake` |
 | `engine_id` | `growth-mindmake` |
 | `product_slug` | `mindmake` |
-| Aim | Every paid proof starts from a warm path or a room, never a list, and leaders arrive already asking for the brain because someone they trust told them. By 2026-11-30 |
-| Objectives | `good_meetings`: the weekly ladder in docs/NORTH_STAR.md, 20 by 2026-11-30, the objective every row and pitch proposal names (since 2026-10-29); its target in the directive is this repository's north-star block's, read each morning, never the registry's copy (krishanraja/control-center#718, 12 November); `podcasts_booked`: 2 a week; `stages_confirmed`: 1 a fortnight; `qualified_conversations`: target 5 people per week (Europe/London), a reported subset; `paid_proofs`: target 1 in the first 30 days (Europe/London) |
+| Aim | Every paid proof starts from a warm path or a room, never a list, and leaders arrive already asking for the brain because someone they trust told them. By 2027-03-29 |
+| Objectives | `good_meetings`: the weekly ladder in docs/NORTH_STAR.md, 20 by 2027-03-29, the objective every row and pitch proposal names (since 2026-10-29); its target in the directive is this repository's north-star block's, read each morning, never the registry's copy (krishanraja/control-center#718, 12 November); `podcasts_booked`: 2 a week; `stages_confirmed`: 1 a fortnight; `qualified_conversations`: target 5 people per week (Europe/London), a reported subset; `paid_proofs`: target 1 in the first 30 days (Europe/London) |
 | Cadence | daily |
 | State | Active: switched on 2026-10-18, with dispatch on. The bearer is this repository's secret `CONTROL_CENTER_ENGINE_TOKEN`, with `CONTROL_CENTER_URL` as a variable. Tests and local proofs still use `mode: synthetic` |
 
