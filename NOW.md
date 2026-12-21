@@ -24,11 +24,11 @@ The leaders who buy Mindmake's paid proofs. This is the engine that fills Krish'
 
 ## Where it is right now (as of 2026-12-21)
 
-<!-- north-star-state {"week_of":"2026-12-21","week_target":1,"current":0,"current_as_of":"2026-11-08","current_source":"good_meetings, latest measured report, read from Control Center on 2026-12-21","urgency":5,"urgency_reason":"0 at the last reading, with no movement for more than 14 days"} --> **North Star number: U5, stalled.** Good meetings a week, each marked good by Krish after it and traced to where it came from: 0 at the last measured reading (8 November 2026), short of 20. The 30 November 2026 deadline was missed. New ladder: 1 in the week of 4 January 2027, 20 by 29 March 2027. Everything else pauses unless it moves the number.
+<!-- north-star-state {"week_of":"2026-12-21","week_target":1,"current":0,"current_as_of":"2026-11-08","current_source":"good_meetings, latest measured report","urgency":5,"urgency_reason":"no movement for 14 days"} --> **North Star number: U5, stalled.** Good meetings a week: 0 at the last measured reading (8 November 2026), against 1 this week and 20 by 29 March 2027. Everything else pauses unless it moves the number.
 
 Lifecycle: building. The detail is in `README.md`.
 
-- The daily dispatch runs live: Control Center wakes it at about 05:10 UTC and again when a row of Krish's widget runs low, and a merge to main that changes `src/` runs it at once. It prepares the five rows, Jonny's pitches and invites and the stage forms, and reports the number, the bookings and the engine's state (README.md, "The daily Control Center dispatch").
+- The daily dispatch runs live: Control Center wakes it at about 05:10 UTC and again when a row of Krish's widget runs low, and a merge to main that changes `src/` runs it at once. It prepares the five rows, Jonny's pitches and invites and the stage forms, and reports the number, the bookings and the engine's state (README.md).
 - Nothing here sends, posts or spends. Control Center drafts Jonny's pitches into Jonny's Gmail each day for Jonny to send; every other action waits on Krish's own press, and an approved exact email runs only through Control Center's shared executor.
 - **The number has gone unread.** It comes from Krish's one tap after each meeting (protocol 1.10.0). In every run sampled (one a day, 28 November to 21 December) the live report gave good meetings as missing; podcasts booked and stages confirmed read as measured. If still missing once all are tapped, a session fixes the reason the report gives.
 - **Sending is the gap.** In the same runs no prepared draft was sent; all waiting sit in Jonny's box.
@@ -45,7 +45,7 @@ Lifecycle: building. The detail is in `README.md`.
 - Next (2026-12-21): Krish taps good or not good on every held meeting on their Control Center list, so the next live report reads good meetings as measured.
 - Waiting on Jonny: sending or binning those drafts.
 - Waiting on Krish: signing the current week's spec on their list; whether sourcing gets a seat in the research round; Google Analytics settings (key event `brief_submit`, custom dimensions `brief_route` and `brief_step`).
-- North Star check (2026-12-21): holds. The target stands and the deadline is now 29 March 2027, set under Krish's ruling of 21 December.
+- North Star check (2026-12-21): holds.
 
 ### Existing integration gates to retain
 

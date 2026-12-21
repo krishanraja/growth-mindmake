@@ -18,11 +18,11 @@ AI makes strong judgement stronger and weak judgement weaker. Mindmake builds th
 
 ## The number
 
-**Good meetings a week, each marked good by Krish after it and traced to where it came from**: 20 by 29 March 2027, on a front-loaded weekly ladder. Checkpoints: 15 Feb 2027: 7; 29 Mar 2027: 20.
+**Good meetings a week, each marked good by Krish after it and traced to where it came from**: 20 by 29 March 2027 on the weekly ladder below.
 
 Ruling (Krish, 2026-10-27): "Anything that gets me good meetings counts towards my number, and we need to trace where it came from so we know what works." A meeting counts when he marks it good with one tap after it, whether it was with a buyer, a multiplier, a partner or a host. The engine pre-fills where it came from and he confirms; the path is recorded once and never rewritten. Qualified buyer conversations (authority, owned problem, active need, offer fit and an agreed next step) are reported as a subset beside it.
 
-Ruling (Krish, 2026-12-21): "Sort out absolutely everything per your recommendation." Under it, the session that asked for a new date set this one: 29 March 2027, replacing 30 November 2026, which was missed. It restarts from one good meeting a week, because the last measured reading was 0, and ends with the quarter this engine is meant to fill. The target is unchanged.
+Ruling (Krish, 2026-12-21): "Sort out absolutely everything per your recommendation." The session chose the new date and restart; the 30 November deadline was missed.
 
 ```yaml north-star-metric
 metric: "Good meetings a week, each marked good by Krish after it and traced to where it came from"
@@ -34,7 +34,13 @@ ladder_shape: front-loaded
 source: "Control Center calendar and Krish's good tap after each meeting, with its traced path, counted by this engine"
 status: active
 ladder:
-  - [2027-01-04, 1]
+  - [2026-10-26, 2]
+  - [2026-11-02, 5]
+  - [2026-11-09, 8]
+  - [2026-11-16, 11]
+  - [2026-11-23, 15]
+  - [2026-11-30, 20]
+  - [2026-12-21, 1]
   - [2027-01-11, 2]
   - [2027-01-18, 3]
   - [2027-01-25, 4]
