@@ -10,7 +10,7 @@ import { capsContext } from './support/caps-scenario.mjs';
 import { directiveFixture } from './support/engine-protocol-service.mjs';
 import { canon as section12Canon, AT as section12AT } from './support/section12.mjs';
 
-// Protocol 1.22.0 (Ruling, Krish, 2026-11-12): AEO-Engine is the one AI-answers specialist every venture's engine
+// Protocol 1.22.0 (Ruling, Krish, 2026-11-12): answers-engine is the one AI-answers specialist every venture's engine
 // calls. Every question, host and id here is invented.
 
 const canon = { ask: { url: 'https://mindmake.example/start' }, publication: { url: 'https://letters.example/' }, offer: '' };
@@ -40,7 +40,7 @@ test('a live run asks AEO once when no request is on file, and never when one is
   const capabilities = { features: { ai_answers: true } };
   const lines = await answersStep({ cc, standing: standing(), served: true, capabilities, mode: 'live', context, canon });
   assert.equal(posted.length, 1);
-  assert.match(lines[1], /^Asked AEO-Engine to track \d+ of Mindmake's planned questions from its next research run\.$/);
+  assert.match(lines[1], /^Asked answers-engine to track \d+ of Mindmake's planned questions from its next research run\.$/);
   await answersStep({ cc, standing: standing({ request: { id: 'x', state: 'open', questions: 3 } }), served: true, capabilities, mode: 'live', context, canon });
   await answersStep({ cc, standing: standing(), served: true, capabilities, mode: 'synthetic', context, canon });
   await answersStep({ cc, standing: standing(), served: true, capabilities: { features: {} }, mode: 'live', context, canon });
@@ -48,7 +48,7 @@ test('a live run asks AEO once when no request is on file, and never when one is
   assert.equal(posted.length, 1);
   const failing = { async answers() { throw new Error('down'); } };
   const out = await answersStep({ cc: failing, standing: standing(), served: true, capabilities, mode: 'live', context, canon });
-  assert.match(out.at(-1), /^Could not ask AEO-Engine/);
+  assert.match(out.at(-1), /^Could not ask answers-engine/);
 });
 
 test('readDirective keeps the standing and whether AI answers are served', () => {
@@ -72,7 +72,7 @@ test('a standing Control Center could not read is never taken as no request on f
   const cc = { async answers(body) { posted.push(body); return { ok: true, request_id: 'r', questions: body.questions.length }; } };
   const lines = await answersStep({ cc, standing: unread.ai_answers, served: unread.ai_answers_served, readable: unread.ai_answers_readable, capabilities: { features: { ai_answers: true } }, mode: 'live', context, canon });
   assert.equal(posted.length, 0);
-  assert.deepEqual(lines, ['AI answers: Control Center could not read the standing this run, so AEO-Engine was not asked.']);
+  assert.deepEqual(lines, ['AI answers: Control Center could not read the standing this run, so answers-engine was not asked.']);
 });
 
 // A request has its own cap, the protocol's 25, and is filtered as Control Center filters it (CONTACT in its
@@ -137,7 +137,7 @@ test('a live run asks AEO again when the plan has grown past the request on file
   assert.equal(posted.length, 1);
   assert.equal(posted[0].questions.length, MAX_REQUEST_QUESTIONS);
   assert.deepEqual(posted[0].domains, ['letters.example', 'mindmake.example'], 'the hosts go with every request');
-  assert.deepEqual(lines, ['AI answers: AEO tracks 12 questions from its next research run.', "Asked AEO-Engine again to track 25 of Mindmake's planned questions from its next research run, up from 12 on file."]);
+  assert.deepEqual(lines, ['AI answers: AEO tracks 12 questions from its next research run.', "Asked answers-engine again to track 25 of Mindmake's planned questions from its next research run, up from 12 on file."]);
   // The request Control Center now holds counts 25: the next run finds nothing more and asks nothing.
   assert.deepEqual(await answersStep({ cc, standing: onFile(25), served: true, capabilities, mode: 'live', context: wide, canon: offered }), ['AI answers: AEO tracks 25 questions from its next research run.']);
   assert.deepEqual(await answersStep({ cc, standing: onFile(12), served: true, capabilities, mode: 'live', context: {}, canon: offered }), ['AI answers: AEO tracks 12 questions from its next research run.'], 'no touchpoints served: nothing compared, nothing asked');
@@ -146,7 +146,7 @@ test('a live run asks AEO again when the plan has grown past the request on file
   assert.equal(posted.length, 1, 'never in a dry run or where Control Center takes no request');
   const failing = { async answers() { throw new Error('down'); } };
   const out = await answersStep({ cc: failing, standing: onFile(12), served: true, capabilities, mode: 'live', context: wide, canon: offered });
-  assert.match(out.at(-1), /^Could not ask AEO-Engine/);
+  assert.match(out.at(-1), /^Could not ask answers-engine/);
 });
 
 test("a re-ask needs the canon's offer read: without it the plan carries a retired offer's question", async () => {
@@ -163,7 +163,7 @@ test("a re-ask needs the canon's offer read: without it the plan carries a retir
   assert.equal(lines.length, 1, 'the canon read: the plan matches the request on file, nothing asked');
   for (const unreadCanon of [null, { ...offered, offer: null }, { ...offered, offer: '' }]) {
     const out = await answersStep({ cc, standing: onFile, served: true, capabilities, mode: 'live', context: ctx, canon: unreadCanon });
-    assert.equal(out.at(-1), "Mindmake's canon was not read this run, so the plan was not compared with the request on file and AEO-Engine was not asked again.");
+    assert.equal(out.at(-1), "Mindmake's canon was not read this run, so the plan was not compared with the request on file and answers-engine was not asked again.");
   }
   assert.equal(posted.length, 0, 'a run without the canon\'s offer never replaces the request on file');
   const grown = standing({ request: { id: 'x', state: 'open', questions: read.questions.length - 1, requested_at: '2026-11-12T10:00:00Z', served_at: null } });
@@ -219,7 +219,7 @@ test('a live run re-asks on a changed digest, says replace only where the detail
   assert.equal(posted.length, 1);
   assert.equal(posted[0].mode, 'replace', 'served detail: the request says it replaces the one on file');
   assert.deepEqual(posted[0].questions, plan.questions);
-  assert.equal(lines.at(-1), `Asked AEO-Engine again to track 25 of Mindmake's planned questions from its next research run: the plan's questions differ from the request on file (${questionsMark(plan.questions)}).`);
+  assert.equal(lines.at(-1), `Asked answers-engine again to track 25 of Mindmake's planned questions from its next research run: the plan's questions differ from the request on file (${questionsMark(plan.questions)}).`);
   await answersStep({ cc, standing: onFile(stale), served: true, capabilities, mode: 'live', context: wide, canon: offered });
   assert.equal(posted.length, 2);
   assert.equal('mode' in posted[1], false, 'before the detail is served the request carries nothing new');
@@ -228,13 +228,13 @@ test('a live run re-asks on a changed digest, says replace only where the detail
   assert.deepEqual(await answersStep({ cc, standing: onFile(questionsDigest(plan.questions)), served: true, detail: true, capabilities, mode: 'live', context: wide, canon: offered }), ['AI answers: AEO tracks 25 questions from its next research run.']);
   // A digest re-ask needs the canon's offer read, like a count re-ask.
   const out = await answersStep({ cc, standing: onFile(stale), served: true, detail: true, capabilities, mode: 'live', context: wide, canon: null });
-  assert.equal(out.at(-1), "Mindmake's canon was not read this run, so the plan was not compared with the request on file and AEO-Engine was not asked again.");
+  assert.equal(out.at(-1), "Mindmake's canon was not read this run, so the plan was not compared with the request on file and answers-engine was not asked again.");
   await answersStep({ cc, standing: onFile(stale), served: true, detail: true, capabilities, mode: 'synthetic', context: wide, canon: offered });
   assert.equal(posted.length, 2, 'never with the canon unread, nor in a dry run');
   // The first request carries mode too where the detail is served, and its line the asked list's mark.
   const first = await answersStep({ cc, standing: standing(), served: true, detail: true, capabilities, mode: 'live', context: wide, canon: offered });
   assert.equal(posted.at(-1).mode, 'replace');
-  assert.equal(first.at(-1), `Asked AEO-Engine to track 25 of Mindmake's planned questions from its next research run (${questionsMark(plan.questions)}).`);
+  assert.equal(first.at(-1), `Asked answers-engine to track 25 of Mindmake's planned questions from its next research run (${questionsMark(plan.questions)}).`);
 });
 
 test('a digest that never meets asks once for an exact list, then says so and waits for the plan to change', async () => {
@@ -253,7 +253,7 @@ test('a digest that never meets asks once for an exact list, then says so and wa
   // The next run reads its own report back, as Control Center lists it ({ line } or a string), and asks nothing.
   for (const activity of [[{ line: asked.at(-1) }], [asked.at(-1)]]) {
     const out = await answersStep({ cc, standing: kept, served: true, detail: true, capabilities, mode: 'live', context: wide, canon: offered, reports: [{ activity: [{ line: 'Lanes: 0' }] }, { activity }] });
-    assert.deepEqual(out, ['AI answers: AEO tracks 24 questions from its next research run.', `AI answers: the request on file still reads differently from the plan after this engine asked for exactly these questions (${mark}), so AEO-Engine is not asked again until the plan changes.`]);
+    assert.deepEqual(out, ['AI answers: AEO tracks 24 questions from its next research run.', `AI answers: the request on file still reads differently from the plan after this engine asked for exactly these questions (${mark}), so answers-engine is not asked again until the plan changes.`]);
   }
   assert.equal(posted.length, 1, 'never every day');
   // The line that waits carries the mark too, so it stays in the recent reports until the plan changes.
@@ -282,7 +282,7 @@ const kit = (kit_id, priority, over = {}) => ({
   kit_id, v: 1, query_id: `q-${kit_id}`, question: `Which invented firm helps with question ${kit_id}?`, gap_class: 'no_page', priority,
   target: { kind: 'new_page', url: null, host: 'mindmake.example', suggested_path: `/answers/${kit_id}` }, title: `Invented answer page ${kit_id}`,
   capsule: { rules: ['Answer in the first sentence.'], must_cover: ['an invented point'] }, h2s: ['What it is', 'Who it is for'],
-  // `features` as AEO serves them: CitedFeatures (AEO-Engine src/pipeline/45-pages.ts), an object of scalars, null where the page was not read.
+  // `features` as AEO serves them: CitedFeatures (answers-engine src/pipeline/45-pages.ts), an object of scalars, null where the page was not read.
   beat: [{ url: 'https://rival.example/page', host: 'rival.example', engine: 'perplexity', position: 1, features: { url: 'https://rival.example/page', host: 'rival.example', source_type: 'vendor', read: true, title_matches_question: true, answer_first_words: 42, words: 1200, h2_count: 6, dated: false, server_rendered: true } },
     { url: 'https://rival.example/other', host: 'rival.example', engine: 'chatgpt', position: 1, features: { url: 'https://rival.example/other', host: 'rival.example', source_type: 'vendor', read: false, title_matches_question: null, answer_first_words: null, words: null, h2_count: null, dated: null, server_rendered: null } }],
   site_fixes: [{ gate: 'indexable', host: 'mindmake.example', url: 'https://mindmake.example/', fix: 'An invented fix.', owner_repo: 'example/site' }],
@@ -343,12 +343,12 @@ test('the weekly review carries the best five kits, to the Trust-Asset Steward a
   assert.deepEqual(angle, { kit_id: 'm2', product: 'mindmake', angle: 'Which invented firm helps with question m2?', places: ['forum.example', 'pod.example'] });
   assert.equal(weeklyAnswerKits({ standing: withKits([kit('t1', 1, { question: null })]), detail: true }).pitches[0].angle, 'Invented answer page t1', 'the title where no question is served');
   const line = weeklyKitsLine(review);
-  assert.equal(line, "AI-answer kits from AEO-Engine: 2 for Mindmake and 4 for its portfolio read, the best 5 kept in this run's memory; every off-site place in them is prepared as a target by the off-site stage.");
+  assert.equal(line, "AI-answer kits from answers-engine: 2 for Mindmake and 4 for its portfolio read, the best 5 kept in this run's memory; every off-site place in them is prepared as a target by the off-site stage.");
   assert.doesNotMatch(line, /Trust-Asset|pitch|routed|carries/, 'the line claims no routing that does not happen');
-  assert.equal(weeklyKitsLine(weeklyAnswerKits({ standing: withKits([kit('d1', 1), 'x']), detail: true })), "AI-answer kits from AEO-Engine: 1 for Mindmake and 0 for its portfolio read, 1 misshapen and left out, the best 1 kept in this run's memory; every off-site place in them is prepared as a target by the off-site stage.");
+  assert.equal(weeklyKitsLine(weeklyAnswerKits({ standing: withKits([kit('d1', 1), 'x']), detail: true })), "AI-answer kits from answers-engine: 1 for Mindmake and 0 for its portfolio read, 1 misshapen and left out, the best 1 kept in this run's memory; every off-site place in them is prepared as a target by the off-site stage.");
   assert.doesNotMatch(line, /invented|example|Which|rival|forum|pod\./i, 'counts only, never a kit\'s words');
-  assert.equal(weeklyKitsLine(weeklyAnswerKits({ standing: standing({ kits: ['x'] }), detail: true })), 'AI-answer kits from AEO-Engine: none served this run, 1 misshapen and left out.');
-  assert.equal(weeklyKitsLine(weeklyAnswerKits({ standing: null, detail: true })), 'AI-answer kits from AEO-Engine: none served this run.');
+  assert.equal(weeklyKitsLine(weeklyAnswerKits({ standing: standing({ kits: ['x'] }), detail: true })), 'AI-answer kits from answers-engine: none served this run, 1 misshapen and left out.');
+  assert.equal(weeklyKitsLine(weeklyAnswerKits({ standing: null, detail: true })), 'AI-answer kits from answers-engine: none served this run.');
 });
 
 test('readDirective reads the detail feature only as a served true', () => {
@@ -376,8 +376,8 @@ test('a dispatch carries the kits as one counted line where the detail is served
   };
   const served = await dispatch({ ai_answers: true, ai_answers_detail: true });
   const lines = served.activity.map(a => a.line);
-  const kitLines = lines.filter(l => l.startsWith('AI-answer kits from AEO-Engine: '));
-  assert.deepEqual(kitLines, ["AI-answer kits from AEO-Engine: 2 for Mindmake and 1 for its portfolio read, the best 3 kept in this run's memory; every off-site place in them is prepared as a target by the off-site stage."]);
+  const kitLines = lines.filter(l => l.startsWith('AI-answer kits from answers-engine: '));
+  assert.deepEqual(kitLines, ["AI-answer kits from answers-engine: 2 for Mindmake and 1 for its portfolio read, the best 3 kept in this run's memory; every off-site place in them is prepared as a target by the off-site stage."]);
   assert.equal(lines.indexOf(kitLines[0]), lines.indexOf('AI answers: tracked, not asked yet.') + 1, 'right after the standing line');
   const sent = JSON.stringify(served);
   for (const words of ['Which invented firm', 'Invented answer page', 'rival.example', 'forum.example', 'pod.example', 'An invented fix', 'Answer in the first sentence']) assert.ok(!sent.includes(words), `the report never carries a kit's words: ${words}`);
@@ -408,7 +408,7 @@ test('a dispatch reads its own recent reports for the asked list\'s mark, so a d
   const first = await dispatch([]);
   assert.equal(first.posted.length, 1, 'no mark read back: asked, replacing the request');
   assert.equal(first.posted[0].mode, 'replace');
-  const askedLine = first.lines.find(l => l.startsWith('Asked AEO-Engine again'));
+  const askedLine = first.lines.find(l => l.startsWith('Asked answers-engine again'));
   assert.ok(askedLine?.endsWith(`(${questionsMark(first.posted[0].questions)}).`), 'the asked line carries the list\'s mark');
   const again = await dispatch([{ activity: [{ line: askedLine }] }]);
   assert.equal(again.posted.length, 0, 'the same exact list is not asked again');

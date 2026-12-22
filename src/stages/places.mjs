@@ -8,7 +8,7 @@ import { shadowLine } from './visibility.mjs';
  * 2026-10-27: Control Center "does not own the strategy for how to grow
  * mindmake as a business"). The engine home is the weekly review
  * (src/weekly-review.mjs `weeklyPlaces`); the AEO content itself is the
- * AEO-Engine repository's, and nothing here writes it.
+ * answers-engine repository's, and nothing here writes it.
  *
  * Ported from Control Center, rule for rule, for Mindmake only:
  *   api/growth/geo-probe.ts   toQuestion, questionsFrom and planProbes (each
@@ -98,7 +98,7 @@ export function controlCenterPlan(touchpoints) {
  * Center's order and under its caps, with a question that names a retired
  * offer held by code. `cap` is the questions planned a run: Control Center's
  * twelve by default (the weekly review and the shadow), and a request to
- * AEO-Engine passes its own (src/stages/answers.mjs). Pure.
+ * answers-engine passes its own (src/stages/answers.mjs). Pure.
  */
 export function enginePlan(touchpoints, canon, cap = MAX_PROBES_PER_RUN) {
   const mine = (Array.isArray(touchpoints) ? touchpoints : []).filter(t => live(t) && t.product_slug === PRODUCT);

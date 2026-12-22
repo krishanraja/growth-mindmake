@@ -54,7 +54,7 @@ Lifecycle: building. The detail is in `README.md`.
 - The Reader Check on a live report's drafts (`npm run reader -- brief --report <file>`), on a machine that keeps runtime/reader/ledger.json, so `calibrate` can score it once 20 sends are 7 days old.
 - The Canva Cowork session finishes C1 and C2, after which this engine attaches `asset_ref` to the one-sheet's link (C3).
 - Control Center's own Mindmake pilot drafts still left in his Gmail are binned from an operator session (`scripts/bin-pilot-drafts.mts` in control-center; his yes is given).
-- The pinned `APPROVED_CANON` in `contracts/growth.ts` lapsed on 15 November by decision. Only the snapshot route (`daily`, `plan`) needs it, and that route waits on Krish's review of the current canon; the live dispatch does not use it.
+- The pinned `APPROVED_CANON` in `contracts/growth.ts` lapsed on 15 November by decision. The snapshot route (`daily`, `plan`) and the live full engine cycle are held until Krish reviews the current canon; the rows read the live canon.
 
 ## Read next
 

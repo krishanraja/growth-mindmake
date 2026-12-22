@@ -278,11 +278,14 @@ test('at will: a cap, an uncalibrated embedder, a hold or a refusal exits 2 by i
 });
 
 test('at will: a malformed command exits 2 before any call', async () => {
-  for (const argv of [[], ['guess'], ['map'], ['challenge', '--problem', 'P'], ['score', '--problem', 'P'], ['record'], ['map', '--problem', 'P', '--lane', 'Bad Lane'], ['provoke', '--problem', 'P', '--count', '0'], ['map', '--problem', 'P', '--nope', 'x']]) {
+  for (const argv of [[], ['guess'], ['map'], ['challenge', '--problem', 'P'], ['score', '--problem', 'P'], ['record'], ['map', '--problem', 'P', '--lane', 'Bad Lane'], ['provoke', '--problem', 'P', '--count', '0'], ['provoke', '--problem', 'P', '--count', '9'], ['map', '--problem', 'P', '--nope', 'x']]) {
     const s = stub();
     const r = await cli(argv, s);
     assert.equal(r.code, 2, argv.join(' ')); assert.match(r.err, /Usage: npm run divergent/);
     assert.equal(s.calls.capabilities + s.calls.divergent.length, 0);
   }
   assert.throws(() => parseArgs(['map', '--problem']), /needs a value/);
+  // Control Center takes at most 8 sparks a call; 9 was let through here and refused there.
+  assert.equal(parseArgs(['provoke', '--problem', 'P', '--count', '8']).o.count, '8');
+  assert.throws(() => parseArgs(['provoke', '--problem', 'P', '--count', '9']), /from 1 to 8/);
 });

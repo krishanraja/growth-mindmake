@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { canonDomains, enginePlan } from './places.mjs';
 
 /**
- * Mindmake's AI answers through AEO-Engine, the one AI-answers specialist
+ * Mindmake's AI answers through answers-engine, the one AI-answers specialist
  * (protocol 1.22.0; Ruling, Krish, 2026-11-12: "AEO-Engine becomes the one
  * specialist that every venture's growth engine calls for its AI-answer
  * work."). This engine never asks an AI assistant itself.
@@ -175,28 +175,28 @@ export function askFor(onFile, body, asked = null) {
  */
 export async function answersStep({ cc, standing, served, readable = true, detail = false, capabilities, mode, context, canon, reports = null }) {
   if (!served) return [];
-  if (!readable) return ['AI answers: Control Center could not read the standing this run, so AEO-Engine was not asked.'];
+  if (!readable) return ['AI answers: Control Center could not read the standing this run, so answers-engine was not asked.'];
   const lines = [answersLine(standing)];
   if (mode !== 'live' || capabilities?.features?.ai_answers !== true) return lines;
   const onFile = standing?.request ?? null;
   const body = answersRequest({ context, canon });
   const why = askFor(onFile, body, askedMarks(reports));
-  if (!why) return body || onFile ? lines : [...lines, 'No planned question for Mindmake\'s places this run, so AEO-Engine was not asked yet.'];
-  if (why !== 'first' && !canon?.offer) return [...lines, 'Mindmake\'s canon was not read this run, so the plan was not compared with the request on file and AEO-Engine was not asked again.'];
+  if (!why) return body || onFile ? lines : [...lines, 'No planned question for Mindmake\'s places this run, so answers-engine was not asked yet.'];
+  if (why !== 'first' && !canon?.offer) return [...lines, 'Mindmake\'s canon was not read this run, so the plan was not compared with the request on file and answers-engine was not asked again.'];
   // The mark is a digest, never a question's words: the next run reads it back from this engine's own reports.
   const mark = questionsMark(body.questions);
-  if (why === 'settled') return [...lines, `AI answers: the request on file still reads differently from the plan after this engine asked for exactly these questions (${mark}), so AEO-Engine is not asked again until the plan changes.`];
+  if (why === 'settled') return [...lines, `AI answers: the request on file still reads differently from the plan after this engine asked for exactly these questions (${mark}), so answers-engine is not asked again until the plan changes.`];
   const marked = detail === true || (typeof onFile?.digest === 'string' && DIGEST.test(onFile.digest)) ? ` (${mark})` : '';
   try {
     const out = await cc.answers(detail === true ? { ...body, mode: 'replace' } : body);
     const asked = plural(Number.isInteger(out?.questions) ? out.questions : body.questions.length, 'of Mindmake\'s planned question');
     return [...lines, why === 'more'
-      ? `Asked AEO-Engine again to track ${asked} from its next research run, up from ${onFile.questions} on file${marked}.`
+      ? `Asked answers-engine again to track ${asked} from its next research run, up from ${onFile.questions} on file${marked}.`
       : why === 'changed'
-        ? `Asked AEO-Engine again to track ${asked} from its next research run: the plan's questions differ from the request on file${marked}.`
-        : `Asked AEO-Engine to track ${asked} from its next research run${marked}.`];
+        ? `Asked answers-engine again to track ${asked} from its next research run: the plan's questions differ from the request on file${marked}.`
+        : `Asked answers-engine to track ${asked} from its next research run${marked}.`];
   } catch {
-    return [...lines, 'Could not ask AEO-Engine to track Mindmake\'s planned questions this run; the next run asks again.'];
+    return [...lines, 'Could not ask answers-engine to track Mindmake\'s planned questions this run; the next run asks again.'];
   }
 }
 
@@ -219,7 +219,7 @@ const bool = v => (typeof v === 'boolean' ? v : null);
 const whole = v => (Number.isInteger(v) && v >= 0 ? v : null);
 
 /**
- * A page to beat's `features`, as AEO serves them (CitedFeatures in AEO-Engine's src/pipeline/45-pages.ts): an object
+ * A page to beat's `features`, as AEO serves them (CitedFeatures in answers-engine's src/pipeline/45-pages.ts): an object
  * of scalars, every feature null when the page was not read. Its known fields only; null when it is not an object. Pure.
  */
 export function readFeatures(f) {

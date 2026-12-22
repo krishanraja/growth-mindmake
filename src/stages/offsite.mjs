@@ -128,7 +128,7 @@ export function offsiteRows({ standing, context, canon, files, at, research = []
     const title = titleCase(cleanName(c.current_title ?? c.contacts?.title ?? ''));
     const serves = servesOf('reach_out', weekGoals);
     const reach = { value: null, band: 'unknown', basis: 'a place AI assistants cite for a buyer question, not an audience', source_url: t.page, as_of: at };
-    const evidence = [{ label: `Cited by AI assistants for one of Mindmake's buyer questions, route ${t.route} (AEO-Engine win kit)`, url: t.page }];
+    const evidence = [{ label: `Cited by AI assistants for one of Mindmake's buyer questions, route ${t.route} (answers-engine win kit)`, url: t.page }];
     const card = cardFor({ c, id, name, title, company, ask: 'cited', kind: null, reach, fit, serves, canon, at, extraSources: [t.page] });
     if (!card) { held.push('thin_card'); continue; }
     const told = caseFor({ c, name, company, ask: 'cited', kind: null, reach, fit, serves, at });
