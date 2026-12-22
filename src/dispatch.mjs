@@ -20,7 +20,7 @@ import { circleRequests, circlePeople, circleFromNetwork, takesCircle, circleAns
 import { mirrorPlan, takesMirror, MIRROR_VERSION } from './stages/mirror.mjs';
 import { readCanon, readRecord, blobSha, CanonError } from './stages/canon.mjs';
 import { pitchRows, lookupRequests } from './stages/pitches.mjs';
-import { readLadder, ladderTarget, readNorthStar, readConstraints, stopgapProposal, readStopgap, readSpecCounts, goodMeetingsObjective, goodMeetingsLine, bookings, bookingObjectives, bookingLine, visibilityTargets, STOPGAP_PREFIX, MEETINGS_VERSION, meetingsServed, readMeetings, countGood, tappedObjective, tappedLine, originCandidates, readUpcoming, upcomingLine, pathsFor, NEXT_PATHS, PATHS_VERSION } from './stages/meetings.mjs';
+import { readLadder, ladderTarget, readNorthStar, readConstraints, stopgapProposal, readStopgap, readSpecCounts, goodMeetingsObjective, goodMeetingsLine, bookings, bookingObjectives, bookingLine, visibilityTargets, STOPGAP_PREFIX, MEETINGS_VERSION, meetingsServed, readMeetings, readFor, countGood, tappedObjective, tappedLine, originCandidates, readUpcoming, upcomingLine, pathsFor, NEXT_PATHS, PATHS_VERSION } from './stages/meetings.mjs';
 import { readWeb, trafficLines, bookedHosts } from './stages/traffic.mjs';
 import { readTracking, trackingAudit, trackingLine } from './stages/tracking.mjs';
 import { readCredits, creditsLine, CREDITS_VERSION, CREDITS_SPENT_MAX } from './stages/credits.mjs';
@@ -36,7 +36,7 @@ import { pilotsShadow, pilotRows, pilotHolds, pilotLine, isWarmProposal, othersT
 import { warmFrame } from './stages/openings.mjs';
 import { morningQa, morningHolds, morningLengthLine, engineVocabulary } from './stages/morning.mjs';
 import { sendCounts, sendsLine } from './stages/sends.mjs';
-import { tapsWait, readWait, readReason, draftsWait, canonHoldDetail, canonAsk, WAIT_PREFIXES } from './stages/waits.mjs';
+import { tapsWait, readWait, readReason, draftsWait, canonHoldDetail, canonWait, placeWaits, WAIT_PREFIXES } from './stages/waits.mjs';
 import { callPreps, callPrepLine, takesCallPrep, callPrepField, callPrepAnswer, CALL_PREP_VERSION, CALL_PREP_MAX } from './stages/callprep.mjs';
 import { takesCompanyRead, companyReadRequests, companyReadLine } from './stages/company.mjs';
 import { briefsShadow } from './stages/pitches.mjs';
@@ -1255,19 +1255,21 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     };
     const week = weekSpec({ weekOf: thisWeek.start, decisions: decisionsRead, policy, specFor, finish: finishProposal, expiresAt: w => londonMidnight(addDays(w, 7)), ask });
     let answer = null, goodObjective, origin_candidates = null;
-    // What waits on a person this week, one ask each; posted after the week's recovery play is settled, so a reminder never takes its place.
+    // What waits on a person this week; placed after the week's recovery play is settled, so a reminder never takes its place.
     const waits = [], askBy = { weekOf: thisWeek.start, expiresAt: londonMidnight(thisWeek.end), decisions: decisionsRead ?? [] };
     let goodMissing = null;
     if (taps) {
+      // Read for the week counted: a meeting nobody can name leaves only its own week unknown (protocol 1.61.0).
+      const read = readFor(taps, lastWeek, londonDate);
       const count = countGood(taps.meetings, lastWeek, londonDate);
-      goodObjective = tappedObjective({ read: taps, count, lastWeek, midnight: londonMidnight, timezone: TIMEZONE });
-      goodMissing = !taps.complete ? readReason(taps.reason) : 'meetings_unanswered';
+      goodObjective = tappedObjective({ read, count, lastWeek, midnight: londonMidnight, timezone: TIMEZONE });
+      goodMissing = !read.complete ? readReason(read.reason) : 'meetings_unanswered';
       // Every tap made and the list still not whole is Control Center's to clear: held by name, so nobody is asked for taps he has made.
-      const short = readWait(taps);
+      const short = readWait(read);
       if (short) holds.push(short);
       const wait = due ? tapsWait({ count, lastWeekOf: lastWeek.start, ...askBy }) : null;
-      if (wait) { holds.push(wait.hold); waits.push(wait.proposal); }
-      activity.push(tappedLine({ read: taps, count, lastWeekOf: lastWeek.start, lastTarget: ladderTarget(ladder, lastWeek.start), thisTarget, targetSource, northStar: directive.north_star }));
+      if (wait) { holds.push(wait.hold); waits.push(wait); }
+      activity.push(tappedLine({ read, count, lastWeekOf: lastWeek.start, lastTarget: ladderTarget(ladder, lastWeek.start), thisTarget, targetSource, northStar: directive.north_star }));
       origin_candidates = originCandidates({ meetings: taps.meetings, context: suppliedContext, paths: pathsFor(capabilities) });
       const open = new Set(taps.meetings.filter(m => m.good === null && m.origin_path === null && m.contact_id !== null).map(m => m.contact_id)).size;
       activity.push(`Where his meetings came from: ${origin_candidates.length} of the ${open} ${open === 1 ? 'person' : 'people'} in an unanswered meeting ${origin_candidates.length === 1 ? 'has' : 'have'} a path from the engine's records; the rest are recorded as unknown at his tap.`);
@@ -1296,7 +1298,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     holds.push(...week.holds); activity.push(...week.lines);
     if (week.spec) activity.push(...compiledDrift(week.spec, { northStarSha, weekGoalsSha: payloadDigest(directive.week_goals) }));
     // Intensity (C3; Ruling, Krish, 2026-10-29): the gap leads the report, and at U3 and above volume rises to the policy's bounds with no signed spec.
-    const thisWeekCount = taps?.complete ? countGood(taps.meetings, thisWeek, londonDate) : null;
+    const thisWeekCount = taps && readFor(taps, thisWeek, londonDate).complete ? countGood(taps.meetings, thisWeek, londonDate) : null;
     const gap = gapOf({ northStar: directive.north_star, thisTarget, tapsThisWeek: thisWeekCount?.total ?? null, heldThisWeek: thisWeekCount?.held ?? null, untappedThisWeek: thisWeekCount?.unanswered ?? null });
     const intense = intensify(week.caps, { urgency: gap.urgency, source: week.source, policy });
     const caps = intense.caps;
@@ -1308,8 +1310,8 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     activity.push(bookingLine(booked, visibilityTargets(policy)));
     // Drafts nobody sent for a week are held by name and asked for once (src/stages/waits.mjs); the engine sends and bins nothing.
     const unsent = suppliedContext ? draftsWait({ drafts: suppliedContext.records?.drafts, at, ...askBy }) : null;
-    if (unsent) { holds.push(unsent.hold); waits.push(unsent.proposal); }
-    if (canonLapsed) waits.push(canonAsk({ ...canonReview, ...askBy }));
+    if (unsent) { holds.push(unsent.hold); waits.push(unsent); }
+    if (canonLapsed) waits.push(canonWait({ ...canonReview, ...askBy }));
     // I-05: the meetings ahead, read tolerantly where served and counted in shadow (protocol 1.28.0).
     const ahead = suppliedContext ? upcomingLine(readUpcoming(suppliedContext, capabilities?.features)) : null;
     if (ahead) activity.push(ahead);
@@ -1423,7 +1425,10 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     const recovery = await recoveryStep({ cc, capabilities, mode, held, urgency: gap.urgency, proposals: mapped.proposals, decisions: decisionsRead, recent, weekOf: thisWeek.start, gap: gapNow, expiresAt: londonMidnight(thisWeek.end), finish: finishProposal });
     if (recovery.proposal) mapped.proposals.unshift(recovery.proposal);
     activity.push(...recovery.lines);
-    mapped.proposals.unshift(...waits.filter(Boolean).map(finishProposal));
+    // His list shows one ask of this engine at a time, so a wait goes in the words of the plan or check-in there, or is itself the plan (src/stages/waits.mjs).
+    const placed = placeWaits({ proposals: mapped.proposals, waits, finish: finishProposal });
+    mapped.proposals = placed.proposals;
+    if (placed.line) { activity.push(placed.line); outcome.waits = placed.outcome; }
     const weekChange = mapped.proposals.find(p => p.proposal_id.startsWith('gmi-'))?.title ?? strategic?.review?.experiment ?? null;
     const consensus = await consensusStep({ cc, capabilities, mode, held, change: weekChange, recent, weekOf: thisWeek.start });
     activity.push(...consensus.lines);
