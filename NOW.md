@@ -42,7 +42,7 @@ Lifecycle: building. The detail is in `README.md`.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-22): A session reads the first live run after this merge; done when it lists `meetings_unanswered` or gives good meetings as measured.
+- Next (2026-12-22): A session reads the reason code for good meetings in the next live run and clears it in Control Center; done when it reads as measured.
 - Waiting on Jonny: sending or binning those drafts.
 - Waiting on Krish: signing the current week's spec on their list; whether sourcing gets a seat in the research round; Google Analytics settings (key event `brief_submit`, custom dimensions `brief_route` and `brief_step`).
 - North Star check (2026-12-22): holds.
