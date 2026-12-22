@@ -36,7 +36,7 @@ import { pilotsShadow, pilotRows, pilotHolds, pilotLine, isWarmProposal, othersT
 import { warmFrame } from './stages/openings.mjs';
 import { morningQa, morningHolds, morningLengthLine, engineVocabulary } from './stages/morning.mjs';
 import { sendCounts, sendsLine } from './stages/sends.mjs';
-import { tapsWait, draftsWait, canonHoldDetail, canonAsk, WAIT_PREFIXES } from './stages/waits.mjs';
+import { tapsWait, readWait, readReason, draftsWait, canonHoldDetail, canonAsk, WAIT_PREFIXES } from './stages/waits.mjs';
 import { callPreps, callPrepLine, takesCallPrep, callPrepField, callPrepAnswer, CALL_PREP_VERSION, CALL_PREP_MAX } from './stages/callprep.mjs';
 import { takesCompanyRead, companyReadRequests, companyReadLine } from './stages/company.mjs';
 import { briefsShadow } from './stages/pitches.mjs';
@@ -1261,7 +1261,10 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     if (taps) {
       const count = countGood(taps.meetings, lastWeek, londonDate);
       goodObjective = tappedObjective({ read: taps, count, lastWeek, midnight: londonMidnight, timezone: TIMEZONE });
-      goodMissing = !taps.complete ? 'meetings_read_incomplete' : 'meetings_unanswered';
+      goodMissing = !taps.complete ? readReason(taps.reason) : 'meetings_unanswered';
+      // Every tap made and the list still not whole is Control Center's to clear: held by name, so nobody is asked for taps he has made.
+      const short = readWait(taps);
+      if (short) holds.push(short);
       const wait = due ? tapsWait({ count, lastWeekOf: lastWeek.start, ...askBy }) : null;
       if (wait) { holds.push(wait.hold); waits.push(wait.proposal); }
       activity.push(tappedLine({ read: taps, count, lastWeekOf: lastWeek.start, lastTarget: ladderTarget(ladder, lastWeek.start), thisTarget, targetSource, northStar: directive.north_star }));

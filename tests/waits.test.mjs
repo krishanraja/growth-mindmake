@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { tapsWait, idleBoxes, draftsWait, canonLapsedOn, canonHoldDetail, canonAsk, WAIT_PREFIXES } from '../src/stages/waits.mjs';
+import { tapsWait, readWait, readReason, idleBoxes, draftsWait, canonLapsedOn, canonHoldDetail, canonAsk, WAIT_PREFIXES } from '../src/stages/waits.mjs';
 import { runDispatch, missingCode, REPORT_SCHEMA } from '../src/dispatch.mjs';
 import { schemaErrors } from '../src/guards.mjs';
 import { APPROVED_CANON } from '../contracts/growth.ts';
@@ -37,6 +37,19 @@ test('an answered ask is not posted again that week, the hold stands until the t
   assert.equal(same.proposal, null);
   assert.equal(same.hold.reason, 'meetings_unanswered');
   assert.equal(tapsWait({ count, lastWeekOf: '2026-12-21', weekOf: '2026-12-28', expiresAt: '2027-01-04T00:00:00+00:00', decisions }).proposal.proposal_id, 'gmt-2026-12-28');
+});
+
+test('a list of held meetings that is not whole is held with its reason and what clears it, never read as missing taps', () => {
+  const read = (reason, extra = {}) => ({ state: 'served', complete: false, dropped: 0, reason, ...extra });
+  for (const [reason, clears] of [['meetings_not_all_kept', /next calendar read files/], ['meetings_waiting_same_person', /"same person\?" question/], ['calendar_partly_read', /calendars did not answer/]]) {
+    const h = readWait(read(reason));
+    assert.equal(h.reason, 'meetings_read_incomplete'); assert.match(h.detail, clears); assert.equal(readReason(reason), reason);
+  }
+  assert.match(readWait(read('something_new')).detail, /something new.*the reason it gives, in Control Center/);
+  assert.equal(readReason('Free words, 3 people'), 'meetings_read_incomplete', 'only a code is ever printed');
+  assert.equal(readReason('incomplete'), 'meetings_read_incomplete');
+  assert.equal(readWait({ state: 'served', complete: true, dropped: 0, reason: null }), null);
+  assert.equal(readWait(read('meetings_unreadable', { dropped: 1 })), null, 'a meeting that did not parse has its own hold');
 });
 
 test('a box is idle only when drafts wait, none was sent in seven days, and a full week has gone by', () => {
@@ -81,13 +94,13 @@ test('the printed outcome gives each missing objective a code, never a sentence'
   assert.equal(missingCode('founder_hours', { outcomes: true }), 'not_recorded_yet');
 });
 
-async function dispatch({ meetings = [], drafts = [], decisions = [], work_context = null, directive = directiveFixture(), divergent = null }) {
+async function dispatch({ coverage = { complete: true, reason: null }, meetings = [], drafts = [], decisions = [], work_context = null, directive = directiveFixture(), divergent = null }) {
   const reports = [];
   const cc = {
     recordAttempt: async () => ({ ok: true }), directive: async () => directive,
     capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: VERSIONS, features: { context: true, meetings: true, ...(divergent ? { divergent: true } : {}) } }),
     decisions: async () => decisions, outcomes: async () => { throw new Error('not served'); },
-    context: async () => ({ ok: true, context: { schema_version: '1.10.0', engine_id: 'growth-mindmake', product_slug: 'mindmake', observed_at: NOW, coverage: [{ source: 'meetings', available: true, complete: true, reason: null }, { source: 'drafts', available: true, complete: true, reason: null }], records: { drafts }, meetings, feedback: [], network: [], work_context } }),
+    context: async () => ({ ok: true, context: { schema_version: '1.10.0', engine_id: 'growth-mindmake', product_slug: 'mindmake', observed_at: NOW, coverage: [{ source: 'meetings', available: true, ...coverage }, { source: 'drafts', available: true, complete: true, reason: null }], records: { drafts }, meetings, feedback: [], network: [], work_context } }),
     postReport: async r => { reports.push(r); return { accepted: true, run_id: r.run_id, payload_sha256: r.payload_sha256, replayed: false }; },
     readReport: async () => { const r = reports.at(-1); if (!r) throw Object.assign(new Error('none'), { status: 404 }); return { accepted: true, run_id: r.run_id, payload_sha256: r.payload_sha256, report: r }; }
   };
@@ -106,6 +119,15 @@ test('a run with unanswered meetings and idle drafts holds both, asks for both o
   assert.deepEqual(result.report.objectives.find(o => o.key === 'good_meetings'), { key: 'good_meetings', availability: 'missing', reason: 'meetings_unanswered' });
   assert.ok(result.report.objectives.filter(o => o.availability === 'missing').every(o => /^[a-z_]+$/.test(o.reason)));
   assert.deepEqual(schemaErrors(REPORT_SCHEMA, report), [], 'Control Center\'s own schema takes the report');
+});
+
+test('every meeting tapped and the list still short: the run holds the read by name, asks for no taps, and prints the reason', async () => {
+  const { result, report } = await dispatch({ meetings: [meeting(2, true)], coverage: { complete: false, reason: 'meetings_not_all_kept' } });
+  assert.equal(report.holds.filter(h => h.reason === 'meetings_read_incomplete').length, 1);
+  assert.equal(report.holds.some(h => h.reason === 'meetings_unanswered'), false);
+  assert.equal(report.proposals.some(p => p.proposal_id.startsWith('gmt-')), false);
+  assert.equal(report.objectives.find(o => o.key === 'good_meetings').value, null);
+  assert.equal(result.report.objectives.find(o => o.key === 'good_meetings').reason, 'meetings_not_all_kept');
 });
 
 test('once every meeting is tapped and a draft went out, neither is held nor asked', async () => {
