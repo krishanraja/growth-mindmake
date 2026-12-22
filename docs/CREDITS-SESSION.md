@@ -42,4 +42,4 @@ This file is the session's whole brief. Read AGENTS.md first, then this file. A 
 - A reservation guards the share only. The approved execution ruling (2026-10-22) still governs every external action.
 - Never report a session spend again in a runner report's `credits_spent`. Control Center already counts the reservation, and it would be taken off the share twice.
 - This session changes no tracked file. It commits nothing and opens no pull request.
-- Krish's instruction to this engine (protocol 1.20.0) does not reach this session: Control Center's connector serves no read of it and no way to ack it yet (docs/CONTROL-CENTER-BRIEF.md). The daily dispatch acts on it and acks it; never guess his instruction here.
+- Read Krish's open instruction to this engine (protocol 1.20.0) with `get_engine_instruction` before picking the work, as the canon in AGENTS.md says. It can change which work comes first, never the share or a wall, and it is never an approval. The daily dispatch acts on it and acks it, so ack it here (`ack_engine_instruction`) only for work this session did. Never print, log or commit his words. If the read fails, never guess his instruction.
