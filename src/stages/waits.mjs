@@ -8,6 +8,9 @@
  * - **Taps.** Last London week's held meetings with no good or not good tap:
  *   the `meetings_unanswered` hold and one `gmt-<monday>` ask. The good ones
  *   so far are a floor and are never given as the number.
+ * - **The read itself.** Every meeting tapped and still no number, because
+ *   Control Center could not vouch for the whole list: `meetings_read_incomplete`
+ *   gives its reason and what clears it, a hold only, since the fix is there.
  * - **Drafts.** A box with drafts waiting and none sent in the last seven
  *   days, once it has been drafted into for that long: the `drafts_unsent`
  *   hold and one `gmb-<monday>` ask. The engine sends and bins nothing.
@@ -58,6 +61,26 @@ export function tapsWait({ count, lastWeekOf, weekOf, expiresAt, decisions = [] 
       event: 'held_meetings_answered', reference: `week:${lastWeekOf}`
     })
   };
+}
+
+/** What clears each reason Control Center gives for a list of held meetings it cannot vouch for (its api/_meetings.ts, meetingsCoverage). */
+const READ_CLEARS = {
+  meetings_not_all_kept: 'someone in a held meeting is not on record there. The next calendar read files anyone it can name; a guest it cannot name needs their name on the meeting in his calendar',
+  meetings_waiting_same_person: "his answer to the \"same person?\" question on his Control Center list",
+  calendar_partly_read: 'one of his calendars did not answer. It clears at the next full read, or once that calendar is connected again'
+};
+const CODE = /^[a-z][a-z0-9_]{0,63}$/;
+
+/** Control Center's own reason for an incomplete list of held meetings, as a code safe to print, or the plain fact. */
+export function readReason(reason) {
+  return typeof reason === 'string' && CODE.test(reason) && reason !== 'incomplete' ? reason : 'meetings_read_incomplete';
+}
+
+/** The hold when the held meetings came back but not all of them, or null when the list is whole. `read` is readMeetings'. */
+export function readWait(read) {
+  if (read?.state !== 'served' || read.complete || read.dropped) return null;
+  const why = readReason(read.reason);
+  return { reason: 'meetings_read_incomplete', detail: `Control Center could not vouch for every meeting he held (${why.replace(/_/g, ' ')}), so good meetings a week is not given, however many he has tapped. What clears it: ${READ_CLEARS[why] ?? 'the reason it gives, in Control Center'}.` };
 }
 
 /**
