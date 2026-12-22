@@ -2,6 +2,13 @@
 
 The dated records of this engine's sessions, newest first. NOW.md names this file as its history log; scripts/check-drift.mjs fails when it is missing. The completion record stays docs/RELEASE.md.
 
+## 2026-12-22: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-22, to keep the session pack under 36 KB; newest first.
+
+- Each thing the engine waits on a person for is now held by name and asked for once a week: meetings with no tap, drafts nobody sent, and the lapsed canon review. (2026-12-22)
+- 2026-12-22 The printed run says why each missing number is missing; `--count` stops at 8; lines Krish reads say answers-engine; the protocol copy is current.
+
 ## 2026-12-19: older NOW.md lines
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-19, to keep the session pack under 36 KB; newest first.
