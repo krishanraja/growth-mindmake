@@ -245,7 +245,9 @@ export const meetingsServed = capabilities => capabilities?.features?.meetings =
  * The held meetings in the context, with their coverage. `served` when the
  * part and its coverage line are there and available; `unavailable` with
  * Control Center's reason otherwise. A meeting that does not parse is left
- * out and counted, never guessed. Pure.
+ * out and counted, never guessed. `unnamed` is when each meeting nobody can
+ * name was held, only where Control Center says those are the one thing
+ * missing (features.unnamed_meeting_times, protocol 1.61.0), else null. Pure.
  */
 export function readMeetings(context) {
   const cov = (Array.isArray(context?.coverage) ? context.coverage : []).find(c => c?.source === 'meetings');
@@ -268,7 +270,25 @@ export function readMeetings(context) {
     const tie = t ? { network_tier: typeof t.network_tier === 'string' ? t.network_tier.slice(0, 40) : null, known_since: typeof t.known_since === 'string' && Number.isFinite(Date.parse(t.known_since)) ? t.known_since : null } : null;
     meetings.push({ meeting_id: m.meeting_id, contact_id: contact, held_at: m.held_at, good: m.good, origin_path: known ? path : 'unknown', tie });
   }
-  return { state: 'served', meetings, complete: cov.complete === true && dropped === 0, reason: dropped ? 'meetings_unreadable' : cov.complete === true ? null : (typeof cov.reason === 'string' ? cov.reason.slice(0, 80) : 'incomplete'), dropped, unknown_paths: unknownPaths };
+  return { state: 'served', meetings, complete: cov.complete === true && dropped === 0, reason: dropped ? 'meetings_unreadable' : cov.complete === true ? null : (typeof cov.reason === 'string' ? cov.reason.slice(0, 80) : 'incomplete'), dropped, unknown_paths: unknownPaths, unnamed: dropped ? null : unnamedTimes(cov) };
+}
+
+/** When each meeting nobody can name was held, or null unless every one is a time Control Center gave for this one gap. */
+function unnamedTimes(cov) {
+  const times = cov.unnamed_held_at;
+  if (cov.complete === true || cov.reason !== 'meetings_not_all_kept' || !Array.isArray(times) || !times.length) return null;
+  return times.every(t => typeof t === 'string' && Number.isFinite(Date.parse(t))) ? times : null;
+}
+
+/**
+ * The read as it stands for one London week [start, end): whole when the only
+ * meetings missing are ones nobody can name and none of them was held that
+ * week, else as it came. A week that holds one stays unknown. Pure.
+ */
+export function readFor(read, { start, end }, londonDate) {
+  if (read?.state !== 'served' || read.complete || !read.unnamed) return read;
+  const inWeek = read.unnamed.filter(t => { const d = londonDate(t); return d >= start && d < end; });
+  return inWeek.length ? { ...read, unnamed: inWeek } : { ...read, complete: true, reason: null, unnamed: null };
 }
 
 /** His good meetings held in the London week [start, end), by recorded path, and how many there are still unanswered. Pure. */

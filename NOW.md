@@ -28,11 +28,11 @@ The leaders who buy Mindmake's paid proofs. This is the engine that fills Krish'
 
 Lifecycle: building. The detail is in `README.md`.
 
-- The daily dispatch runs live: Control Center wakes it at about 05:10 UTC and again when a row of Krish's widget runs low, and a merge to main that changes `src/` runs it at once. It prepares the five rows, Jonny's pitches and invites and the stage forms, and reports the number, the bookings and the engine's state (README.md).
+- The daily dispatch runs live: Control Center wakes it at about 05:10 UTC and again when a row of Krish's widget runs low, and a merge to main that changes `src/` runs it at once. It prepares the five rows, Jonny's pitches and invites and the stage forms, and reports the number (README.md).
 - Nothing here sends, posts or spends. Control Center drafts Jonny's pitches into Jonny's Gmail each day for Jonny to send; every other action waits on Krish's own press, and an approved exact email runs only through Control Center's shared executor.
-- **The number has gone unread.** It comes from Krish's one tap after each meeting (protocol 1.10.0). In every run sampled (one a day, 28 November to 21 December) good meetings read as missing. Run 262 (22 December) gave the cause: Control Center could not vouch for every held meeting; no missing tap was reported. Podcasts booked and stages confirmed read as measured.
-- **Sending is the gap.** In the same runs no prepared draft was sent; all waiting sit in Jonny's box.
-- The current week's spec is unsigned, so every run holds `spec_unsigned` and runs on today's settings, raised to the policy's bounds at U5. The 9 November spec expired unsigned on 15 November. Nothing has switched to Phase 5's enforcing route.
+- **The number has gone unread** since 28 November. It comes from Krish's tap after each meeting. Run 262 (22 December) gave the cause: Control Center could not vouch for every held meeting. It now dates each one it cannot name and asks him who was in it (protocol 1.61.0); only a week that holds one stays unread. Podcasts booked and stages confirmed read as measured.
+- **Sending is the gap.** In every run sampled (28 November to 21 December) no prepared draft was sent; all waiting sit in Jonny's box.
+- The current week's spec is unsigned, so every run holds `spec_unsigned` and runs on today's settings, raised to the policy's bounds at U5. Nothing has switched to Phase 5's enforcing route.
 - In shadow, never evidence: the crew's lints and checks, the stages moved out of Control Center (plan section 12) and the Reader Check.
 
 ## What changed recently
@@ -44,7 +44,7 @@ Lifecycle: building. The detail is in `README.md`.
 
 - Next (2026-12-22): A session reads the reason code for good meetings in the next live run and clears it in Control Center; done when it reads as measured.
 - Waiting on Jonny: sending or binning those drafts.
-- Waiting on Krish: signing the current week's spec on their list; whether sourcing gets a seat in the research round; Google Analytics settings (key event `brief_submit`, custom dimensions `brief_route` and `brief_step`).
+- Waiting on Krish: signing the current week's spec on their list, which also names the drafts and the canon review; whether sourcing gets a seat in the research round; Google Analytics settings (key event `brief_submit`, custom dimensions `brief_route` and `brief_step`).
 - North Star check (2026-12-22): holds.
 
 ### Existing integration gates to retain
@@ -54,7 +54,7 @@ Lifecycle: building. The detail is in `README.md`.
 - The Reader Check on a live report's drafts (`npm run reader -- brief --report <file>`), on a machine that keeps runtime/reader/ledger.json, so `calibrate` can score it once 20 sends are 7 days old.
 - The Canva Cowork session finishes C1 and C2, after which this engine attaches `asset_ref` to the one-sheet's link (C3).
 - Control Center's own Mindmake pilot drafts still left in his Gmail are binned from an operator session (`scripts/bin-pilot-drafts.mts` in control-center; his yes is given).
-- The pinned `APPROVED_CANON` in `contracts/growth.ts` lapsed on 15 November by decision. The snapshot route (`daily`, `plan`) and the live full engine cycle are held until Krish reviews the current canon; the rows read the live canon.
+- The pinned `APPROVED_CANON` in `contracts/growth.ts` lapsed on 15 November by decision, so the snapshot route (`daily`, `plan`) and the full engine cycle are held until Krish reviews the current canon.
 
 ## Read next
 
