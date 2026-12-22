@@ -20,7 +20,7 @@ export function validateContext(input, policy, at) {
   const snapshotAge = ageDays(snapshot.generated_at, at) * 24;
   if (snapshotAge < -0.1 || snapshotAge > policy.limits.snapshot_max_age_hours) throw new Error('Snapshot is stale or future dated');
   if (stable(snapshot.canon) !== stable(APPROVED_CANON)) throw new Error('Canon does not match the reviewed contract');
-  if (ageDays(snapshot.canon.approved_at, at) < 0 || ageDays(snapshot.canon.approved_at, at) > policy.limits.canon_max_age_days) throw new Error('Canon needs a current source review');
+  if (ageDays(snapshot.canon.approved_at, at) < 0 || ageDays(snapshot.canon.approved_at, at) > policy.limits.canon_max_age_days) throw Object.assign(new Error('Canon needs a current source review'), { code: 'canon_review_lapsed' });
   if (!snapshot.icp.defined) throw new Error('Buyer definition missing in the canonical store');
   if (!snapshot.icp.buyer_titles.some(t => t.trim())) throw new Error('Buyer definition needs explicit buyer criteria');
   if (snapshot.contacts.length > policy.limits.contacts_per_snapshot) throw new Error('Snapshot exceeds item budget');

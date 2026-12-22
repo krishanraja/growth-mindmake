@@ -5,7 +5,7 @@ import { fitActivity, fitHolds, ACTIVITY_MAX, HOLDS_MAX } from '../src/dispatch.
 // Audit gm-2 and gm-9 (14 November 2026): a full report cut its last activity lines, the AI
 // answers, the kits and the switch's readiness, and dropped holds past 40 unseen.
 const STANDARDS = ['Guest standard', 'Visibility standard', 'Room scoring', 'Pilot machine', 'Outreach briefs', 'Ingest gate', 'Focus playbooks', 'Suppression', 'Places and questions'].map(n => `${n}, in shadow: 3 agree, 0 differ.`);
-const TAIL = ['AI answers: AEO tracks 1 question from its next research run.', 'AI-answer kits from AEO-Engine: none served this run.', 'Switch readiness: signed spec no; proof runs 0 of 5; shadow reported yes; number measured no.'];
+const TAIL = ['AI answers: AEO tracks 1 question from its next research run.', 'AI-answer kits from answers-engine: none served this run.', 'Switch readiness: signed spec no; proof runs 0 of 5; shadow reported yes; number measured no.'];
 const filler = n => Array.from({ length: n }, (_, i) => `Line ${i}.`);
 
 test('a report under the cap is untouched', () => {

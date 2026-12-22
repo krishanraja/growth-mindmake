@@ -15,7 +15,7 @@
  *   --items-file the items to record, the same two shapes (record)
  *   --label      a label for what is recorded (record)
  *   --cliche     a move a spark must not repeat; repeat the flag for more (provoke, diverge)
- *   --count N    how many sparks (provoke, diverge)
+ *   --count N    how many sparks, 1 to 8 (provoke, diverge)
  *   --target     what the sparks are for (provoke, diverge)
  *   --temperament  how wild (provoke, diverge)
  *   --lane NAME  the namespace growth-mindmake:<lane> instead of growth-mindmake
@@ -65,7 +65,7 @@ export function parseArgs(argv) {
   if (op === 'challenge' && !o.idea?.trim()) throw new Usage('Divergent: challenge needs --idea.');
   if (op === 'score' && !o.ideasFile) throw new Usage('Divergent: score needs --ideas-file.');
   if (op === 'record' && !o.itemsFile) throw new Usage('Divergent: record needs --items-file.');
-  if (o.count !== undefined && !/^[1-9]\d?$/.test(o.count)) throw new Usage('Divergent: --count takes a whole number from 1 to 99.');
+  if (o.count !== undefined && !/^[1-8]$/.test(o.count)) throw new Usage('Divergent: --count takes a whole number from 1 to 8, the most Control Center takes.');
   if (o.lane !== undefined && !LANE.test(o.lane)) throw new Usage('Divergent: --lane takes lower-case letters, digits and hyphens.');
   return { op, o };
 }

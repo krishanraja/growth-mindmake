@@ -5,7 +5,7 @@ import { actionFor, caseFor, cardFor, channelOf, cleanName, companyAsWritten, fi
  * Krish, 2026-11-14: outreach drafts from AEO's cited pages, each a draft for
  * his send).
  *
- * AEO-Engine's fortnightly research finds the pages AI assistants cite when a
+ * answers-engine's fortnightly research finds the pages AI assistants cite when a
  * buyer asks one of Mindmake's questions. Control Center serves them in the
  * directive's standing as `cited_pages` (protocol 1.26.0,
  * `features.ai_answers_detail`): never a platform, never one of ours. A page an
@@ -96,7 +96,7 @@ export function citedRows({ standing, context, canon, files, at, weekGoals = [],
     const title = titleCase(cleanName(c.current_title ?? c.contacts?.title ?? ''));
     const serves = servesOf('reach_out', weekGoals);
     const reach = { value: null, band: 'unknown', basis: 'a page AI assistants cite first, not an audience', source_url: page.url, as_of: at };
-    const evidence = [{ label: 'Cited first by an AI assistant for one of Mindmake\'s buyer questions (AEO-Engine research)', url: page.url }];
+    const evidence = [{ label: 'Cited first by an AI assistant for one of Mindmake\'s buyer questions (answers-engine research)', url: page.url }];
     const card = cardFor({ c, id, name, title, company, ask: 'cited', kind: null, reach, fit, serves, canon, at, extraSources: [page.url] });
     if (!card) { held.push('thin_card'); continue; }
     const told = caseFor({ c, name, company, ask: 'cited', kind: null, reach, fit, serves, at });

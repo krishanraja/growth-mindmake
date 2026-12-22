@@ -57,8 +57,8 @@ export function weeklyKitsLine(review) {
   if (!review?.read) return null;
   const { mindmake, portfolio, dropped } = review.read, n = review.ai_answer_kits.length;
   const left = dropped ? `, ${dropped} misshapen and left out` : '';
-  if (!mindmake && !portfolio) return `AI-answer kits from AEO-Engine: none served this run${left}.`;
-  return `AI-answer kits from AEO-Engine: ${mindmake} for Mindmake and ${portfolio} for its portfolio read${left}, the best ${n} kept in this run's memory; every off-site place in them is prepared as a target by the off-site stage.`;
+  if (!mindmake && !portfolio) return `AI-answer kits from answers-engine: none served this run${left}.`;
+  return `AI-answer kits from answers-engine: ${mindmake} for Mindmake and ${portfolio} for its portfolio read${left}, the best ${n} kept in this run's memory; every off-site place in them is prepared as a target by the off-site stage.`;
 }
 
 export function weeklyReview(input, policy, at) {

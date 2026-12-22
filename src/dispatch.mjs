@@ -7,6 +7,7 @@
  * may carry out an exact approved go-live; an uncertain result is never retried.
  */
 import { readFile } from 'node:fs/promises';
+import { APPROVED_CANON } from '../contracts/growth.ts';
 import { seal, canonicalJson, payloadDigest, schemaErrors } from './guards.mjs';
 import { plan } from './orchestrator.mjs';
 import { enginePlan } from './engine.mjs';
@@ -35,6 +36,7 @@ import { pilotsShadow, pilotRows, pilotHolds, pilotLine, isWarmProposal, othersT
 import { warmFrame } from './stages/openings.mjs';
 import { morningQa, morningHolds, morningLengthLine, engineVocabulary } from './stages/morning.mjs';
 import { sendCounts, sendsLine } from './stages/sends.mjs';
+import { tapsWait, draftsWait, canonHoldDetail, canonAsk, WAIT_PREFIXES } from './stages/waits.mjs';
 import { callPreps, callPrepLine, takesCallPrep, callPrepField, callPrepAnswer, CALL_PREP_VERSION, CALL_PREP_MAX } from './stages/callprep.mjs';
 import { takesCompanyRead, companyReadRequests, companyReadLine } from './stages/company.mjs';
 import { briefsShadow } from './stages/pitches.mjs';
@@ -70,8 +72,8 @@ export const LADDER = readLadder(NORTH_STAR_TEXT);
 export const NORTH_STAR_SHA = blobSha(NORTH_STAR_TEXT);
 /** Campaign plans are the only plans prepare-action may act on (N18). Other plans (`gmg-` and later kinds) are read by their own readers. */
 export const CAMPAIGN_PREFIX = 'gmc-';
-/** Holds that record a standing ruling or a signature still his to give, rather than a problem with this run; they never make a run read as held. */
-const STANDING_HOLDS = new Set(['clone_realism_unproven', 'spec_unsigned']);
+/** Holds that record a standing ruling, or a signature, a tap or a send still a person's to give, rather than a problem with this run; they never make a run read as held. */
+const STANDING_HOLDS = new Set(['clone_realism_unproven', 'spec_unsigned', 'meetings_unanswered', 'drafts_unsent']);
 const DAY = 86400000;
 const CODE = /^[a-z][a-z0-9_]{0,63}$/;
 const CONTACT = /^[A-Za-z0-9_-]{1,64}$/;
@@ -117,6 +119,18 @@ export function londonWeek(at) {
   const today = londonDate(at), weekday = new Date(`${today}T12:00:00Z`).getUTCDay();
   const start = addDays(today, -(weekday === 0 ? 6 : weekday - 1));
   return { start, end: addDays(start, 7) };
+}
+
+/**
+ * Why an objective has no number, as a code for the run's printed outcome,
+ * which is public: the report keeps the full sentence, which can carry counts.
+ */
+export function missingCode(key, { good = null, outcomes = false } = {}) {
+  if (key === 'good_meetings') return good ?? 'unknown';
+  if (key === 'podcasts_booked' || key === 'stages_confirmed') return 'pitch_outcomes_unserved';
+  if (!outcomes) return 'outcomes_unserved';
+  if (key === 'held_intros' || key === 'qualified_conversations') return 'advisory_incomplete';
+  return key === 'paid_proofs' ? 'payment_unverified' : 'not_recorded_yet';
 }
 
 const OUTCOMES_MISSING = 'Control Center does not yet give this engine complete Mindmake outcome records (its global outcome read is still owed), so no count is claimed. A selected contact page or an Advisory booking count is never this number.';
@@ -194,7 +208,7 @@ export function readDirective(value) {
     // committed: this repository is public), and whether the engine's state may be reported (features.engine_state).
     instruction: readInstruction(d.krish_instruction),
     engine_state: d.features?.engine_state === true,
-    // 1.22.0: Mindmake's AI answers from AEO-Engine, the one specialist (Ruling, Krish, 2026-11-12), and whether they are served.
+    // 1.22.0: Mindmake's AI answers from answers-engine, the one specialist (Ruling, Krish, 2026-11-12), and whether they are served.
     ai_answers: readAiAnswers(d.ai_answers),
     ai_answers_served: d.features?.ai_answers === true || !!(d.ai_answers && typeof d.ai_answers === 'object'),
     ai_answers_readable: aiAnswersReadable(d.ai_answers),
@@ -1121,6 +1135,10 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     const today = londonDate(at);
     const launchDate = activatedOn && /^\d{4}-\d{2}-\d{2}$/.test(activatedOn) && activatedOn <= today ? activatedOn : undefined;
     let batch = null, work = null;
+    // A lapsed canon review is held with its way out, and asked for once on his list (src/stages/waits.mjs); its date and its limit stay his.
+    const canonReview = { approvedAt: APPROVED_CANON.approved_at, maxAgeDays: policy.limits?.canon_max_age_days };
+    let canonLapsed = false;
+    const heldWhy = (error, otherwise) => { if (error?.code !== 'canon_review_lapsed') return cut(error?.message ?? otherwise, 1000); canonLapsed = true; return cut(canonHoldDetail(canonReview), 1000); };
     // The cold compliance gate (GET-GOING 1.2), read back from its own files once a run, before any cold note: the snapshot
     // route's cold mode and the named_cold motion both pass it. A gate that cannot be read holds every cold note. Control
     // Center's footer is read back from its capabilities this run: only exactly the approved footer, with the one-click
@@ -1132,14 +1150,14 @@ export async function runDispatch({ cc, source, context = null, policy, registry
       try {
         batch = plan(snapshot, policy, { at, launchDate, coldGate });
         activity.push(`Read one snapshot page in dry mode: ${batch.report.examined} prospects examined, ${batch.recommendations.length} notes prepared, ${batch.report.held.length} held before drafting.${snapshot.next_cursor ? ' More prospects exist beyond this page.' : ''}`);
-      } catch (error) { holds.push({ reason: 'plan_held', detail: cut(error?.message ?? 'The bounded plan held.', 1000) }); }
+      } catch (error) { holds.push({ reason: 'plan_held', detail: heldWhy(error, 'The bounded plan held.') }); }
     } else if (!strategic) holds.push(read?.hold ?? { reason: 'source_unavailable', detail: 'No snapshot was read.' });
     const producerContext = context ?? liveWorkContext;
     if (producerContext) {
       try {
         work = enginePlan(producerContext, policy, registry, { at, launchDate, coldGate });
         activity.push(`Ran the full engine cycle dry on ${work.jobs_examined} supplied jobs: ${work.items.length} prepared, ${work.held.length} held.`);
-      } catch (error) { holds.push({ reason: 'engine_cycle_held', detail: cut(error?.message ?? 'The full engine cycle held.', 1000) }); }
+      } catch (error) { holds.push({ reason: 'engine_cycle_held', detail: heldWhy(error, 'The full engine cycle held.') }); }
     } else if (mode === 'live') holds.push({ reason: 'engine_context_unavailable', detail: 'The shared protocol does not provide a usable complete selected-job context. No full producer coverage is claimed.' });
     // What the gate held this run, and what of it is still open, by name; said only when it held a cold note.
     const coldHeld = [...(batch?.report?.held ?? []), ...(work?.held ?? [])].filter(h => isColdHold(h.reason)).length;
@@ -1237,9 +1255,15 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     };
     const week = weekSpec({ weekOf: thisWeek.start, decisions: decisionsRead, policy, specFor, finish: finishProposal, expiresAt: w => londonMidnight(addDays(w, 7)), ask });
     let answer = null, goodObjective, origin_candidates = null;
+    // What waits on a person this week, one ask each; posted after the week's recovery play is settled, so a reminder never takes its place.
+    const waits = [], askBy = { weekOf: thisWeek.start, expiresAt: londonMidnight(thisWeek.end), decisions: decisionsRead ?? [] };
+    let goodMissing = null;
     if (taps) {
       const count = countGood(taps.meetings, lastWeek, londonDate);
       goodObjective = tappedObjective({ read: taps, count, lastWeek, midnight: londonMidnight, timezone: TIMEZONE });
+      goodMissing = !taps.complete ? 'meetings_read_incomplete' : 'meetings_unanswered';
+      const wait = due ? tapsWait({ count, lastWeekOf: lastWeek.start, ...askBy }) : null;
+      if (wait) { holds.push(wait.hold); waits.push(wait.proposal); }
       activity.push(tappedLine({ read: taps, count, lastWeekOf: lastWeek.start, lastTarget: ladderTarget(ladder, lastWeek.start), thisTarget, targetSource, northStar: directive.north_star }));
       origin_candidates = originCandidates({ meetings: taps.meetings, context: suppliedContext, paths: pathsFor(capabilities) });
       const open = new Set(taps.meetings.filter(m => m.good === null && m.origin_path === null && m.contact_id !== null).map(m => m.contact_id)).size;
@@ -1256,6 +1280,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
       if (answer === viaAsk && answer.state === 'digest_mismatch') holds.push({ reason: 'amended_digest_mismatch', detail: "The Monday ask's amended answer does not match its digest, so it was not counted." });
       activity.push(goodMeetingsLine({ answer, lastWeekOf: lastWeek.start, lastTarget: ladderTarget(ladder, lastWeek.start), thisTarget, targetSource, northStar: directive.north_star }));
       if (tapped) activity.push(`Held meetings: served at 1.10.0 but not usable this run (${tapped.reason}), so the Monday ask stands in.`);
+      goodMissing = `ask_${answer.state}`;
       goodObjective = goodMeetingsObjective({ answer, lastWeek, thisWeek, midnight: londonMidnight, timezone: TIMEZONE });
       // His Monday answer, counted, closes the Monday ask (N02).
       if (answer === viaAsk && answer.state === 'counted') events.push({ event: 'good_meetings_counted', proposal_id: `${STOPGAP_PREFIX}${lastWeek.start}`, at, evidence_url: null });
@@ -1278,6 +1303,10 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     outcome.intensity = { urgency: gap.urgency, raised: intense.raised.length };
     const booked = suppliedContext ? bookings({ context: suppliedContext, at, weekStart: thisWeek.start, londonDate, addDays }) : null;
     activity.push(bookingLine(booked, visibilityTargets(policy)));
+    // Drafts nobody sent for a week are held by name and asked for once (src/stages/waits.mjs); the engine sends and bins nothing.
+    const unsent = suppliedContext ? draftsWait({ drafts: suppliedContext.records?.drafts, at, ...askBy }) : null;
+    if (unsent) { holds.push(unsent.hold); waits.push(unsent.proposal); }
+    if (canonLapsed) waits.push(canonAsk({ ...canonReview, ...askBy }));
     // I-05: the meetings ahead, read tolerantly where served and counted in shadow (protocol 1.28.0).
     const ahead = suppliedContext ? upcomingLine(readUpcoming(suppliedContext, capabilities?.features)) : null;
     if (ahead) activity.push(ahead);
@@ -1391,6 +1420,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     const recovery = await recoveryStep({ cc, capabilities, mode, held, urgency: gap.urgency, proposals: mapped.proposals, decisions: decisionsRead, recent, weekOf: thisWeek.start, gap: gapNow, expiresAt: londonMidnight(thisWeek.end), finish: finishProposal });
     if (recovery.proposal) mapped.proposals.unshift(recovery.proposal);
     activity.push(...recovery.lines);
+    mapped.proposals.unshift(...waits.filter(Boolean).map(finishProposal));
     const weekChange = mapped.proposals.find(p => p.proposal_id.startsWith('gmi-'))?.title ?? strategic?.review?.experiment ?? null;
     const consensus = await consensusStep({ cc, capabilities, mode, held, change: weekChange, recent, weekOf: thisWeek.start });
     activity.push(...consensus.lines);
@@ -1461,13 +1491,13 @@ export async function runDispatch({ cc, source, context = null, policy, registry
       try { const { line } = shadow({ context: suppliedContext, canon: rowsRun?.canon ?? null, at, sent: !!suppressed.fields }); if (typeof line === 'string' && line) activity.push(line); }
       catch { activity.push(`${shadow.name}: could not be read this run, so it says nothing rather than a guess.`); }
     }
-    // 1.22.0: Mindmake's AI answers are AEO-Engine's: one line, and the weekly plan's questions to AEO when none are on file.
+    // 1.22.0: Mindmake's AI answers are answers-engine's: one line, and the weekly plan's questions to AEO when none are on file.
     // The recent reports say which exact lists it already asked for (their digest marks), so a digest that never meets never asks every day.
     activity.push(...await answersStep({ cc, standing: directive.ai_answers, served: directive.ai_answers_served, readable: directive.ai_answers_readable, detail: directive.ai_answers_detail, capabilities, mode, context: suppliedContext, canon: rowsRun?.canon ?? null, reports: recent }));
     // 1.26.0, features.ai_answers_detail (Ruling, Krish, 2026-11-13): AEO's win kits, read and kept in memory only; their off-site places are prepared targets (src/stages/offsite.mjs), and the report carries counts.
     if (directive.ai_answers_served && directive.ai_answers_readable) {
       try { const line = weeklyKitsLine(weeklyAnswerKits({ standing: directive.ai_answers, detail: directive.ai_answers_detail })); if (line) activity.push(line); }
-      catch { activity.push('AI-answer kits from AEO-Engine: could not be read this run, so none are carried.'); }
+      catch { activity.push('AI-answer kits from answers-engine: could not be read this run, so none are carried.'); }
     }
     // The Phase 5 switch (src/crew/switch.mjs): one readiness line every run. Only this week's signed spec with
     // `enabled: true`, five proof runs, the shadow lines and the number measured make the crew hold what it finds.
@@ -1478,8 +1508,8 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     const way = route(readyNow, { mode, revision });
     if (way.line) activity.push(way.line);
     if (way.enforce) {
-      // His own signing asks are never held by the crew: they are how he turns the route off. Nor are the engine's asks of him (a check-in, a starved lane).
-      const held = enforce({ proposals: mapped.proposals, findings: crew.findings, exempt: id => [SPEC_PREFIX, STOPGAP_PREFIX, CHECK_IN_PREFIX, STARVED_PREFIX].some(x => id.startsWith(x)) });
+      // His own signing asks are never held by the crew: they are how he turns the route off. Nor are the engine's asks of him (a check-in, a starved lane, what waits on a person).
+      const held = enforce({ proposals: mapped.proposals, findings: crew.findings, exempt: id => [SPEC_PREFIX, STOPGAP_PREFIX, CHECK_IN_PREFIX, STARVED_PREFIX, ...WAIT_PREFIXES].some(x => id.startsWith(x)) });
       mapped.proposals = held.kept;
       holds.push(...held.holds);
       activity[activity.indexOf(crew.lines[0])] = crew.enforcedLine();
@@ -1519,7 +1549,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     // A live run that read nothing to plan from is held by its class (F48): the report says degraded, and the attempt says why, never succeeded.
     // A synthetic run is a harness for one path, so it keeps reporting how the protocol went.
     outcome.held = mode !== 'live' ? null : !snapshot && !strategic ? (capabilities?.features?.context ? 'context_unread' : 'nothing_read') : holds.some(h => h.reason === 'nothing_prepared') ? 'nothing_prepared' : null;
-    outcome.report = { status: report.status, payload_sha256: report.payload_sha256, proposals: report.proposals.length, walled: report.proposals.filter(p => p.wall !== 'none').length, holds: report.holds.map(h => h.reason), objectives: report.objectives.map(o => ({ key: o.key, availability: o.availability })), replayed: null };
+    outcome.report = { status: report.status, payload_sha256: report.payload_sha256, proposals: report.proposals.length, walled: report.proposals.filter(p => p.wall !== 'none').length, holds: report.holds.map(h => h.reason), objectives: report.objectives.map(o => ({ key: o.key, availability: o.availability, ...(o.availability === 'missing' ? { reason: missingCode(o.key, { good: goodMissing, outcomes: !!outcomes }) } : {}) })), replayed: null };
     if (readFailures.length) outcome.report.read_failures = readFailures;
     phase = 'report';
     let ack = null;
