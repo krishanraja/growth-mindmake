@@ -6,6 +6,13 @@ The dated records of this engine's sessions, newest first. NOW.md names this fil
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-22, to keep the session pack under 36 KB; newest first.
 
+- Run 266 (22 December, 05:11 UTC) reads every held meeting again: good meetings now waits only on Krish's good or not good tap (`meetings_unanswered`), no longer on meetings nobody could name. (2026-12-22)
+- 2026-12-22 A pull request merges itself only when no check on its commit has failed or is still running, whatever its name, and never when it is labelled keep. The plan and the brief no longer say Control Center owes Lane A, the free-brief exclusions, the cold footer or the instruction read: the protocol copy serves them, and a test holds the owed list to it. Lane A waits on a signed week spec with it on and a batch filed with Control Center.
+
+## 2026-12-22: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-22, to keep the session pack under 36 KB; newest first.
+
 - What waits on Krish is said in the words of the one ask his list shows, the week's spec first, never behind it where he does not see it; with no plan there, the first is an ask of its own ahead of the rows. (2026-12-22)
 - 2026-12-22 A meeting nobody can name leaves only its own week unread. The protocol copy is Control Center's 1.61.0 bundle.
 

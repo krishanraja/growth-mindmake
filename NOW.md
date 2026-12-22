@@ -42,7 +42,7 @@ Lifecycle: building. The detail is in `README.md`.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-22): A session reads good meetings in the first live run after Control Center's next calendar read; done when it reads as measured.
+- Next (2026-12-22): Krish taps good or not good on each held meeting on their Control Center list, and a session reads the next live run; done when good meetings reads as measured.
 - Waiting on Jonny: sending or binning those drafts.
 - Waiting on Krish: signing the current week's spec on their list, which also names the drafts and the canon review; whether sourcing gets a seat in the research round; Google Analytics settings (key event `brief_submit`, custom dimensions `brief_route` and `brief_step`).
 - North Star check (2026-12-22): holds.
