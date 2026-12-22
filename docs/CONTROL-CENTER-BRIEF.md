@@ -118,28 +118,27 @@ The full spec is `docs/control-center/ENGINE-PROTOCOL.md`, with the report and d
 
 ## Still owed by Control Center, and what it has served since
 
-Still owed, as of 14 November 2026:
+Still owed, as of 22 December 2026:
 
 - A context that stops growing toward the engine's answer limit (asked 18 November 2026). Every live run from 17 November read no context because the answer had passed 4,500,000 characters, as it passed 2,000,000 on 27 October. The engine now reads up to 16,000,000 and prints an answer's size when it passes that, but the context keeps growing with every record. Control Center trims what the engine never reads, or pages the large parts, so one answer stays well under the limit.
 - The refusal flags its judges set but do not store or serve: a stage's `pay_to_play` and `generic_take`, and a guest's wrong-show judgment. The engine now judges stages and guests on their served axes alone (plan section 12, M3 to M5), so a stage or guest refused only on one of these flags is not refused by the engine; none was on record at the 27 October readback, and the shadow lines count such cases as `flag_not_served` and `show_fit_not_served`.
 - The Gmail draft readback close.
-- A read of Krish's open instruction, and its acks, through the connector for the daily credits session (below, "Krish's instruction and the engine's state").
-- For the cold compliance gate (docs/GET-GOING.md 1.2; asked 15 November 2026), each behind its own feature flag at a protocol minor, and read by the engine only where served:
-  - who took the free brief, `records.brief_takers` as `[{ contact_id }]` with its coverage line (Rulings, Krish, 2026-11-13: suppressed from every lane while their brief record exists). The engine reads it already (src/stages/compliance.mjs `briefTakers`) and puts each person in every lane's `never` and in the suppression list it sends; until it is served, every cold note is held as `brief_takers_unread`;
-  - the old Instantly and Apollo opt-outs filed as do-not-contact, so every lane honours them by `contacts.status`; the engine's own import (`npm run compliance -- import`) keeps digests only and checks cold recipients against them;
-  - for a cold recipient, the domain of the address on file (never the address), so the gate can tell a company domain from webmail;
-  - the compliance footer added at draft time (entity, registered address from private config, opt-out, source), in Krish's approved words, whose digest the gate reads from config/compliance.json.
 
-- For Lane A, Krish's personal asks (docs/GET-GOING.md 1.11; asked 8 December 2026, Mindmake M1 of the plan he approved that day), behind `features.lane_a` at protocol 1.60.0, the next minor after 1.59.0 (`LANE_A_VERSION` in src/stages/asks.mjs; the engine runs the lane only where both are served, and if Control Center ships it under another minor that one constant changes), read by the engine only where served:
+Served since it was asked, each read by the dispatch only where its flag says so:
+
+- Lane A, Krish's personal asks (docs/GET-GOING.md 1.11; asked 8 December 2026, Mindmake M1 of the plan he approved that day): served at protocol 1.60.0 behind `features.lane_a`, to this engine alone (docs/control-center/ENGINE-PROTOCOL.md, "Lane A: his personal asks"). `LANE_A_VERSION` in src/stages/asks.mjs names that version, and the engine runs the lane only where both are served. What was asked, and is served:
   - the private batch in the context as `lane_a`: `{ version: 1, lane: "lane_a", batch, approved_lines, send_window: { opens_at, closes_at }, asks: [{ contact_id, order: "past_client" | "network", subject, body }] }`, filed privately (the recipients, the notes and his approved offer lines never enter this public repository);
   - a version 2 email action for his own box that carries `lane: "lane_a"`, `ask_ref` (`ask_` and 16 hex, opaque) and `send_window`, accepted on a send proposal off the rows, and drafted into his Gmail under the job `lane_a`, which is never binned after 3 days (the morning lane's bin, api/_pitchDrafts.ts);
   - the batch approval, a strategy proposal `gmab-<batch>` whose exact words list each note's proposal id, ask ref and payload digest with the send window: his Clear lets Control Center draft exactly those notes, and each is still sent by his own press in Gmail;
   - which approval binds a draft: the batch approval alone. His one Clear on `gmab-<batch>` binds every note it lists, each to its own payload digest; Control Center drafts a note only when its proposal id and digest are in an approved batch, and shows the notes (send proposals `gmq-<id>`) inside that one item on his list, never as fifteen asks of their own. A note whose words changed gets a new digest and waits for a new batch approval. The send itself is his press in Gmail, never Control Center's executor;
   - each Lane A draft's `ask_ref` on its `drafts` row (job `lane_a`), so sent, replied and booked join to the ref;
-  - behind `features.revenue_by_ref`, `records.revenue_events` as `[{ ask_ref, paid_at }]` for payments whose Stripe payment link carried `ask_ref` in its metadata; until then the engine reports paid as unknown, never zero.
-
-Served since it was asked, each read by the dispatch only where its flag says so:
-
+  - behind `features.revenue_by_ref`, `records.revenue_events` as `[{ ask_ref, paid_at }]` for payments whose Stripe payment link carried `ask_ref` in its metadata, or null when a read failed, which the engine reports as paid unknown, never zero.
+- Krish's open instruction, and its acks, through the connector: `get_engine_instruction` and `ack_engine_instruction`, on his own connections (below, "Krish's instruction and the engine's state").
+- For the cold compliance gate (docs/GET-GOING.md 1.2; asked 15 November 2026), each read by the engine only where a run's capabilities carry its flag:
+  - who took the free brief, `records.brief_takers` as `[{ contact_id }]` with its coverage line (`features.brief_takers`, 1.41.0; Rulings, Krish, 2026-11-13: suppressed from every lane while their brief record exists). The engine (src/stages/compliance.mjs `briefTakers`) puts each person in every lane's `never` and in the suppression list it sends; where it is null or absent, every cold note is held as `brief_takers_unread`;
+  - for a cold recipient, the domain of the address on file, never the address (`email_domain` in `records.eligibility`, `features.eligibility`, 1.42.0), so the gate can tell a company domain from webmail;
+  - the compliance footer added at draft time, in Krish's approved words, by its digest (`cold_email.footer_sha256`, `features.cold_email`, 1.39.0), which the gate compares with config/compliance.json;
+  - nothing to file from the old Instantly and Apollo lists: Krish's word on 15 November 2026 is that nobody in them had opted out (docs/RULINGS.md). The engine's own import (`npm run compliance -- import`) stays.
 - Done (14 November 2026, control-center #803 and #806): two connector tools for the daily credits session, `get_route_gaps` (the stages with no booking route, never an address) and `file_found_route` (a route the session found, recorded only by the found_routes rules, answered `recorded` or a reason code). docs/CREDITS-SESSION.md uses them.
 - Global outcome reads from Control Center's own deals (qualified conversations, paid proofs): `GET .../outcomes` with `features.outcomes`, read by `outcomeScorecard` in src/strategy.mjs, so the engine computes nothing from a page.
 - Done: a read of this engine's own latest live reports, newest first (`GET .../reports?recent=<n>`, `features.recent_reports`, krishanraja/control-center#589), each with only `run_id`, `accepted_at`, `status` and `activity`. The Phase 5 switch counts its proof runs from it (`readProofRuns` in src/crew/switch.mjs) and reads nothing where it is not served.
@@ -190,7 +189,7 @@ Ruling (Krish, 2026-11-11): every growth engine's priorities, obsessions, next s
 - **The state.** `priorities` from the run's own numbers (good meetings against this week's rung and the ladder's last, the ruled visibility targets against bookings, the volume urgency sets, starved lanes); `obsessions` only from Krish's quoted lines in docs/NORTH_STAR.md; `next_steps` from the first unticked step of docs/GET-GOING.md and NOW.md's Next line (the fold's `- Next (date):` or `- **Next:**`) clause by clause, then its `Waiting on Krish:` items, with who each waits on; a step whose own deadline ("by 5 Nov", "on Monday 9 November") has passed is left out. A field with no source is left out; a line over 200 characters is left out, never cut.
 - **When.** Only where the directive says `features.engine_state` and Control Center's capabilities list 1.20.0; the report is then raised to 1.20.0. Before that the engine still acts on an instruction it is sent and names it by id, and sends none of the new fields.
 - **A second wake the same day** is already its own run: each wake's `--kind` carries the workflow run number, so its `run_id` is new, and a re-run of the same wake reuses its report.
-- **Still owed by Control Center.** The daily credits session (docs/CREDITS-SESSION.md) has no read of his open instruction through the connector and no way to ack it, so until Control Center serves one, the dispatch alone acts on it and acks it.
+- **Through the connector.** Control Center serves `get_engine_instruction` and `ack_engine_instruction` on Krish's own connections, so a session here, the daily credits session (docs/CREDITS-SESSION.md) included, can read his open instruction and ack it. The dispatch still acts on it and acks it in its own run.
 
 ## Acceptance
 
