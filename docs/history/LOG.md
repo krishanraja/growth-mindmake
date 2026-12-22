@@ -6,6 +6,13 @@ The dated records of this engine's sessions, newest first. NOW.md names this fil
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-22, to keep the session pack under 36 KB; newest first.
 
+- What waits on Krish is said in the words of the one ask his list shows, the week's spec first, never behind it where he does not see it; with no plan there, the first is an ask of its own ahead of the rows. (2026-12-22)
+- 2026-12-22 A meeting nobody can name leaves only its own week unread. The protocol copy is Control Center's 1.61.0 bundle.
+
+## 2026-12-22: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-22, to keep the session pack under 36 KB; newest first.
+
 - A live run after the last merge showed the good meetings number is missing because Control Center could not vouch for every held meeting, with no missing tap reported. (2026-12-22)
 - 2026-12-22 That case is now its own hold, with the reason and what clears it, and the printed run gives the reason by code.
 
