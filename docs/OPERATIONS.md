@@ -7,6 +7,8 @@ approved-action flow. [RELEASE.md](RELEASE.md) owns completion status;
 
 ## Release the trusted-distribution cycle
 
+These steps apply to a separately authorised consumer rollout. For the current meeting report, start with [the release record](RELEASE.md) and [the normal dispatch](#control-center-daily-dispatch). Inspect the existing receipt to verify a merge. Do not start a new job to prove the previous one ran.
+
 1. Verify the Control Center repository, production project/domain, database
    binding and current known-good deployment together. Record the exact rollback
    revision privately. Obtain the named production-release approval.
@@ -88,7 +90,7 @@ Write-enabled commands describe future consumer execution. Do not run them again
 
 Daily and weekly execution remain explicit manual modes. Dry run is the default. A write-enabled mode belongs only to a separately authorised consumer rollout after the handoff is implemented. Unsupported endpoints remain consumer-pending; do not switch credentials, invent a source or silently omit the missing behaviour.
 
-The manual Actions workflow exposes engine, daily, readiness, weekly-review and dispatch modes. Its default complete engine mode is dry, and readiness and dispatch refuse the commit option. It publishes no private artifact and keeps no schedule of its own; it starts on its own only on Control Center's daily `cc-growth-directive` wake-up and on a merge to main that changes `src/`, and both run the dispatch job below.
+The Actions workflow defaults to a dry `engine` run. `readiness` and `dispatch` both refuse `--commit`. Readiness is read-only. A dispatch still journals an attempt and can post a report. Even a synthetic dispatch uses its configured service. Use the local stand-in through `node --test tests/dispatch.test.mjs tests/meeting-coverage.test.mjs tests/regression/dispatch-held.test.mjs` to exercise the protocol without operational access.
 
 ## Control Center daily dispatch
 
