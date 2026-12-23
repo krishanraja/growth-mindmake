@@ -1,5 +1,15 @@
 # Control Center brief: growth-mindmake
 
+## Current operating boundary, 23 December 2026
+
+The regular dispatch and the source refresh both use the [shared protocol](control-center/ENGINE-PROTOCOL.md). The CLI journals attempts and reports without `--commit`. That flag belongs to older producer commands and `dispatch` rejects it. Even `--synthetic` uses the configured protocol service. For an offline check use the [local protocol tests](../tests/regression/dispatch-held.test.mjs).
+
+A source refresh can replace proposals that cite moved files. It leaves earlier approvals, research and tracked questions alone. An ordinary wake may use the shared executor only for the exact action Krish approved. The [operator guide](OPERATIONS.md#control-center-daily-dispatch) distinguishes the two merge routes, a human run and a regular wake.
+
+For [meeting coverage](OPERATIONS.md#meeting-coverage), the engine counts a held meeting once in its London week. Control Center records the verdict and fixes the primary source. A positive without a known path counts towards the weekly total and remains unattributed. The private report exposes unanswered meetings and expiring reviews. The engine never answers for Krish.
+
+## Protocol history
+
 **The five rows, 2026-10-26 (protocol 1.6.0):** when Control Center's
 capabilities list 1.6.0 and `rows`, the dispatch adds up to 30 row proposals for
 Krish's home screen widget (six a row; eight a row at U3 and above with no signed
@@ -13,7 +23,7 @@ its daily caps. Before Control Center serves 1.6.0 the report is 1.2.0 and
 unchanged; at protocol 1.21.0 it served every version from 1.0.0 (the versions in force now are in docs/control-center/ENGINE-PROTOCOL.md; 1.21.0 adds only growth-makeyourmindup's inspiration instructions, so this engine spoke up to 1.20.0 then). Doctrine:
 playbook 11; contract: docs/control-center/ENGINE-PROTOCOL.md.
 
-**Current implementation, 2026-10-22:** the additive shared protocol provides
+**Implementation on 22 October 2026.** The additive shared protocol provides
 capability-negotiated context and complete outcome windows. The producer uses
 native records and a 70/30 distribution/direct-learning allocation, with replies
 and commitments first. Approved plans yield exact finished actions; the shared
@@ -70,18 +80,14 @@ The full spec is `docs/control-center/ENGINE-PROTOCOL.md`, with the report and d
 - Bearer: `Authorization: Bearer $CONTROL_CENTER_ENGINE_TOKEN`. This is a `gen1_` token issued for this engine alone. Control Center keeps only its SHA-256, and it opens this engine's routes and no others.
 - Transport: HTTPS only. Follow no redirects, use bounded timeouts, and read back before retrying any write.
 
-**Every run, in this order:**
-1. `POST {base}/api/growth/engines/mindmake/attempts` with `status: started`, before reading any source.
-2. `GET {base}/api/growth/engines/mindmake/directive` returns today's `next_action`, your objectives with their targets and latest values, his decisions of the last seven days, and the walls.
-3. Do the work, inside the walls. The rule, word for word: "Nothing sends, posts, spends, deletes or changes a permission without a decision from Krish whose payload_sha256 matches what you are about to do."
-4. `POST {base}/api/growth/engines/mindmake/reports` with header `Idempotency-Key: {run_id}`. The body is the report envelope:
-   - `schema_version` (the version you speak: this engine sends the newest version any field it carries needs, 1.20.0 when it reports its state), `engine_id`, `product_slug`, `run_id`, `mode`, `observed_at`, `source`, `status`
-   - `objectives[]`, `activity[]`, `proposals[]`, `events[]`, `holds[]`
-   - `payload_sha256`: the SHA-256 of the canonical JSON without that field, with keys sorted at every depth and no whitespace
+**Order of a live dispatch**
 
-   An unknown field is refused, never dropped. Then `GET .../reports/{run_id}` and compare the digest.
-5. `POST .../attempts` again with the terminal state (`succeeded`, `failed` with a lower_snake `error_code`, or `unknown`) and `finished_at`. A terminal record never changes.
-6. `GET {base}/api/growth/engines/mindmake/decisions?since={last run}` returns his yes and no, each with the `payload_sha256` it was made on. Act on a yes only when that digest equals the payload you are about to use. A changed payload is a new ask, and it goes back to him by itself when you report it.
+1. Journal a started attempt before reading any source. Read today's directive and check for an existing report under the same run id. Verify its identity, body and digest before reuse. A replay stops here after journalling the result.
+2. Read capabilities. Only explicit `active` permits work. A held engine can report its hold and any blocked instruction acknowledgement. Paused, inactive or unconfirmed activation stops the live run.
+3. Read decisions and the served context within the current limits. The rule remains "Nothing sends, posts, spends, deletes or changes a permission without a decision from Krish whose payload_sha256 matches what you are about to do."
+4. Submit one report with `Idempotency-Key: {run_id}`. Use the schema version required by the fields sent, including the identity, mode, source, time, status, objectives, activity, proposals, events and holds. Compute `payload_sha256` from the canonical body without that field. Read the stored report back once and verify the body against the digest. A lost acknowledgement never justifies a resend.
+5. On an ordinary successful readback, check the last seven days of decisions against the reported proposals. A changed payload needs a new decision. A held engine stops after its hold report.
+6. Journal one terminal result under the same attempt id with `finished_at`. The states are `succeeded`, `failed` and `unknown`. A terminal record never changes.
 
 **How proposals and readings are judged.**
 - A proposal behind a wall (`spend` with its `amount_usd`, `send` or `post` with its `exact_payload`, or `strategy`) goes on Krish's one list on Home, where Clear approves it, Purge declines it and Bump defers it a day.
@@ -89,7 +95,7 @@ The full spec is `docs/control-center/ENGINE-PROTOCOL.md`, with the report and d
 - Unknown is `value: null` with a `reason`, never zero. A measured zero is `0`.
 - `mode: synthetic` is stored and read back but never touches his numbers or his list. Use it to prove your client before Krish switches you on. A live report is refused (409 `engine_inactive`) until he does.
 
-**The wake-up.** Control Center wakes you once a day around 06:10 London with `repository_dispatch` of type `cc-growth-directive`, whose `client_payload` is `{ directive_id, engine_id }`, ids only (an instruction's wake adds its `instruction_id`, 1.20.0). It wakes you again the same day when a row of his widget runs low, and when he gives you an instruction. Add that trigger to your workflow. If you do not run on GitHub Actions, pull the directive at the start of your own run instead; it is the same directive.
+**The wake-up.** Control Center sends the daily `cc-growth-directive` at about 05:10 UTC. That is 05:10 London in winter and 06:10 in summer. Refills and instructions can also wake the engine. The `repository_dispatch` payload carries `directive_id` and `engine_id`. An instruction can add `instruction_id`. A source merge refreshes the report through the existing workflow.
 
 ## How your old handoff maps
 
@@ -103,9 +109,9 @@ The full spec is `docs/control-center/ENGINE-PROTOCOL.md`, with the report and d
 | `Capabilities` and digests | `GET capabilities`. Keep pinning your seven contract digests on your side |
 | Activation date | `capabilities.activation.activated_on`, which Krish sets when he switches you on. Never infer it |
 
-## What you build now
+## Original implementation checklist
 
-1. A Control Center client for the six calls above, behind your existing dry-run default. Writes happen only with `--commit`.
+1. A Control Center client that journals attempts and reads reports back. Only the legacy `daily`, `engine` and `weekly-review` write modes take `--commit`.
 2. The `cc-growth-directive` trigger on your runner workflow. Without it, pull the directive at the start of each run.
 3. A mapping from your Improvement and WorkItem outputs to proposals, with stable `proposal_id`s (for example `gmi-…`) and `payload_sha256` over the exact outward payload.
 4. A synthetic run that posts a report with `mode: synthetic` and reads it back. Prove it against the worked example's digest first.

@@ -4,6 +4,7 @@ The dated records of this engine's sessions, newest first. NOW.md names this fil
 
 ## 2026-12-23: meeting evidence and status
 
+- [PR #205](https://github.com/krishanraja/growth-mindmake/pull/205) fixed duplicate counts, separated unanswered weeks from measured zeros and limited what a source refresh can do. [The closeout](https://github.com/krishanraja/growth-mindmake/commit/0c0de7a89c2bff7f56aeb5a10a6cadce0dc1ec38) matches the rehearsed fold. The [release record](../RELEASE.md) holds the checks and rollback evidence.
 - Reconciled at `2f187fe`. The earlier calendar gap has a date. An unanswered meeting still leaves its own week open under [the counting rule](../NORTH_STAR.md#the-number). The 27 October handoff is historical.
 - The earlier draft backlog and dispatch checks remain in the [22 December status](https://github.com/krishanraja/growth-mindmake/blob/d1426f84ff9504c0cfd3c8187804503f6b1912a8/NOW.md). Read the current report for current holds.
 

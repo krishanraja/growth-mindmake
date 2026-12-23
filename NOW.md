@@ -2,7 +2,7 @@
 repo: krishanraja/growth-mindmake
 product: Mindmake growth engine
 as_of: 2026-12-23
-head: 2f187fe
+head: 850cd5f
 lifecycle: building
 production_url: none
 state_doc: README.md
@@ -26,7 +26,7 @@ Leaders with a decision to make can meet Krish through someone they trust. His v
 
 <!-- north-star-state {"week_of":"2026-12-21","week_target":1,"current":0,"current_as_of":"2026-11-08","current_source":"good_meetings, latest measured report","urgency":5,"urgency_reason":"no movement for 14 days"} --> **North Star number: U5, stalled.** Good meetings a week: 0 at the last measured reading (8 November 2026), against 1 this week and 20 by 29 March 2027. Everything else pauses unless it moves the number.
 
-Building. See [how the dispatch works](README.md#the-daily-control-center-dispatch).
+Building. The [meeting report update](docs/RELEASE.md) is on main. See [how to read the week](docs/OPERATIONS.md#meeting-coverage).
 
 - The dispatch counts a meeting once, shows unanswered and attributed results separately and flags reviews about to leave the list. (2026-12-23)
 - Control Center wakes the live dispatch at about 05:10 UTC, on refills and after source merges. It owns approval and execution. Jonny reviews his drafts.
@@ -35,7 +35,7 @@ Building. See [how the dispatch works](README.md#the-daily-control-center-dispat
 
 ## What changed recently
 
-- 2026-12-23 The pack dates older readings. A source refresh uses existing evidence and leaves execution and new research to the regular dispatch.
+- 2026-12-23: A duplicate could inflate the count and an older reading could look current. The pack now dates the last reading. A source refresh uses existing evidence and leaves execution and new research to the regular dispatch.
 - 2026-12-21: The momentum read is done: Control Center serves the history; runs 252 to 258 cut both sourcing searches while the pool sat flat; runs 259 and 260 grew it.
 - Older changes are in [docs/history/LOG.md](docs/history/LOG.md), word for word.
 
