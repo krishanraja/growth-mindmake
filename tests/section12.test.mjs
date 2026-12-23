@@ -32,7 +32,7 @@ async function run(ctx) {
   const reports = [];
   const cc = {
     recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0' }),
-    capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true } }),
+    capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true } }),
     context: async () => ({ ok: true, context: ctx }),
     decisions: async () => [], postReport: async rep => { reports.push(rep); return { replayed: false }; }, readReport: async () => reports.at(-1),
   };

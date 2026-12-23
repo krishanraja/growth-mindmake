@@ -173,11 +173,11 @@ export function askFor(onFile, body, asked = null) {
  * already asked for: an exact list asked for once whose digest still differs is not asked again, and the line that
  * says so carries the mark too, so it stays in the recent reports until the plan changes. Never throws.
  */
-export async function answersStep({ cc, standing, served, readable = true, detail = false, capabilities, mode, context, canon, reports = null }) {
+export async function answersStep({ cc, standing, served, readable = true, detail = false, capabilities, mode, refreshOnly = false, context, canon, reports = null }) {
   if (!served) return [];
   if (!readable) return ['AI answers: Control Center could not read the standing this run, so answers-engine was not asked.'];
   const lines = [answersLine(standing)];
-  if (mode !== 'live' || capabilities?.features?.ai_answers !== true) return lines;
+  if (refreshOnly || mode !== 'live' || capabilities?.features?.ai_answers !== true) return lines;
   const onFile = standing?.request ?? null;
   const body = answersRequest({ context, canon });
   const why = askFor(onFile, body, askedMarks(reports));

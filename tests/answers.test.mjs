@@ -43,6 +43,8 @@ test('a live run asks AEO once when no request is on file, and never when one is
   assert.match(lines[1], /^Asked answers-engine to track \d+ of Mindmake's planned questions from its next research run\.$/);
   await answersStep({ cc, standing: standing({ request: { id: 'x', state: 'open', questions: 3 } }), served: true, capabilities, mode: 'live', context, canon });
   await answersStep({ cc, standing: standing(), served: true, capabilities, mode: 'synthetic', context, canon });
+  const refresh = await answersStep({ cc, standing: standing(), served: true, capabilities, mode: 'live', refreshOnly: true, context, canon });
+  assert.deepEqual(refresh, [answersLine(standing())], 'a source refresh reads the standing without replacing the plan');
   await answersStep({ cc, standing: standing(), served: true, capabilities: { features: {} }, mode: 'live', context, canon });
   assert.deepEqual(await answersStep({ cc, standing: null, served: false, capabilities, mode: 'live', context, canon }), []);
   assert.equal(posted.length, 1);
@@ -366,7 +368,7 @@ test('a dispatch carries the kits as one counted line where the detail is served
     const reports = [];
     const cc = {
       recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0', features, ai_answers: { standing: s, rule: 'r' } }),
-      capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true } }),
+      capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true } }),
       context: async () => ({ ok: true, context: capsContext() }),
       decisions: async () => [], postReport: async rep => { reports.push(rep); return { replayed: false }; }, readReport: async () => reports.at(-1),
     };
@@ -397,7 +399,7 @@ test('a dispatch reads its own recent reports for the asked list\'s mark, so a d
     const reports = [], posted = [];
     const cc = {
       recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0', features: { ai_answers: true, ai_answers_detail: true }, ai_answers: { standing: kept, rule: 'r' } }),
-      capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true, ai_answers: true } }),
+      capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true, ai_answers: true } }),
       context: async () => ({ ok: true, context: ctx }), answers: async body => { posted.push(body); return { ok: true, request_id: 'r5', questions: body.questions.length, replaced: true }; },
       decisions: async () => [], postReport: async rep => { reports.push(rep); return { replayed: false }; }, readReport: async () => reports.at(-1),
     };

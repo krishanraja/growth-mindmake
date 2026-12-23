@@ -199,7 +199,7 @@ test('a dispatch run puts an in-network guest on his own row, holds the unknown 
   const once = async (features, routes) => {
     const reports = [];
     const cc = { recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0', week_goals: GOALS }),
-      capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true, ...features } }),
+      capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true, ...features } }),
       context: async () => ({ ok: true, context: { schema_version: '1.9.0', engine_id: 'growth-mindmake', product_slug: 'mindmake', observed_at: NOW, coverage: [{ source: 'advisory', available: true, complete: true }], records: { advisory: [], visibility: [show(1)], drafts: [], guests: [guest(1), guest(2)] }, amplifier_candidates: [], routes, feedback: [], research: [] } }),
       decisions: async () => [], postReport: async rep => { reports.push(rep); return { replayed: false }; }, readReport: async () => reports.at(-1) };
     const result = await runDispatch({ cc, source: async () => { throw Error('Retired source must not run'); }, policy, registry: {}, attemptId: 'gma-network-1234', clock: () => NOW,
@@ -235,7 +235,7 @@ test('the morning QA runs in the dispatch: an email for his box it fails is held
     const reports = [];
     const seen = [];
     const cc = { recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0', week_goals: GOALS }),
-      capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true, network_routes: true, upcoming_meetings: true } }),
+      capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true, network_routes: true, upcoming_meetings: true } }),
       context: async () => ({ ok: true, context: { schema_version: '1.9.0', engine_id: 'growth-mindmake', product_slug: 'mindmake', observed_at: NOW, coverage: [{ source: 'advisory', available: true, complete: true }, { source: 'upcoming_meetings', available: true, complete: true }], records: { advisory: [], visibility: [show(1)], drafts: [], guests: [guest(1), guest(2)] }, amplifier_candidates: [], routes, feedback: [], research: [], upcoming_meetings: ahead } }),
       decisions: async () => [], postReport: async rep => { reports.push(rep); return { replayed: false }; }, readReport: async () => reports.at(-1) };
     const result = await runDispatch({ cc, source: async () => { throw Error('Retired source must not run'); }, policy, registry: {}, attemptId: 'gma-morning-1234', clock: () => NOW,
@@ -271,7 +271,7 @@ test('where Control Center takes call prep, the run sends it at 1.40.0 for the m
   const run = async (served, features, ack = {}) => {
     const reports = [];
     const cc = { recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0', week_goals: GOALS }),
-      capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true, network_routes: true, upcoming_meetings: true, ...features } }),
+      capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true, network_routes: true, upcoming_meetings: true, ...features } }),
       context: async () => ({ ok: true, context: { schema_version: '1.9.0', engine_id: 'growth-mindmake', product_slug: 'mindmake', observed_at: NOW, coverage: [{ source: 'advisory', available: true, complete: true }, { source: 'upcoming_meetings', available: true, complete: true }], records: { advisory: [], visibility: [show(1)], drafts: [], guests: [guest(1), guest(2)] }, amplifier_candidates: [], routes: { ...routesFor([301], true), ...routesFor([302], false) }, feedback: [], research: [], upcoming_meetings: ahead } }),
       decisions: async () => [], postReport: async rep => { reports.push(rep); return { replayed: false, ...ack }; }, readReport: async () => reports.at(-1) };
     const result = await runDispatch({ cc, source: async () => { throw Error('Retired source must not run'); }, policy, registry: {}, attemptId: 'gma-callprep-12', clock: () => NOW,

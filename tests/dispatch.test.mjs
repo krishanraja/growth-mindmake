@@ -246,6 +246,16 @@ test('the dispatch CLI never prints the bearer or private source text, and refus
     assert.equal(JSON.parse(ok.stdout).status, 'succeeded');
     const live = await run(['dispatch'], { ...env, CC_WAKE_ENGINE_ID: 'growth-mindmake', CC_WAKE_DIRECTIVE_ID: 'mindmake:2026-10-19' });
     assert.equal(JSON.parse(live.stdout).report.status, 'degraded');
+    // Both GitHub paths use the live protocol. Only the source refresh is
+    // restricted to existing evidence. No credentials leave the local fixture.
+    for (const [kind, actor, refresh] of [['merge-81', 'operator', true], ['manual-82', 'github-actions[bot]', true], ['manual-83', 'operator', false], ['dispatch-84', 'github-actions[bot]', false]]) {
+      const attempt = await run(['dispatch', '--kind', kind], { ...env, GITHUB_ACTOR: actor });
+      const { run_id, report, sends } = JSON.parse(attempt.stdout);
+      assert.equal(report.read_back, true);
+      assert.equal(sends, 0);
+      assert.equal(service.reports.get(run_id).report.activity.some(a => a.line.startsWith('Source refresh.')), refresh, kind);
+      assert.doesNotMatch(attempt.stdout + attempt.stderr, /PRIVATE_SYNTHETIC|synthetic_bearer_value|gen1_/);
+    }
     const denied = await run(['dispatch', '--synthetic', '--snapshot', join(dir, 'snapshot.json'), '--at', AT], { ...env, CONTROL_CENTER_ENGINE_TOKEN: `gen1_${'D'.repeat(44)}` });
     assert.notEqual(denied.code, 0);
     assert.equal(JSON.parse(denied.stdout).error_code, 'unauthorized');

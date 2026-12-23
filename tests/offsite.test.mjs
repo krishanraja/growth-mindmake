@@ -124,7 +124,7 @@ test('a dispatch with the detail served carries one counted off-site line and no
   const reports = [];
   const cc = {
     recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0', features: { ai_answers: true, ai_answers_detail: true }, ai_answers: { standing: ai, rule: 'r' } }),
-    capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true, ai_answers: true, ai_answers_detail: true } }),
+    capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true, ai_answers: true, ai_answers_detail: true } }),
     context: async () => ({ ok: true, context: capsContext() }),
     decisions: async () => [], postReport: async rep => { reports.push(rep); return { replayed: false }; }, readReport: async () => reports.at(-1),
   };

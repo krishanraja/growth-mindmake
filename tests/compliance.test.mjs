@@ -364,7 +364,7 @@ test('the dispatch reads the gate back each run, holds the named cold job and sa
   const go = async options => {
     const reports = [];
     let reads = 0;
-    const cc = { recordAttempt: async () => {}, directive: async () => directiveFixture(), capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, features: { context: true } }), context: async () => ({ ok: true, context: structuredClone(context) }), decisions: async () => [], postReport: async r => { reports.push(r); return { replayed: false }; }, readReport: async () => reports.at(-1) };
+    const cc = { recordAttempt: async () => {}, directive: async () => directiveFixture(), capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, features: { context: true } }), context: async () => ({ ok: true, context: structuredClone(context) }), decisions: async () => [], postReport: async r => { reports.push(r); return { replayed: false }; }, readReport: async () => reports.at(-1) };
     const result = await runDispatch({ cc, source: async () => { throw Error('Retired source must not run'); }, policy: POLICY, registry, attemptId: 'gma-compliance-12345678', clock: () => NOW_RUN, ...options(() => reads++) });
     return { result, report: reports[0], reads };
   };
@@ -396,7 +396,7 @@ test('the dispatch reads the gate back each run, holds the named cold job and sa
   // With nothing cold to judge, no line is added.
   const quiet = structuredClone(context); quiet.work_context.jobs = quiet.work_context.jobs.filter(j => j.details?.mode !== 'named_cold');
   const reports = [];
-  const cc = { recordAttempt: async () => {}, directive: async () => directiveFixture(), capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, features: { context: true } }), context: async () => ({ ok: true, context: quiet }), decisions: async () => [], postReport: async r => { reports.push(r); return { replayed: false }; }, readReport: async () => reports.at(-1) };
+  const cc = { recordAttempt: async () => {}, directive: async () => directiveFixture(), capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, features: { context: true } }), context: async () => ({ ok: true, context: quiet }), decisions: async () => [], postReport: async r => { reports.push(r); return { replayed: false }; }, readReport: async () => reports.at(-1) };
   await runDispatch({ cc, source: async () => { throw Error('no'); }, policy: POLICY, registry, attemptId: 'gma-compliance-87654321', clock: () => NOW_RUN });
   assert.ok(!reports[0].activity.some(a => a.line.startsWith('Cold compliance gate: ')));
   assert.equal(gateLine(openGate(), 2), 'Cold compliance gate: open, and 2 cold drafts held by the recipient checks (country, recipient type, source or suppression).');

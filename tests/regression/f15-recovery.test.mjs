@@ -26,7 +26,8 @@ function harness(previous) {
 const run = cc => runDispatch({ cc, source: async () => { throw new Error('a replay reads no source'); }, policy, registry: {}, mode: 'live', kind: 'dispatch', attemptId: 'gma-recovery-0001', clock: () => AT });
 function stored(over = {}) {
   const report = { schema_version: '1.2.0', engine_id: 'growth-mindmake', product_slug: 'mindmake', run_id: RUN, mode: 'live', observed_at: AT, source: { revision: 'r', captured_at: AT }, status: 'ready', objectives: [], activity: [], proposals: [], events: [], holds: [], ...over };
-  return { report, payload_sha256: reportDigest(report) };
+  report.payload_sha256 = reportDigest(report);
+  return { report, payload_sha256: report.payload_sha256 };
 }
 
 test('a restarted live run reuses its accepted report: nothing is read, prepared or posted again (F15)', async () => {
@@ -43,6 +44,7 @@ test('a restarted live run reuses its accepted report: nothing is read, prepared
 test('a stored report that does not match its run, its mode or its digest stops the run as recovery_report_mismatch (F15)', async () => {
   for (const bad of [
     { ...stored(), payload_sha256: 'f'.repeat(64) },
+    { ...stored(), report: { ...stored().report, payload_sha256: 'f'.repeat(64) } },
     stored({ mode: 'synthetic' }),
     stored({ run_id: 'mindmake:2026-11-02:dispatch' }),
     stored({ engine_id: 'growth-other' })

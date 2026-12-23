@@ -121,6 +121,7 @@ async function dispatch(options, policy) {
     };
   const result = await runDispatch({
     cc, source, policy, registry, mode: synthetic ? 'synthetic' : 'live', kind: options.kind ?? (synthetic ? 'synthetic' : 'dispatch'),
+    githubActor: process.env.GITHUB_ACTOR,
     context: synthetic && options.context ? await readJson(options.context) : null,
     attemptId: `gma-${randomUUID()}`, revision: /^[0-9a-f]{40}$/.test(process.env.GITHUB_SHA ?? '') ? process.env.GITHUB_SHA : 'unrecorded',
     wakeDirectiveId: wakeDirective && /^mindmake:\d{4}-\d{2}-\d{2}$/.test(wakeDirective) ? wakeDirective : null,

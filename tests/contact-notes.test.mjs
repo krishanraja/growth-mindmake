@@ -27,7 +27,7 @@ async function run(features, prepared) {
   const reports = [], calls = [];
   const cc = {
     recordAttempt: async () => {}, directive: async () => directiveFixture(),
-    capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, features: { exact_actions: true, ...features } }),
+    capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, features: { exact_actions: true, ...features } }),
     decisions: async () => [plan(`contact:${ID}`)],
     prepareAction: async id => { calls.push(id); return prepared; },
     postReport: async r => { reports.push(r); return { replayed: false }; }, readReport: async () => reports.at(-1)

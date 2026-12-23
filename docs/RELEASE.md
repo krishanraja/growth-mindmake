@@ -1,5 +1,21 @@
 # Release state
 
+## Meeting coverage and source refresh, 23 December 2026
+
+[Current status](../NOW.md) · [How to read the report](OPERATIONS.md#meeting-coverage) · [Responsibilities](OWNERS.md) · [Documentation baseline](https://github.com/krishanraja/growth-mindmake/pull/203)
+
+The dispatch now counts a meeting once by id and reports the source-attributed subset separately. A duplicate delivery could inflate the result. A partial read could look like a zero. An older measurement in the session pack could look current. Each now has an explicit check. The [North Star definition](NORTH_STAR.md), wire version, daily cadence, consent requirements and human review stay in force.
+
+**Acceptance evidence.** In the synthetic five-event replay one event is cancelled upstream, one attributed good arrives twice, one verdict is open, one is negative and one good has no known source. Four meetings were held. Three have answers. The weekly result is unknown with two confirmed good and one attributed. A later positive answer with a known path settles the held week at three good, two attributed. A second delivery changes neither week.
+
+**Safety.** Only an active engine starts live work. A held engine reports its hold and any blocked instruction acknowledgement. A source merge refreshes rows using existing evidence. Tests exercise both the direct push and the auto-merge workflow with earlier approvals present. Neither route can use those approvals or request new research. Stored reports require a matching body, identity and digest even after a lost acknowledgement.
+
+**Verification.** Use `npm run check`, `npm run contracts`, `npm test`, `npm run conveyor` and `npm run mutate` with Node 24. The [meeting tests](../tests/meeting-coverage.test.mjs) cover duplicate, stale, clipped, late and recovered reads. The [dispatch tests](../tests/regression/dispatch-held.test.mjs) exercise the stop switch. The recorded synthetic reports differ only in four activity updates and removal of a submission from an inactive fixture. The merge check and the report receipt are separate evidence. A successful refresh can still report an unanswered week.
+
+**Rollback.** Compare the proposed revert to the [documentation baseline](https://github.com/krishanraja/growth-mindmake/commit/bdee04558a32b890d745331bd46ac02d5142b424). Keep the activation and refresh guards in place. Revert the affected measurement change on a branch, run the same checks and review the resulting diff before merging. Preserve existing reports, approvals and meeting decisions. Never rerun a job to replace a receipt.
+
+The entries below record what was known on their dates. Use the current status and the latest verified report for operational decisions.
+
 ## The daily cold email lane (GET-GOING 1.3), 16 November 2026
 
 - **Built and tested, not merged, not live.** src/stages/cold.mjs `coldRows`, run in the daily dispatch (src/dispatch.mjs `fiveRows`) only where Control Center serves `features.cold_email` at 1.39.0 and the full card: candidates from the served person rows, the signals and the answered lookups, every exclusion as `cold_excluded`, the compliance gate first (its own codes), the prospect score with the lead scorer joined to `SCORERS` (`cold_score_low`), the lane's history and seven-day pause from the context's drafts (`cold_history_unread`, `cold_paused`), one cited fact or a bounded research ask (`cold_nothing_specific`), three slots a New York day across repeat dispatches (`cold_daily_cap`), and the note's own rules (`cold_note_invalid`), then the same morning QA and voice check as every email for his box. A report carrying a cold note goes at 1.39.0. Signals Control Center places outside his network go to the cold lane instead of a signal row where it runs. tests/cold-lane.test.mjs (26 tests, synthetic only) and seven mutations in invariants/mutations.json, each killed.

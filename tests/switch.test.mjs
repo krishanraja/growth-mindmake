@@ -28,7 +28,7 @@ async function run({ decisions = [], proofReader, revision = REV, at = AT, specR
   const reports = [];
   const cc = {
     recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0' }),
-    capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true } }),
+    capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true } }),
     context: async () => ({ ok: true, context: { ...capsContext(), observed_at: at } }),
     decisions: async () => decisions, postReport: async rep => { reports.push(rep); return { replayed: false }; },
     readReport: async id => { const r = reports.find(x => x.run_id === id); if (!r) { const e = new Error('not found'); e.status = 404; throw e; } return { accepted: true, run_id: id, payload_sha256: r.payload_sha256, mode: r.mode, report: r }; }

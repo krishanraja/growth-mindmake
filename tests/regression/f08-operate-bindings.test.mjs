@@ -34,6 +34,12 @@ test('every secret and variable operate.yml reads is named in OPERATIONS.md, and
   assert.ok(refs.length >= 4);
   for (const r of new Set(refs)) assert.match(operations, new RegExp(`\\b${r}\\b`), `${r} is documented`);
   const bound = new Set([...workflow.matchAll(/^ {6}([A-Z_]+):/gm)].map(m => m[1]));
-  const read = new Set([...cli.matchAll(/process\.env\.([A-Z_]+)/g)].map(m => m[1]).filter(n => n !== 'GITHUB_SHA'));
+  // GitHub supplies these directly. They are never workflow secrets or user inputs.
+  for (const name of ['GITHUB_SHA', 'GITHUB_ACTOR']) {
+    assert.ok(!bound.has(name), name + ' is provided by the runner');
+    assert.ok(operations.includes(name), name + ' is documented');
+    bound.add(name);
+  }
+  const read = new Set([...cli.matchAll(/process\.env\.([A-Z_]+)/g)].map(m => m[1]));
   for (const n of read) assert.ok(bound.has(n), `${n} is bound in operate.yml`);
 });

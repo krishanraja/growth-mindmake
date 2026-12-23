@@ -184,7 +184,7 @@ test('a dispatch run reports pitches at 1.9.0 only where Control Center serves i
     const reports = [];
     let recordReads = 0;
     const cc = { recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: served.at(-1), week_goals: GOALS }),
-      capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true } }),
+      capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true } }),
       context: async () => ({ ok: true, context: { schema_version: served.at(-1), engine_id: 'growth-mindmake', product_slug: 'mindmake', observed_at: NOW, coverage: [{ source: 'advisory', available: true, complete: true }], records: { advisory: [], visibility: [stage(1, { verdict: 'take' }), stage(2)], drafts: [{ visibility_target_id: id(2) }] }, amplifier_candidates: [], routes: {}, feedback: [], research: [] } }),
       decisions: async () => [], postReport: async rep => { reports.push(golden(rep)); return { replayed: false }; }, readReport: async () => reports.at(-1) };
     const result = await runDispatch({ cc, source: async () => { throw Error('Retired source must not run'); }, policy, registry: {}, attemptId: `gma-pitch-${expected.replace(/\./g, '')}-1234`, clock: () => NOW,
@@ -334,7 +334,7 @@ test('a dispatch run at 1.9.0 reports speaking pitches on events and says why th
   const served = ['1.6.0', '1.7.0', '1.8.0', '1.9.0'];
   const reports = [];
   const cc = { recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0', week_goals: GOALS }),
-    capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true } }),
+    capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true } }),
     context: async () => ({ ok: true, context: { schema_version: '1.9.0', engine_id: 'growth-mindmake', product_slug: 'mindmake', observed_at: NOW, coverage: [{ source: 'advisory', available: true, complete: true }], records: { advisory: [], visibility: [stage(1), summit(2), summit(3, { deadline_at: '2026-10-01T00:00:00Z' })], drafts: [] }, amplifier_candidates: [], routes: {}, feedback: [], research: [] } }),
     decisions: async () => [], postReport: async rep => { reports.push(golden(rep)); return { replayed: false }; }, readReport: async () => reports.at(-1) };
   const result = await runDispatch({ cc, source: async () => { throw Error('Retired source must not run'); }, policy, registry: {}, attemptId: 'gma-speak-190-1234', clock: () => NOW,
@@ -555,7 +555,7 @@ test('a dispatch run at 1.9.0 reports invites with the pitches, counts them, and
   const served = ['1.6.0', '1.7.0', '1.8.0', '1.9.0'];
   const reports = [];
   const cc = { recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0', week_goals: GOALS }),
-    capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true, network_routes: true } }),
+    capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true, network_routes: true } }),
     context: async () => ({ ok: true, context: { schema_version: '1.9.0', engine_id: 'growth-mindmake', product_slug: 'mindmake', observed_at: NOW, coverage: [{ source: 'advisory', available: true, complete: true }], records: { advisory: [], visibility: [stage(1)], drafts: [], guests: [guest(1), guest(2, { invite_state: 'booked' }), guest(3, GUEST.rejected)] }, amplifier_candidates: [], routes: route(1, 2, 3), feedback: [], research: [] } }),
     decisions: async () => [], postReport: async rep => { reports.push(golden(rep)); return { replayed: false }; }, readReport: async () => reports.at(-1) };
   const result = await runDispatch({ cc, source: async () => { throw Error('Retired source must not run'); }, policy, registry: {}, attemptId: 'gma-invite-190-1234', clock: () => NOW,
@@ -628,7 +628,7 @@ test('a dispatch run sends the show-notes note at 1.10.0 only where Control Cent
   for (const show_notes of [true, false]) {
     const reports = [];
     const cc = { recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.10.0', week_goals: GOALS }),
-      capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true, show_notes } }),
+      capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true, show_notes } }),
       context: async () => ({ ok: true, context: { schema_version: '1.10.0', engine_id: 'growth-mindmake', product_slug: 'mindmake', observed_at: NOW, coverage: [{ source: 'advisory', available: true, complete: true }], records: { advisory: [], visibility: [stage(1), stage(2)], drafts: [booked(1)] }, amplifier_candidates: [], routes: {}, feedback: [], research: [] } }),
       decisions: async () => [], postReport: async rep => { reports.push(rep); return { replayed: false }; }, readReport: async () => reports.at(-1) };
     const result = await runDispatch({ cc, source: async () => { throw Error('Retired source must not run'); }, policy, registry: {}, attemptId: `gma-notes-${show_notes}-1234`, clock: () => NOW,

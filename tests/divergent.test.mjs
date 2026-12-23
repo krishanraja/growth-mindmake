@@ -67,6 +67,16 @@ test('served, at U5 with nothing else proposed: one diverge, the best play that 
   });
 });
 
+test('a source refresh never commissions a recovery play or a consensus map', async () => {
+  await withService({ divergent: diverging() }, async (cc, service) => {
+    const play = await step(cc, { refreshOnly: true });
+    const map = await consensusStep({ cc, capabilities: SERVED, mode: 'live', held: false, refreshOnly: true, change: 'One change.', recent: [], weekOf: WEEK });
+    assert.equal(divergentCalls(service).length, 0);
+    assert.equal(play.outcome.recovery, 'refresh');
+    assert.equal(map.outcome.consensus, 'refresh');
+  });
+});
+
 test('not served: no call, no line, a quiet not-served count', async () => {
   await withService({ divergent: null }, async (cc, service) => {
     const capabilities = await cc.capabilities();

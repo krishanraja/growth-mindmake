@@ -735,7 +735,9 @@
       ],
       "enforced_by": [
         "tests/adapter.test.mjs",
-        "tests/dispatch.test.mjs"
+        "tests/dispatch.test.mjs",
+        "tests/meeting-coverage.test.mjs",
+        "tests/regression/dispatch-held.test.mjs"
       ]
     },
     {

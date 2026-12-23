@@ -639,7 +639,7 @@ test('on the protocol stand-in: the desk writes the note in the same run, the ro
     const ctx = { schema_version: '1.9.0', engine_id: 'growth-mindmake', product_slug: 'mindmake', observed_at: AT, coverage: [{ source: 'advisory', available: true, complete: true }], ...warmContext({ rows, people: [person(1), person(2)] }) };
     const cc = {
       recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0' }),
-      capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true, research: true, voice_check: true }, research: { kinds: ['search', 'question', 'write'], per_day: { search: 120, question: 40, write: 150 } } }),
+      capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true, research: true, voice_check: true }, research: { kinds: ['search', 'question', 'write'], per_day: { search: 120, question: 40, write: 150 } } }),
       context: async () => ({ ok: true, context: ctx }),
       research: async requests => { batches.push(requests); return requests.map(r => r.kind === 'write' ? answered([r], n => (n === 2 ? other(n) : good(n)))[0] : { ...r, status: 'answered', answer: found ?? 'Nothing found in the last 90 days.', evidence: [{ url: found ? 'https://example.org/news/2' : 'https://example.org/none' }], requested_at: AT, answered_at: AT }); },
       voiceCheck: async ({ text }) => { checked.push(text); return { hard: Object.entries(voice).filter(([k]) => text.includes(k)).map(([, rule]) => ({ rule })) }; },
@@ -775,7 +775,7 @@ test('the dispatch keeps one ask a person: a listed buyer another row reaches th
   const catchUp = "It's been a while since we last spoke. I'm reaching out because I'm building Mindmake, AI that works the way a leader thinks, and I want views from people I rate. I thought of you because of the media data business you run. Would you be open to a quick chat?";
   const reports = [], batches = [];
   const cc = { recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0' }),
-    capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true, research: true, voice_check: true }, research: { kinds: ['search', 'question', 'write'], per_day: { search: 120, question: 40, write: 150 } } }),
+    capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true, research: true, voice_check: true }, research: { kinds: ['search', 'question', 'write'], per_day: { search: 120, question: 40, write: 150 } } }),
     context: async () => ({ ok: true, context: ctx }),
     research: async requests => { batches.push(requests); return requests.map(r => ({ ...r, status: 'answered', answer: r.query.startsWith('Catch-up') ? catchUp : r.kind === 'write' ? good(Number(r.subject_ref.slice(-3)) - 100) : 'Nothing found in the last 90 days.', evidence: [{ url: 'https://example.org/none' }], requested_at: AT, answered_at: AT })); },
     voiceCheck: async () => ({ hard: [] }), decisions: async () => [], postReport: async r => { reports.push(r); return { replayed: false }; }, readReport: async () => reports.at(-1) };
@@ -835,7 +835,7 @@ test("on the stand-in's research desk: a refused request holds only its own row,
     const client = engineClient(service.origin, service.token, { fetcher: service.fetcher });
     const reports = [], batches = [];
     const cc = { recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0' }),
-      capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true, research: true, voice_check: true }, research: { kinds: ['search', 'question', 'write'], per_day: { search: 120, question: 40, write: 150 } } }),
+      capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true, research: true, voice_check: true }, research: { kinds: ['search', 'question', 'write'], per_day: { search: 120, question: 40, write: 150 } } }),
       context: async () => ({ ok: true, context: { schema_version: '1.9.0', engine_id: 'growth-mindmake', product_slug: 'mindmake', observed_at: AT, coverage: [{ source: 'advisory', available: true, complete: true }], ...ctx } }),
       research: async requests => { batches.push(requests.map(r => r.request_id)); return client.research(requests); },
       voiceCheck: async () => ({ hard: [] }), decisions: async () => [], postReport: async r => { reports.push(r); return { replayed: false }; }, readReport: async () => reports.at(-1) };

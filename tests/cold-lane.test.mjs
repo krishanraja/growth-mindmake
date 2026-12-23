@@ -398,7 +398,7 @@ const schema = JSON.parse(await readFile(new URL('../docs/control-center/engine-
 const policy = JSON.parse(await readFile(new URL('../config/policy.json', import.meta.url), 'utf8'));
 async function dispatchOnce({ features = {}, served = SERVED, eligibility, recent = [], morningCheck, voiceCheck, rows = [row(1), row(2)] } = {}) {
   const reports = [];
-  const caps = { activation: { activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true, network_routes: true, cold_email: true, mail_outcomes: true, recent_reports: true, ...features }, cold_email: CAPS().cold_email };
+  const caps = { activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true, network_routes: true, cold_email: true, mail_outcomes: true, recent_reports: true, ...features }, cold_email: CAPS().cold_email };
   const context = { schema_version: '1.39.0', engine_id: 'growth-mindmake', product_slug: 'mindmake', observed_at: NOW, coverage: [{ source: 'advisory', available: true, complete: true }],
     records: { advisory: [], visibility: [], drafts: [], guests: [], deals: [], brief_takers: [] }, network: rows, amplifier_candidates: [], routes: Object.fromEntries(rows.map(r => [r.contact_id, route()])), feedback: [], research: [] };
   const cc = { recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0', week_goals: GOALS }), capabilities: async () => caps,

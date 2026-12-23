@@ -176,7 +176,7 @@ async function run({ body, decisions = null, executed = [] }) {
   const a = { version: 1, channel: 'email', recipient_contact_id: ID, subject: 'It has been a while', body, assets: [], cost_usd: 0, source_ref: `contact:${ID}`, expires_at: '2026-11-05T00:00:00Z' };
   const cc = {
     recordAttempt: async () => {}, directive: async () => directiveFixture(),
-    capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, features: { exact_actions: true, contact_notes: true } }),
+    capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, features: { exact_actions: true, contact_notes: true } }),
     decisions: async () => decisions ?? [plan],
     prepareAction: async () => ({ ok: true, prepared: { parent_proposal_id: 'gmc-note-1', action: a, payload_sha256: payloadDigest(a) } }),
     actionReceipt: async () => { throw Object.assign(new Error('none'), { status: 404 }); },

@@ -35,8 +35,30 @@ test('this repository\'s pack with the three largest cards fits in 36 KB and nam
   // The North Star line follows NOW.md's own state line, read here on its own,
   // so a count Control Center writes there keeps this test green.
   const state = JSON.parse((await readFile(join(root, 'NOW.md'), 'utf8')).match(/<!-- north-star-state (\{.*?\}) -->/)[1]);
-  const said = state.current === null ? 'not measured yet' : `${state.current} good meetings`;
-  assert.ok(pack.text.includes(`- North Star: U${state.urgency}, ${said} against ${state.week_target} for the week of ${state.week_of} (NOW.md).`), 'the pack does not carry NOW.md\'s North Star line');
+  const gate = pack.text.split(MARK('gate status'))[1];
+  assert.ok(gate.includes(`- North Star: U${state.urgency}. Week ${state.week_of}, target ${state.week_target}`));
+  if (state.current !== null && state.current_as_of) assert.ok(gate.includes(`Last ${state.current} as of ${state.current_as_of}`));
+  else assert.match(gate, /No dated count/);
+});
+
+test('a saved count remains tied to its own date, separate from the target week', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'pack-'));
+  for (const f of [...ALWAYS, 'docs/GET-GOING.md', 'crew/index.json']) { await mkdir(join(dir, f, '..'), { recursive: true }); await cp(join(root, f), join(dir, f)); }
+  async function gate(current, current_as_of) {
+    const ns = { urgency: 4, week_of: '2027-03-29', week_target: 8, current, current_as_of };
+    await writeFile(join(dir, 'NOW.md'), `<!-- north-star-state ${JSON.stringify(ns)} -->\n`);
+    const pack = await buildPack({ root: dir, at: '2027-04-04T19:00:00Z' });
+    return pack.text.split(MARK('gate status'))[1].split('\n').find(l => l.startsWith('- North Star:'));
+  }
+  const stale = await gate(0, '2027-03-28');
+  assert.match(stale, /Week 2027-03-29, target 8, result unknown\. Last 0 as of 2027-03-28/);
+  assert.doesNotMatch(stale, /0 good meetings against/);
+  assert.match(await gate(2, '2027-03-29'), /target 8\. Last 2 as of 2027-03-29 \(NOW\.md\)/);
+  assert.doesNotMatch(await gate(0, '2027-04-04'), /result unknown/);
+  assert.match(await gate(3, '2027-04-05'), /result unknown/);
+  for (const [n,when] of [[null,'2027-03-30'], [2,undefined], [2,'2027-03-32'], ['0','2027-03-29'], [-1,'2027-03-29']]) {
+    assert.match(await gate(n,when), /result unknown.*No dated count/);
+  }
 });
 
 test('the limit is exact: 36,864 bytes fits, one byte more fails, and the command exits 1', async () => {

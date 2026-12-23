@@ -115,6 +115,18 @@ export function northStarState(markdown) {
   try { return m ? JSON.parse(m[1]) : null; } catch { return null; }
 }
 
+/** NOW.md can carry a prior result next to a new target. Never re-date it. */
+function northStarGate(ns) {
+  if (!ns) return '- North Star: unknown. NOW.md has no north-star-state line.';
+  const validDay = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)
+    && Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
+  const { current, current_as_of: asOf, week_of: week } = ns;
+  const dated = Number.isInteger(current) && current >= 0 && validDay(asOf);
+  const sameWeek = dated && validDay(week) && mondayOf(asOf) === week;
+  const result = dated ? `Last ${current} as of ${asOf}` : 'No dated count';
+  return `- North Star: U${ns.urgency}. Week ${week}, target ${ns.week_target}${sameWeek ? '' : ', result unknown'}. ${result} (NOW.md).`;
+}
+
 /**
  * Build the pack from a repository root. Returns its text, its parts with
  * their bytes, the total and whether it fits. Reads files only.
@@ -156,7 +168,7 @@ export async function buildPack({ root, cards = [], report = undefined, specFile
   const nextMonday = nextOn(today, 1), nextFriday = nextOn(today, 5);
   const last = Array.isArray(ledger) && ledger.length ? ledger[ledger.length - 1] : null;
   add('gate status', [
-    `- North Star: ${ns ? `U${ns.urgency}, ${ns.current === null ? 'not measured yet' : `${ns.current} good meetings`} against ${ns.week_target} for the week of ${ns.week_of} (NOW.md)` : 'unknown: NOW.md has no north-star-state line'}.`,
+    northStarGate(ns),
     `- The build (docs/GET-GOING.md): ${steps.done} ticked, ${steps.open.length} open${openList(steps.open)}. Do the first open step.`,
     `- Week spec: ${monday < FIRST_SPEC_WEEK ? `none posted before the week of ${FIRST_SPEC_WEEK}; today's settings apply` : counts?.specState ? `${counts.specState} for the week of ${monday}, per the report` : `for the week of ${monday}, signature unknown here`}.`,
     `- Recurring gates: Monday's one ask ${nextMonday}, Friday's review ${nextFriday}. No mid-turn questions: they go into the next spec's questions[].`,
