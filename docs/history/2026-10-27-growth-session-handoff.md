@@ -1,3 +1,7 @@
+> **Historical.** This handoff records the 27 October 2026 session.
+> Follow [the current status](../../NOW.md) and [the release record](../RELEASE.md).
+> Later approvals, holds and protocol changes supersede these operating instructions.
+
 # Growth session handoff, 27 October 2026
 
 This is the dated closeout of the trusted-distribution session begun on 20 October. It records what that session established and what a read-only refresh found on 27 October. It is not an action queue, an approval or a replacement for live Control Center records. Current repository state is in [NOW.md](../../NOW.md).

@@ -2,6 +2,11 @@
 
 The dated records of this engine's sessions, newest first. NOW.md names this file as its history log; scripts/check-drift.mjs fails when it is missing. The completion record stays docs/RELEASE.md.
 
+## 2026-12-23: meeting evidence and status
+
+- Reconciled at `2f187fe`. The earlier calendar gap has a date. An unanswered meeting still leaves its own week open under [the counting rule](../NORTH_STAR.md#the-number). The 27 October handoff is historical.
+- The earlier draft backlog and dispatch checks remain in the [22 December status](https://github.com/krishanraja/growth-mindmake/blob/d1426f84ff9504c0cfd3c8187804503f6b1912a8/NOW.md). Read the current report for current holds.
+
 ## 2026-12-22: older NOW.md lines
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-22, to keep the session pack under 36 KB; newest first.
@@ -443,6 +448,6 @@ Moved here verbatim from NOW.md's "What changed recently" on 2026-10-27 (plan Ph
 - 2026-10-26 **Krish's approved voice rules from the daily directive (protocol 1.5.0 `taste`) are carried into the drafting packets for a model drafting step.** No model drafting step runs yet, so today's template drafts do not use them. The packets leave out the quality gate; none approved or unreadable means none, never invented; no judge, score or rank receives them. Any 1.x directive is still accepted.
 - 2026-10-23 **The North Star now has a number, a weekly ladder and an urgency rating.** Ruling (Krish, 2026-10-23): every repository chases one aggressive number on a weekly ladder, and urgency U1 to U5 sets how hard it pushes. The number is in `docs/NORTH_STAR.md`; contract: ai-harness `contract/north-star-metric.md`.
 
-## Sessions
+## 2026-10-27: sessions
 
 - 2026-10-27: [growth session handoff](2026-10-27-growth-session-handoff.md), the trusted-distribution closeout.

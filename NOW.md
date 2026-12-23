@@ -1,8 +1,8 @@
 ---
 repo: krishanraja/growth-mindmake
 product: Mindmake growth engine
-as_of: 2026-12-22
-head: 5d3d7ff
+as_of: 2026-12-23
+head: 2f187fe
 lifecycle: building
 production_url: none
 state_doc: README.md
@@ -20,20 +20,17 @@ Mindmake's growth engine: relationships, introductions, researched named outreac
 
 ## Who it is for and why it matters for Mindmake
 
-The leaders who buy Mindmake's paid proofs. This is the engine that fills Krish's calendar with the right conversations.
+Leaders with a decision to make can meet Krish through someone they trust. His verdict and the source of each meeting show which introductions deserve follow-up.
 
-## Where it is right now (as of 2026-12-22)
+## Where it is right now (as of 2026-12-23)
 
 <!-- north-star-state {"week_of":"2026-12-21","week_target":1,"current":0,"current_as_of":"2026-11-08","current_source":"good_meetings, latest measured report","urgency":5,"urgency_reason":"no movement for 14 days"} --> **North Star number: U5, stalled.** Good meetings a week: 0 at the last measured reading (8 November 2026), against 1 this week and 20 by 29 March 2027. Everything else pauses unless it moves the number.
 
-Lifecycle: building. The detail is in `README.md`.
+Building. See [how the dispatch works](README.md#the-daily-control-center-dispatch).
 
-- The daily dispatch runs live: Control Center wakes it at about 05:10 UTC and again when a row of Krish's widget runs low, and a merge to main that changes `src/` runs it at once. It prepares the five rows, Jonny's pitches and invites and the stage forms, and reports the number (README.md).
-- Nothing here sends, posts or spends. Control Center drafts Jonny's pitches into Jonny's Gmail each day for Jonny to send; every other action waits on Krish's own press, and an approved exact email runs only through Control Center's shared executor.
-- **The number has gone unread** since 28 November. It comes from Krish's tap after each meeting. Run 262 (22 December) gave the cause: Control Center could not vouch for every held meeting. It now dates each one it cannot name and asks him who was in it (protocol 1.61.0); only a week that holds one stays unread. Podcasts booked and stages confirmed read as measured.
-- **Sending is the gap.** In every run sampled (28 November to 21 December) no prepared draft was sent; all waiting sit in Jonny's box.
-- The current week's spec is unsigned, so every run holds `spec_unsigned` and runs on today's settings, raised to the policy's bounds at U5. Nothing has switched to Phase 5's enforcing route.
-- In shadow, never evidence: the crew's lints and checks, the stages moved out of Control Center (plan section 12) and the Reader Check.
+- Control Center wakes the live dispatch at about 05:10 UTC, on refills and after source merges. It owns approval and execution. Jonny reviews his drafts.
+- **Last week's result is unknown.** The earlier calendar gap has a date. Only its own week is affected. The remaining reason is `meetings_unanswered`. A delivered report alone cannot settle the number.
+- An unsigned spec leaves today's settings in force within policy bounds. The crew, section 12 checks and Reader Check remain in shadow. Phase 5 enforcement is off.
 
 ## What changed recently
 
@@ -42,7 +39,7 @@ Lifecycle: building. The detail is in `README.md`.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-22): Krish taps good or not good on each held meeting on their Control Center list, and a session reads the next live run; done when good meetings reads as measured.
+- Next (2026-12-23): Check the source and rate each held meeting in Control Center. Verify the held week's result on the next ordinary report.
 - Waiting on Jonny: sending or binning those drafts.
 - Waiting on Krish: signing the current week's spec on their list, which also names the drafts and the canon review; whether sourcing gets a seat in the research round; Google Analytics settings (key event `brief_submit`, custom dimensions `brief_route` and `brief_step`).
 - North Star check (2026-12-22): holds.
