@@ -63,7 +63,7 @@ test('the shared context runs the existing complete selected-job producer before
   const registry=JSON.parse(await readFile(new URL('../config/campaigns.json',import.meta.url)));
   const policy=JSON.parse(await readFile(new URL('../config/policy.json',import.meta.url)));
   const reports=[];
-  const cc={recordAttempt:async()=>{},directive:async()=>directiveFixture(),capabilities:async()=>({activation:{activated_on:'2026-10-18'},features:{context:true}}),context:async()=>({ok:true,context:{...context({advisory:[]}),work_context:full}}),decisions:async()=>[],postReport:async r=>{reports.push(golden(r));return{replayed:false}},readReport:async()=>reports.at(-1)};
+  const cc={recordAttempt:async()=>{},directive:async()=>directiveFixture(),capabilities:async()=>({activation:{state: 'active', activated_on:'2026-10-18'},features:{context:true}}),context:async()=>({ok:true,context:{...context({advisory:[]}),work_context:full}}),decisions:async()=>[],postReport:async r=>{reports.push(golden(r));return{replayed:false}},readReport:async()=>reports.at(-1)};
   // The engine cycle's own coverage, with the cold compliance gate set aside (tests/compliance.test.mjs proves the gate on this route).
   const result=await runDispatch({cc,source:async()=>{throw Error('Retired source must not run')},policy,registry,attemptId:'gma-full-cycle-12345678',clock:()=>NOW,coldGateOf:()=>OPEN_COLD});
   assert.equal(result.status,'succeeded');
@@ -73,7 +73,7 @@ test('the shared context runs the existing complete selected-job producer before
 });
 test('daily dispatch consumes shared context and full outcomes without the retired snapshot credential; an unverified execution stays held',async()=>{
   const reports=[], attempts=[], calls=[];
-  const cc={recordAttempt:async a=>attempts.push(a),directive:async()=>directiveFixture(),capabilities:async()=>({activation:{activated_on:'2026-10-18'},features:{context:true,outcomes:true,exact_actions:true}}),context:async()=>({ok:true,context:context({advisory:[campaign('11111111-1111-4111-8111-111111111111')]})}),outcomes:async()=>({ok:true,outcomes:outcomes()}),decisions:async()=>[{proposal_id:'live-1',decision:'approved',stage:'go_live'}],actionReceipt:async()=>({ok:true,receipt:{state:'submitted',provider_id:'sent-but-unverified'}}),executeAction:async()=>calls.push('send'),postReport:async r=>{reports.push(golden(r));return{replayed:false}},readReport:async()=>reports.at(-1)};
+  const cc={recordAttempt:async a=>attempts.push(a),directive:async()=>directiveFixture(),capabilities:async()=>({activation:{state: 'active', activated_on:'2026-10-18'},features:{context:true,outcomes:true,exact_actions:true}}),context:async()=>({ok:true,context:context({advisory:[campaign('11111111-1111-4111-8111-111111111111')]})}),outcomes:async()=>({ok:true,outcomes:outcomes()}),decisions:async()=>[{proposal_id:'live-1',decision:'approved',stage:'go_live'}],actionReceipt:async()=>({ok:true,receipt:{state:'submitted',provider_id:'sent-but-unverified'}}),executeAction:async()=>calls.push('send'),postReport:async r=>{reports.push(golden(r));return{replayed:false}},readReport:async()=>reports.at(-1)};
   const policy=JSON.parse(await readFile(new URL('../config/policy.json',import.meta.url)));
   const result=await runDispatch({cc,source:async()=>{throw Error('Snapshot must not be used')},policy,registry:{},attemptId:'gma-synthetic-12345678',clock:()=>NOW});
   assert.equal(result.status,'succeeded'); assert.equal(reports.length,1);assert.equal(calls.length,0);

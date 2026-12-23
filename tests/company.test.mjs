@@ -208,7 +208,7 @@ test('on the protocol stand-in: the reads go after the warm buyers\' questions, 
       ...warm(1), quiet_ties: quiet, routes: { [id(101)]: ROUTE_OK, ...Object.fromEntries(quiet.map(t => [t.contact_id, ROUTE_OK])) } };
     const cc = {
       recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0' }),
-      capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true, research: true, voice_check: true }, ...capabilities }),
+      capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true, research: true, voice_check: true }, ...capabilities }),
       context: async () => ({ ok: true, context: ctx }),
       research: async requests => { batches.push(requests); return requests.map(r => ({ ...r, requested_at: AT, answered_at: AT, ...desk(r) })); },
       voiceCheck: async () => ({ hard: [] }), decisions: async () => [], postReport: async r => { reports.push(r); return { replayed: false }; }, readReport: async () => reports.at(-1),

@@ -214,7 +214,7 @@ export function failureLine(prefix, e) {
  * Rule 5 at U4 and U5. Returns { proposal, lines, outcome }: at most one ask, the
  * report's lines and a quiet outcome. `finish` gives the proposal its digest.
  */
-export async function recoveryStep({ cc, capabilities, mode, held, urgency, proposals = [], decisions, recent, weekOf, gap = null, expiresAt = null, finish = p => p }) {
+export async function recoveryStep({ cc, capabilities, mode, refreshOnly = false, held, urgency, proposals = [], decisions, recent, weekOf, gap = null, expiresAt = null, finish = p => p }) {
   const none = (reason, lines = []) => ({ proposal: null, lines, outcome: { served: divergentServed(capabilities), recovery: reason } });
   if (!divergentServed(capabilities)) return { proposal: null, lines: [], outcome: { served: false, not_served: 1 } };
   if (!Number.isInteger(urgency) || urgency < URGENT) return none('not_urgent');
@@ -233,6 +233,7 @@ export async function recoveryStep({ cc, capabilities, mode, held, urgency, prop
       return { proposal: kept, lines: [`Recovery plays: ${kept ? "this week's play is kept on his list unchanged" : 'none passed this week'}; divergent-thinker is not asked again for the week of ${weekOf}.`, ...notes], outcome: { served: true, recovery: kept ? 'carried' : 'none_this_week' } };
     } catch { return none('carry_unread', [`Recovery plays: this week's report could not be read back, so its play is not carried and divergent-thinker is not asked again for the week of ${weekOf}.`]); }
   }
+  if (refreshOnly) return none('refresh');
   if (mode !== 'live') return none('not_live');
   let answer;
   try { answer = await cc.divergent(divergeBody({ gap })); }
@@ -267,13 +268,14 @@ export function readConsensus(value) {
 export const consensusProblem = () => `The one change a growth team would make this week to get a founder more good meetings with senior leaders.${THESIS ? ` Context: ${THESIS}.` : ''}`;
 
 /** Once a London week, the week's one change read against the mapped consensus. One line at most, never an ask. */
-export async function consensusStep({ cc, capabilities, mode, held, change, recent, weekOf }) {
+export async function consensusStep({ cc, capabilities, mode, refreshOnly = false, held, change, recent, weekOf }) {
   if (!divergentServed(capabilities)) return { lines: [], outcome: { served: false, not_served: 1 } };
   const none = reason => ({ lines: [], outcome: { served: true, consensus: reason } });
   if (typeof change !== 'string' || !change.trim()) return none('no_change');
   if (held) return none('held');
   if (recent === null || recent === undefined) return none('history_unread');
   if (markedThisWeek(recent, CONSENSUS_LINE, weekOf)) return none('done_this_week');
+  if (refreshOnly) return none('refresh');
   if (mode !== 'live') return none('not_live');
   const problem = consensusProblem();
   let views;

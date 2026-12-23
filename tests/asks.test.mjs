@@ -405,7 +405,7 @@ test('a dispatch run: asks only from the spec he signed, shadow-held until Contr
   const run = async ({ decisions, features, laneA, drafts = [], versions = features.lane_a ? [LANE_A_VERSION] : [] }) => {
     const reports = [];
     const cc = { recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0' }),
-      capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0', ...versions], features: { context: true, rows: true, ...features } }),
+      capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0', ...versions], features: { context: true, rows: true, ...features } }),
       context: async () => ({ ok: true, context: { schema_version: '1.9.0', engine_id: 'growth-mindmake', product_slug: 'mindmake', observed_at: NOW, coverage: [{ source: 'advisory', available: true, complete: true }],
         records: { advisory: [], visibility: [], drafts, brief_takers: [] }, amplifier_candidates: [], network: [], routes: routesFor([1, 2, 3]), feedback: [], research: [], ...(laneA === undefined ? {} : { lane_a: laneA }) } }),
       decisions: async () => decisions, postReport: async rep => { reports.push(rep); return { replayed: false }; }, readReport: async () => reports.at(-1) };

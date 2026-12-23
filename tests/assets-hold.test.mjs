@@ -38,7 +38,7 @@ test('a send held for its asset link is reported as asset_link_unavailable, neve
   const reports = [], calls = [];
   const cc = {
     recordAttempt: async () => {}, directive: async () => directiveFixture(),
-    capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, features: { exact_actions: true, exact_assets: true } }),
+    capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, features: { exact_actions: true, exact_assets: true } }),
     decisions: async () => [{ proposal_id: 'live-1', decision: 'approved', stage: 'go_live', payload_sha256: 'a'.repeat(64) }],
     actionReceipt: async () => ({ ok: true, receipt: { state: 'held', reason: 'asset_link_unavailable' } }),
     reconcileAction: async () => { calls.push('reconcile'); }, executeAction: async () => { calls.push('send'); },

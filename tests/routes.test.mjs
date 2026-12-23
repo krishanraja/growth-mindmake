@@ -155,7 +155,7 @@ async function liveRun({ versions = ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], featur
   const reports = [];
   const cc = {
     recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: versions.at(-1), week_goals: GOALS }),
-    capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: versions, features: { context: true, rows: true, research: true, network_routes: true, ...features } }),
+    capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: versions, features: { context: true, rows: true, research: true, network_routes: true, ...features } }),
     context: async () => ({ ok: true, context: heldContext() }),
     research: async requests => requests.map(q => ({ ...q, status: 'answered', evidence: q.subject_ref === `target:${id(601)}` ? [ROLE] : [], answer: null, requested_at: AT, answered_at: AT })),
     decisions: async () => [], postReport: async rep => { reports.push(rep); return { accepted: true, run_id: rep.run_id, payload_sha256: rep.payload_sha256, replayed: false, ...ack }; }, readReport: async () => reports.at(-1)

@@ -76,6 +76,10 @@ export function tapsWait({ count, lastWeekOf, weekOf, expiresAt, decisions = [] 
 
 /** What clears each reason Control Center gives for a list of held meetings it cannot vouch for (its api/_meetings.ts, meetingsCoverage). */
 const READ_CLEARS = {
+  meetings_before_close: 'the next regular read captured after the London week ended',
+  meetings_window_short: 'a complete receipt covering that original London week, including meetings outside the latest 28 days',
+  meetings_conflict: 'a fresh read with one consistent verdict, held time, person and source per meeting',
+  meetings_row_mismatch: 'a fresh read whose meeting count agrees with its coverage',
   meetings_not_all_kept: 'someone in a held meeting is not on record there. The next calendar read files anyone it can name; a guest it cannot name needs their name on the meeting in his calendar',
   meetings_waiting_same_person: "his answer to the \"same person?\" question on his Control Center list",
   calendar_partly_read: 'one of his calendars did not answer. It clears at the next full read, or once that calendar is connected again'

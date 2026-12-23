@@ -3,6 +3,134 @@
   "note": "The declared mutations scripts/mutate.mjs applies, one at a time, to a copy of the repository (N07). Each breaks one rule the card grammar, the pitches, a standard ported from Control Center or a crew gate owns; the tests it names must fail. A survivor is a rule no test holds. Run with npm run mutate.",
   "mutations": [
     {
+      "id": "meeting-report-echo",
+      "what": "the dispatcher trusts an echoed digest without verifying the body",
+      "file": "src/dispatch.mjs",
+      "find": "|| reportDigest(body) !== report.payload_sha256)",
+      "replace": ")",
+      "tests": ["tests/meeting-coverage.test.mjs"]
+    },
+    {
+      "id": "merge-actor-lost",
+      "what": "the CLI treats the auto-merge bot as a human operator",
+      "file": "src/cli.mjs",
+      "find": "githubActor: process.env.GITHUB_ACTOR,",
+      "replace": "",
+      "tests": ["tests/dispatch.test.mjs"]
+    },
+    {
+      "id": "merge-approvals",
+      "what": "a source refresh processes previous approvals",
+      "file": "src/dispatch.mjs",
+      "find": "!refreshOnly && mode === 'live' && capabilities?.features?.exact_actions",
+      "replace": "mode === 'live' && capabilities?.features?.exact_actions",
+      "tests": ["tests/regression/dispatch-held.test.mjs"]
+    },
+    {
+      "id": "merge-research",
+      "what": "a source refresh places new research requests",
+      "file": "src/dispatch.mjs",
+      "find": "!refreshOnly && mode === 'live' && capabilities?.features?.research",
+      "replace": "mode === 'live' && capabilities?.features?.research",
+      "tests": ["tests/regression/dispatch-held.test.mjs"]
+    },
+    {
+      "id": "merge-consensus",
+      "what": "a source refresh commissions a new consensus map",
+      "file": "src/stages/divergent.mjs",
+      "find": "if (refreshOnly) return none('refresh');\n  if (mode !== 'live') return none('not_live');\n  const problem = consensusProblem();",
+      "replace": "if (mode !== 'live') return none('not_live');\n  const problem = consensusProblem();",
+      "tests": ["tests/divergent.test.mjs"]
+    },
+    {
+      "id": "merge-answers",
+      "what": "a source refresh changes the questions tracked by the answers engine",
+      "file": "src/stages/answers.mjs",
+      "find": "if (refreshOnly || mode !== 'live' || capabilities?.features?.ai_answers",
+      "replace": "if (mode !== 'live' || capabilities?.features?.ai_answers",
+      "tests": ["tests/answers.test.mjs"]
+    },
+    {
+      "id": "meetings-cut-before-monday",
+      "what": "a Sunday read is taken as complete after the London week rolls over",
+      "file": "src/stages/meetings.mjs",
+      "find": "if (Number.isFinite(read.window_end_ms) && londonDate",
+      "replace": "if (false && londonDate",
+      "tests": ["tests/meeting-coverage.test.mjs"]
+    },
+    {
+      "id": "meetings-last-call",
+      "what": "the review warning starts before Control Center gives a meeting priority",
+      "file": "src/stages/meetings.mjs",
+      "find": "if (left < 0 || left >= LAST_CALL_DAYS * DAY_MS) continue;",
+      "replace": "if (left < 0 || left > LAST_CALL_DAYS * DAY_MS) continue;",
+      "tests": ["tests/meeting-coverage.test.mjs"]
+    },
+    {
+      "id": "meetings-reviewed-warning",
+      "what": "answered meetings still look as if they need review",
+      "file": "src/stages/meetings.mjs",
+      "find": "if (m.good !== null) continue;",
+      "replace": "if (false) continue;",
+      "tests": ["tests/meeting-coverage.test.mjs"]
+    },
+    {
+      "id": "meetings-window-short",
+      "what": "a clipped historical week with no visible rows becomes a measured zero",
+      "file": "src/stages/meetings.mjs",
+      "find": "if (Number.isFinite(read.window_start_ms) && londonDate",
+      "replace": "if (false && londonDate",
+      "tests": ["tests/meeting-coverage.test.mjs"]
+    },
+    {
+      "id": "pack-prior-week",
+      "what": "a dated count from another week looks current",
+      "file": "scripts/pack.mjs",
+      "find": "const sameWeek = dated && validDay(week) && mondayOf(asOf) === week;",
+      "replace": "const sameWeek = dated;",
+      "tests": ["tests/pack.test.mjs"]
+    },
+    {
+      "id": "meetings-duplicate-delivery",
+      "what": "a repeated row earns another meeting",
+      "file": "src/stages/meetings.mjs",
+      "find": "unique.push(group[0]);",
+      "replace": "unique.push(...group);",
+      "tests": ["tests/meeting-coverage.test.mjs"]
+    },
+    {
+      "id": "meetings-week-of-verdict",
+      "what": "a late verdict moves a meeting into the week it was answered",
+      "file": "src/stages/meetings.mjs",
+      "find": "const inWeek = rows.filter(m => { const d = londonDate(m.held_at);",
+      "replace": "const inWeek = rows.filter(m => { const d = londonDate(m.good_at ?? m.held_at);",
+      "tests": ["tests/meeting-coverage.test.mjs"]
+    },
+    {
+      "id": "meetings-unknown-source",
+      "what": "an unknown source gets attribution",
+      "file": "src/stages/meetings.mjs",
+      "find": "else if (p === 'unknown') unknown++;",
+      "replace": "else if (p === 'unknown') attributed++;",
+      "tests": ["tests/meeting-coverage.test.mjs"]
+    },
+    {
+      "id": "meetings-shadow-open",
+      "what": "the crew treats unanswered meetings as a finished count",
+      "file": "src/crew/checks/common.mjs",
+      "find": "if (count.unanswered) return unknown(check, 'some meetings still need a verdict');",
+      "replace": "",
+      "tests": ["tests/meeting-coverage.test.mjs"]
+    },
+    {
+      "id": "dispatch-held-as-active",
+      "what": "an old approval reaches the executor during a hold",
+      "file": "src/dispatch.mjs",
+      "find": "const activation = capabilities?.activation?.state;",
+      "replace": "const activation = capabilities?.activation?.state === 'held' ? 'active' : capabilities?.activation?.state;",
+      "tests": ["tests/regression/dispatch-held.test.mjs"]
+    },
+    {
       "id": "fact-test-judge-note",
       "what": "the fact test lets a judge's note through",
       "file": "src/stages/rows.mjs",

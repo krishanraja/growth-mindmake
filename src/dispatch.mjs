@@ -20,7 +20,7 @@ import { circleRequests, circlePeople, circleFromNetwork, takesCircle, circleAns
 import { mirrorPlan, takesMirror, MIRROR_VERSION } from './stages/mirror.mjs';
 import { readCanon, readRecord, blobSha, CanonError } from './stages/canon.mjs';
 import { pitchRows, lookupRequests } from './stages/pitches.mjs';
-import { readLadder, ladderTarget, readNorthStar, readConstraints, stopgapProposal, readStopgap, readSpecCounts, goodMeetingsObjective, goodMeetingsLine, bookings, bookingObjectives, bookingLine, visibilityTargets, STOPGAP_PREFIX, MEETINGS_VERSION, meetingsServed, readMeetings, readFor, countGood, tappedObjective, tappedLine, originCandidates, readUpcoming, upcomingLine, pathsFor, NEXT_PATHS, PATHS_VERSION } from './stages/meetings.mjs';
+import { readLadder, ladderTarget, readNorthStar, readConstraints, stopgapProposal, readStopgap, readSpecCounts, goodMeetingsObjective, goodMeetingsLine, bookings, bookingObjectives, bookingLine, visibilityTargets, STOPGAP_PREFIX, MEETINGS_VERSION, meetingsServed, readMeetings, readFor, countGood, coverageLine, tappedObjective, tappedLine, originCandidates, readUpcoming, upcomingLine, pathsFor, NEXT_PATHS, PATHS_VERSION } from './stages/meetings.mjs';
 import { readWeb, trafficLines, bookedHosts } from './stages/traffic.mjs';
 import { readTracking, trackingAudit, trackingLine } from './stages/tracking.mjs';
 import { readCredits, creditsLine, CREDITS_VERSION, CREDITS_SPENT_MAX } from './stages/credits.mjs';
@@ -514,7 +514,7 @@ export function assetsHold(a, { allowed = false } = {}) {
 export const ACTIVITY_MAX = 40, HOLDS_MAX = 40;
 // The lines a full report must still carry: the gap line, the AI answers and kits, the switch's lines and the crew's
 // (later runs count proof runs from the crew's lines). Audit gm-2, 14 November 2026: the cap had cut the AI-answer lines.
-export const KEPT_LINE = /^(?:Gap: |AI answers|AI-answer kits|Switch (?:readiness|route): |Crew (?:lints|checks), |Cold lane: |Recovery plays?:? |Consensus map: |Sentiment counts )/;
+export const KEPT_LINE = /^(?:Gap: |Source refresh\. |Meeting coverage |AI answers|AI-answer kits|Switch (?:readiness|route): |Crew (?:lints|checks), |Cold lane: |Recovery plays?:? |Consensus map: |Sentiment counts )/;
 // The ported standards' one line each, in shadow beside Control Center's own verdicts (plan section 12).
 export const STANDARD_LINE = /^(?:Guest standard|Visibility standard|Room scoring|Pilot machine|Outreach briefs|Ingest gate|Focus playbooks|Suppression|Places and questions), in shadow: |^(?:guestsShadow|visibilityShadow|roomsShadow|pilotsShadow|briefsShadow|qualifyShadow|playsShadow|suppressionShadow|placesShadow): /;
 
@@ -668,7 +668,7 @@ const mergeResearch = (fresh, known) => [...fresh, ...known.filter(r => !fresh.s
  * desk's daily cap by searchesLeft and withinSearches); a synthetic run
  * asks for nothing. Counts only leave this function for the printed outcome.
  */
-export async function fiveRows({ cc, context, directive, capabilities, mode, at, clock, canonReader = readCanon, wordFiles = engineFiles, recordReader = readRecord, briefs = false, pitches = false, caps = STAGE_CAPS, wins = null, sourcing = [], shown = null, morningCheck = morningQa, gate = null, history = null, coldEligibility = undefined, ownProfile = null, asksBatch = null, offerRuled = false }) {
+export async function fiveRows({ cc, context, directive, capabilities, mode, refreshOnly = false, at, clock, canonReader = readCanon, wordFiles = engineFiles, recordReader = readRecord, briefs = false, pitches = false, caps = STAGE_CAPS, wins = null, sourcing = [], shown = null, morningCheck = morningQa, gate = null, history = null, coldEligibility = undefined, ownProfile = null, asksBatch = null, offerRuled = false }) {
   // 1.7.0: the title shares the card with the line under it, so it is shorter.
   const titleMax = briefs ? TITLE_MAX_BRIEF : TITLE_MAX;
   const holds = [], activity = [], counts = { prepared: 0, held: 0, research_asked: 0, research_answered: 0, lookups_asked: 0, sourcing_asked: 0 };
@@ -728,7 +728,7 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, at,
   let pilotAsked = 0;
   let pitchOpenings = [];
   let lookups = { requests: [], waiting: 0, asked_today: 0, by: { stages: 0, podcasts: 0, guests: 0 } };
-  if (mode === 'live' && capabilities?.features?.research === true) {
+  if (!refreshOnly && mode === 'live' && capabilities?.features?.research === true) {
     // A stage, show or guest held only for want of an address asks the desk to find it in the same run (C2), up to LOOKUPS_PER_RUN, first in the round.
     if (pitchedFirst) { lookups = pitchedFirst.lookups; pitchOpenings = pitchedFirst.openings ?? []; }
     // The engine's own asks first (an address a pitch lacks, a cited reach, a profile for a card too thin to show), then the signals' collection.
@@ -1045,8 +1045,12 @@ export async function readSpecFile(week) {
   catch (e) { if (e?.code === 'ENOENT') return null; throw e; }
 }
 
-export async function runDispatch({ cc, source, context = null, policy, registry, mode = 'live', kind = 'dispatch', attemptId, revision = 'unrecorded', wakeDirectiveId = null, clock = () => new Date().toISOString(), canonReader = readCanon, wordFiles = engineFiles, recordReader = readRecord, ladder = LADDER, specReader = readSpecFile, northStarSha = NORTH_STAR_SHA, proofReader = readProofRuns, historyReader = readHistory, northStarText = NORTH_STAR_TEXT, stateReader = readStateFiles, complianceReader = readGate, coldGateOf = coldGateFor, morningCheck = morningQa, coldEligibility = undefined }) {
+export async function runDispatch({ cc, source, context = null, policy, registry, mode = 'live', kind = 'dispatch', githubActor, attemptId, revision = 'unrecorded', wakeDirectiveId = null, clock = () => new Date().toISOString(), canonReader = readCanon, wordFiles = engineFiles, recordReader = readRecord, ladder = LADDER, specReader = readSpecFile, northStarSha = NORTH_STAR_SHA, proofReader = readProofRuns, historyReader = readHistory, northStarText = NORTH_STAR_TEXT, stateReader = readStateFiles, complianceReader = readGate, coldGateOf = coldGateFor, morningCheck = morningQa, coldEligibility = undefined }) {
   if (!['live','synthetic'].includes(mode) || !/^[a-z][a-z0-9-]{0,40}$/.test(kind) || !/^gma-[A-Za-z0-9-]{8,80}$/.test(attemptId)) throw new Error('Invalid dispatch options');
+  // operate.yml calls a source push merge-N. Auto-merge starts the same
+  // refresh as manual-N under the Actions bot. Both must keep the live
+  // evidence gates while leaving execution and new research to a normal run.
+  const refreshOnly = mode === 'live' && (/^merge-\d+$/.test(kind) || (githubActor === 'github-actions[bot]' && /^manual-\d+$/.test(kind)));
   const started_at = clock();
   const run_id = `${SLUG}:${londonDate(started_at)}:${kind}`;
   const attempt = { attempt_id: attemptId, command: 'dispatch', run_id, status: 'started', phase: 'directive', error_code: null, started_at };
@@ -1070,22 +1074,44 @@ export async function runDispatch({ cc, source, context = null, policy, registry
       try { previous = await cc.readReport(run_id); }
       catch (e) { if (e.status !== 404) throw e; }
       if (previous) {
-        if (previous.report?.engine_id !== ENGINE_ID || previous.report.mode !== mode || previous.report.run_id !== run_id || reportDigest(previous.report) !== previous.payload_sha256) throw new DispatchError('recovery_report_mismatch');
+        if (previous.report?.engine_id !== ENGINE_ID || previous.report.mode !== mode || previous.report.run_id !== run_id
+          || previous.report.payload_sha256 !== previous.payload_sha256 || reportDigest(previous.report) !== previous.payload_sha256) throw new DispatchError('recovery_report_mismatch');
         outcome.report = { status: previous.report.status, payload_sha256: previous.payload_sha256, proposals: previous.report.proposals.length, holds: previous.report.holds.map(h=>h.reason), read_back: true, replayed: true };
         return await finish('succeeded',null);
       }
     }
     let activatedOn = null, capabilities = null;
+    phase = 'directive';
     try { capabilities = await cc.capabilities(); activatedOn = typeof capabilities?.activation?.activated_on === 'string' ? capabilities.activation.activated_on : null; } catch { activatedOn = null; }
+    // A live dispatch needs explicit current authority before reading a source,
+    // preparing work or acting on an old approval. Only the journal and the
+    // single held report (with a blocked acknowledgement if needed) remain.
+    const activation = capabilities?.activation?.state;
+    if (activation === 'paused') return await finish('failed', 'engine_paused');
+    if (activation === 'inactive' && mode === 'live') return await finish('failed', 'engine_inactive');
+    const held = activation === 'held';
+    if (held) {
+      const observed_at = clock();
+      const told = instructionWork({ read: directive.instruction, held, receivedAt: started_at, at: observed_at });
+      if (told) outcome.instruction = told.outcome;
+      const detail = 'Control Center holds this engine. Work waits for release in Growth > Engines.';
+      const report = buildReport({
+        run_id, mode, observed_at, status: 'held', source: { revision, captured_at: observed_at },
+        objectives: [], activity: told ? [told.activity, detail] : [detail], proposals: [], holds: [{ reason: 'engine_held', detail }],
+        engine_state: told && takesEngineState(directive, REPORT_SCHEMA, capabilities) ? engineState({ acks: told.acks }) : null
+      });
+      return await publish(report, { heldOnly: true });
+    }
+    if (mode === 'live' && activation !== 'active') return await finish('failed', 'activation_unconfirmed');
     // 1.20.0: Krish's instruction goes first in this run's work: his words before the week's goals, in memory only, so each
     // row says whether it serves them and those that do rank first. Never while Control Center holds the engine.
-    const held = ['held', 'paused'].includes(capabilities?.activation?.state);
     const goalsForRows = !held && directive.instruction.state === 'open' ? rowGoals(directive.instruction.instruction, directive.week_goals) : directive.week_goals;
     phase = 'capture';
     const read = capabilities?.features?.context ? {} : await source();
     const snapshot = read?.snapshot ?? null;
     // What closed this run, as the engine itself can prove it (N02): an approved action's verified receipt, his counted Monday answer, his signed spec.
     const holds = [], activity = [], events = [];
+    if (refreshOnly) activity.push('Source refresh. This run uses existing evidence and leaves approvals and new research for the regular dispatch.');
     // His decisions, read once before planning: the Monday ask's answer and the approved plans both come from here.
     let decisionsRead = null;
     try { decisionsRead = await cc.decisions(new Date(Date.parse(started_at) - 30 * DAY).toISOString()); }
@@ -1172,7 +1198,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     }
     // Every execution field gates the executor and can only narrow it: email only, zero cost, a receipt, and no asset unless the
     // policy allows one and Control Center can mint its link (features.exact_assets; integration I-07): then at most one.
-    if (mode === 'live' && capabilities?.features?.exact_actions && policy.execution?.authority === 'exact_approval' && policy.execution.maximum_cost_usd === 0 && policy.execution.require_independent_receipt === true && typeof policy.execution.assets === 'boolean' && Array.isArray(policy.execution.channels) && policy.execution.channels.includes('email')) {
+    if (!refreshOnly && mode === 'live' && capabilities?.features?.exact_actions && policy.execution?.authority === 'exact_approval' && policy.execution.maximum_cost_usd === 0 && policy.execution.require_independent_receipt === true && typeof policy.execution.assets === 'boolean' && Array.isArray(policy.execution.channels) && policy.execution.channels.includes('email')) {
       phase = 'prepare_action';
       const decisions = decisionsRead ?? await cc.decisions(new Date(Date.parse(started_at)-30*DAY).toISOString());
       // Only campaign plans reach prepare-action (N18). The pending 22 October route plans are campaign plans (gmc-), so none is stranded.
@@ -1262,6 +1288,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
       // Read for the week counted: a meeting nobody can name leaves only its own week unknown (protocol 1.61.0).
       const read = readFor(taps, lastWeek, londonDate);
       const count = countGood(taps.meetings, lastWeek, londonDate);
+      activity.push(coverageLine(read, count, lastWeek.start, taps));
       goodObjective = tappedObjective({ read, count, lastWeek, midnight: londonMidnight, timezone: TIMEZONE });
       goodMissing = !read.complete ? readReason(read.reason) : 'meetings_unanswered';
       // Every tap made and the list still not whole is Control Center's to clear: held by name, so nobody is asked for taps he has made.
@@ -1272,7 +1299,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
       activity.push(tappedLine({ read, count, lastWeekOf: lastWeek.start, lastTarget: ladderTarget(ladder, lastWeek.start), thisTarget, targetSource, northStar: directive.north_star }));
       origin_candidates = originCandidates({ meetings: taps.meetings, context: suppliedContext, paths: pathsFor(capabilities) });
       const open = new Set(taps.meetings.filter(m => m.good === null && m.origin_path === null && m.contact_id !== null).map(m => m.contact_id)).size;
-      activity.push(`Where his meetings came from: ${origin_candidates.length} of the ${open} ${open === 1 ? 'person' : 'people'} in an unanswered meeting ${origin_candidates.length === 1 ? 'has' : 'have'} a path from the engine's records; the rest are recorded as unknown at his tap.`);
+      activity.push(`The engine suggests a source for ${origin_candidates.length} of ${open} distinct contacts in unanswered meetings. Control Center records the source when he gives his verdict.`);
       if (taps.unknown_paths) activity.push(`${taps.unknown_paths} held meeting${taps.unknown_paths === 1 ? '' : 's'} came with a path this engine does not know yet, so ${taps.unknown_paths === 1 ? 'it is' : 'they are'} counted with the path unknown.`);
       if (taps.dropped) holds.push({ reason: 'meetings_unreadable', detail: `${taps.dropped} held meeting${taps.dropped === 1 ? '' : 's'} in the context did not parse, so the number is not claimed.` });
     } else {
@@ -1284,7 +1311,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
       if (!folded && due && (answer.state === 'unanswered' || answer.state === 'unread')) mapped.proposals.unshift(finishProposal(stopgapProposal({ weekOf: lastWeek.start, expiresAt: londonMidnight(thisWeek.end), target: ladderTarget(ladder, lastWeek.start) })));
       if (answer === viaAsk && answer.state === 'digest_mismatch') holds.push({ reason: 'amended_digest_mismatch', detail: "The Monday ask's amended answer does not match its digest, so it was not counted." });
       activity.push(goodMeetingsLine({ answer, lastWeekOf: lastWeek.start, lastTarget: ladderTarget(ladder, lastWeek.start), thisTarget, targetSource, northStar: directive.north_star }));
-      if (tapped) activity.push(`Held meetings: served at 1.10.0 but not usable this run (${tapped.reason}), so the Monday ask stands in.`);
+      if (meetingsServed(capabilities)) activity.push(`Meeting coverage for ${lastWeek.start} is unknown. The calendar is not usable this run (${readReason(tapped?.reason ?? 'context_unread')}). The Monday fallback applies.`);
       goodMissing = `ask_${answer.state}`;
       goodObjective = goodMeetingsObjective({ answer, lastWeek, thisWeek, midnight: londonMidnight, timezone: TIMEZONE });
       // His Monday answer, counted, closes the Monday ask (N02).
@@ -1298,8 +1325,10 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     holds.push(...week.holds); activity.push(...week.lines);
     if (week.spec) activity.push(...compiledDrift(week.spec, { northStarSha, weekGoalsSha: payloadDigest(directive.week_goals) }));
     // Intensity (C3; Ruling, Krish, 2026-10-29): the gap leads the report, and at U3 and above volume rises to the policy's bounds with no signed spec.
-    const thisWeekCount = taps && readFor(taps, thisWeek, londonDate).complete ? countGood(taps.meetings, thisWeek, londonDate) : null;
-    const gap = gapOf({ northStar: directive.north_star, thisTarget, tapsThisWeek: thisWeekCount?.total ?? null, heldThisWeek: thisWeekCount?.held ?? null, untappedThisWeek: thisWeekCount?.unanswered ?? null });
+    const thisWeekCount = taps && readFor(taps, thisWeek, londonDate, { toDate: true }).complete ? countGood(taps.meetings, thisWeek, londonDate) : null;
+    // A last confirmed value cannot fill a gap in this week's calendar.
+    const gapStar = meetingsServed(capabilities) && !thisWeekCount ? { ...directive.north_star, current: null } : directive.north_star;
+    const gap = gapOf({ northStar: gapStar, thisTarget, tapsThisWeek: thisWeekCount?.total ?? null, heldThisWeek: thisWeekCount?.held ?? null, untappedThisWeek: thisWeekCount?.unanswered ?? null });
     const intense = intensify(week.caps, { urgency: gap.urgency, source: week.source, policy });
     const caps = intense.caps;
     // The spec_unsigned hold names the caps this run uses: raised by urgency, it says so, never the lower settings (audit gm-10).
@@ -1369,7 +1398,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
       const cards = briefs && capabilities.schema_versions.includes(CARD_VERSION);
       const pitches = cards && capabilities.schema_versions.includes(PITCH_VERSION);
       schema_version = pitches ? PITCH_VERSION : cards ? CARD_VERSION : briefs ? BRIEF_VERSION : ROWS_VERSION;
-      const rows = await fiveRows({ cc, context: suppliedContext, directive: { ...directive, week_goals: goalsForRows }, capabilities, mode, at, clock, canonReader, wordFiles, recordReader, briefs, pitches, caps, wins: won, sourcing, shown: seenBefore, morningCheck, gate, history: recent, coldEligibility, ownProfile: policy?.linkedin?.own_profile ?? null, asksBatch: askBatch });
+      const rows = await fiveRows({ cc, refreshOnly, context: suppliedContext, directive: { ...directive, week_goals: goalsForRows }, capabilities, mode, at, clock, canonReader, wordFiles, recordReader, briefs, pitches, caps, wins: won, sourcing, shown: seenBefore, morningCheck, gate, history: recent, coldEligibility, ownProfile: policy?.linkedin?.own_profile ?? null, asksBatch: askBatch });
       if (week.spec) activity.push(...compiledDrift(week.spec, { canon: rows.canonFiles }));
       if (!pitches) holds.push({ reason: 'pitch_needs_1_9_0', detail: "Control Center does not yet take pitches for Jonny's Gmail (protocol 1.9.0), so none were written." });
       const shown = cards ? rows.proposals : briefs ? rows.proposals.map(({ card, ...p }) => p) : rows.proposals.map(({ because, brief, card, ...p }) => p);
@@ -1422,7 +1451,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     // Rule 5 at U4 and U5 (ENGINE-PROTOCOL.md): where Control Center serves divergent-thinker and no other strategy ask is in this
     // report, one unconventional recovery play a London week, checked against the engine's walls and lint first; the rest in the lines.
     // The week's one change is read against the mapped consensus once a week, a note only. Unserved: no call, a quiet count.
-    const recovery = await recoveryStep({ cc, capabilities, mode, held, urgency: gap.urgency, proposals: mapped.proposals, decisions: decisionsRead, recent, weekOf: thisWeek.start, gap: gapNow, expiresAt: londonMidnight(thisWeek.end), finish: finishProposal });
+    const recovery = await recoveryStep({ cc, refreshOnly, capabilities, mode, held, urgency: gap.urgency, proposals: mapped.proposals, decisions: decisionsRead, recent, weekOf: thisWeek.start, gap: gapNow, expiresAt: londonMidnight(thisWeek.end), finish: finishProposal });
     if (recovery.proposal) mapped.proposals.unshift(recovery.proposal);
     activity.push(...recovery.lines);
     // His list shows one ask of this engine at a time, so a wait goes in the words of the plan or check-in there, or is itself the plan (src/stages/waits.mjs).
@@ -1430,7 +1459,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     mapped.proposals = placed.proposals;
     if (placed.line) { activity.push(placed.line); outcome.waits = placed.outcome; }
     const weekChange = mapped.proposals.find(p => p.proposal_id.startsWith('gmi-'))?.title ?? strategic?.review?.experiment ?? null;
-    const consensus = await consensusStep({ cc, capabilities, mode, held, change: weekChange, recent, weekOf: thisWeek.start });
+    const consensus = await consensusStep({ cc, refreshOnly, capabilities, mode, held, change: weekChange, recent, weekOf: thisWeek.start });
     activity.push(...consensus.lines);
     outcome.divergent = { ...recovery.outcome, ...consensus.outcome, ...(recovery.outcome.served === false ? { not_served: 1 } : {}) };
     if (mapped.proposals.length > REPORT_MAX) {
@@ -1501,7 +1530,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     }
     // 1.22.0: Mindmake's AI answers are answers-engine's: one line, and the weekly plan's questions to AEO when none are on file.
     // The recent reports say which exact lists it already asked for (their digest marks), so a digest that never meets never asks every day.
-    activity.push(...await answersStep({ cc, standing: directive.ai_answers, served: directive.ai_answers_served, readable: directive.ai_answers_readable, detail: directive.ai_answers_detail, capabilities, mode, context: suppliedContext, canon: rowsRun?.canon ?? null, reports: recent }));
+    activity.push(...await answersStep({ cc, refreshOnly, standing: directive.ai_answers, served: directive.ai_answers_served, readable: directive.ai_answers_readable, detail: directive.ai_answers_detail, capabilities, mode, context: suppliedContext, canon: rowsRun?.canon ?? null, reports: recent }));
     // 1.26.0, features.ai_answers_detail (Ruling, Krish, 2026-11-13): AEO's win kits, read and kept in memory only; their off-site places are prepared targets (src/stages/offsite.mjs), and the report carries counts.
     if (directive.ai_answers_served && directive.ai_answers_readable) {
       try { const line = weeklyKitsLine(weeklyAnswerKits({ standing: directive.ai_answers, detail: directive.ai_answers_detail })); if (line) activity.push(line); }
@@ -1557,18 +1586,24 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     // A live run that read nothing to plan from is held by its class (F48): the report says degraded, and the attempt says why, never succeeded.
     // A synthetic run is a harness for one path, so it keeps reporting how the protocol went.
     outcome.held = mode !== 'live' ? null : !snapshot && !strategic ? (capabilities?.features?.context ? 'context_unread' : 'nothing_read') : holds.some(h => h.reason === 'nothing_prepared') ? 'nothing_prepared' : null;
+    return await publish(report, { goodMissing, outcomes, readFailures });
+  } catch (error) {
+    return await finish('failed', errorCode(error, phase));
+  }
+
+  // One submission and one readback, including a conflict or lost response.
+  async function publish(report, { goodMissing, outcomes, readFailures = [], heldOnly = false } = {}) {
     outcome.report = { status: report.status, payload_sha256: report.payload_sha256, proposals: report.proposals.length, walled: report.proposals.filter(p => p.wall !== 'none').length, holds: report.holds.map(h => h.reason), objectives: report.objectives.map(o => ({ key: o.key, availability: o.availability, ...(o.availability === 'missing' ? { reason: missingCode(o.key, { good: goodMissing, outcomes: !!outcomes }) } : {}) })), replayed: null };
     if (readFailures.length) outcome.report.read_failures = readFailures;
     phase = 'report';
-    let ack = null;
+    let ack = null, stored = null;
     try { ack = await cc.postReport(report); }
     catch (error) {
       // A refusal wrote nothing. A conflict or a lost response is read back, never resent.
       if (error?.status && !(error.status === 409 && error.code !== 'engine_inactive')) return await finish('failed', errorCode(error, 'report'));
       phase = 'readback';
-      let stored;
       try { stored = await cc.readReport(run_id); } catch { return await finish(error?.status === 409 ? 'failed' : 'unknown', error?.status === 409 ? 'report_conflict' : 'readback_unconfirmed'); }
-      if (stored.payload_sha256 !== report.payload_sha256) return await finish(error?.status === 409 ? 'failed' : 'unknown', error?.status === 409 ? 'report_conflict' : 'readback_unconfirmed');
+      if (stored?.payload_sha256 !== report.payload_sha256) return await finish(error?.status === 409 ? 'failed' : 'unknown', error?.status === 409 ? 'report_conflict' : 'readback_unconfirmed');
     }
     outcome.report.replayed = ack ? ack.replayed : null;
     // 1.18.0: what Control Center did with the found routes this report carried, counted, never an address.
@@ -1583,10 +1618,14 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     // 1.20.0: what Control Center did with the acks, counted.
     if (outcome.instruction && report.instruction_acks?.length) outcome.instruction.answer = acksAnswer(ack?.instruction_acks);
     phase = 'readback';
-    let stored;
-    try { stored = await cc.readReport(run_id); } catch { return await finish('unknown', 'readback_unconfirmed'); }
-    if (stored.payload_sha256 !== report.payload_sha256) return await finish('failed', 'readback_mismatch');
+    try { stored ??= await cc.readReport(run_id); } catch { return await finish('unknown', 'readback_unconfirmed'); }
+    // The protocol wraps the stored report. In-memory transports can give
+    // the body directly. Either way, an echoed digest alone proves nothing.
+    const body = stored?.report ?? stored;
+    if (stored?.payload_sha256 !== report.payload_sha256 || body?.payload_sha256 !== report.payload_sha256
+      || reportDigest(body) !== report.payload_sha256) return await finish('failed', 'readback_mismatch');
     outcome.report.read_back = true;
+    if (heldOnly) return await finish('succeeded', null);
     phase = 'decisions';
     const decisions = await cc.decisions(new Date(Date.parse(started_at) - 7 * DAY).toISOString());
     const digests = new Map(report.proposals.map(p => [p.proposal_id, p.payload_sha256]));
@@ -1598,7 +1637,5 @@ export async function runDispatch({ cc, source, context = null, policy, registry
       done: decisions.filter(d => d.decision === 'done').length
     };
     return await finish(outcome.held ? 'failed' : 'succeeded', outcome.held);
-  } catch (error) {
-    return await finish('failed', errorCode(error, phase));
   }
 }

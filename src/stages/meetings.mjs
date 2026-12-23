@@ -36,6 +36,11 @@ export function visibilityTargets(policy) {
 }
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_A_WEEK = 500;
+// Control Center's calendar and meeting list use elapsed days. Its final seven
+// days get priority (api/_meetings.ts, MEETINGS_DAYS and MEETING_LAST_CALL_DAYS).
+const DAY_MS = 86400000;
+const FEED_DAYS = 28;
+const LAST_CALL_DAYS = 7;
 
 /** The weekly ladder from docs/NORTH_STAR.md's north-star-metric block, as [[monday, target]] in date order. */
 export function readLadder(markdown) {
@@ -241,6 +246,46 @@ const SLUG = /^[a-z][a-z-]{0,39}$/;
 /** Whether Control Center serves held meetings to this engine: 1.10.0 and its feature flag. */
 export const meetingsServed = capabilities => capabilities?.features?.meetings === true && Array.isArray(capabilities?.schema_versions) && capabilities.schema_versions.includes(MEETINGS_VERSION);
 
+// A date without a zone cannot safely place a meeting either side of London midnight.
+function instant(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)$/.test(value)) return NaN;
+  const day = value.slice(0, 10);
+  return Number.isFinite(Date.parse(day)) && new Date(day).toISOString().startsWith(day) ? Date.parse(value) : NaN;
+}
+
+// Compare instants, including offset-equivalent copies. Do not pick a tie
+// from one of two disagreeing open meetings to suggest a source.
+function sameMeeting(a, b) {
+  const sameTime = (x, y) => x === y || (x == null ? y == null : instant(x) === instant(y));
+  const person = id => typeof id === 'string' ? id.toLowerCase() : id ?? null;
+  return sameTime(a.held_at, b.held_at) && a.good === b.good && sameTime(a.good_at, b.good_at)
+    && person(a.contact_id) === person(b.contact_id)
+    && (a.origin_path ?? null) === (b.origin_path ?? null)
+    && (a.origin_ref ?? null) === (b.origin_ref ?? null)
+    && (a.good !== null || ((a.tie?.network_tier ?? null) === (b.tie?.network_tier ?? null)
+      && sameTime(a.tie?.known_since, b.tie?.known_since)));
+}
+
+// One full read, never a journal across runs. Compare before filtering by week.
+// Count repeats only for unambiguous ids, independent of delivery order.
+function distinctMeetings(rows) {
+  const byId = new Map(), unique = [];
+  let duplicates = 0, conflicts = 0, invalid = 0;
+  for (const row of rows) {
+    const id = row?.meeting_id;
+    if (typeof id !== 'string' || !REF.test(id)) { invalid++; continue; }
+    const group = byId.get(id);
+    if (group) group.push(row);
+    else byId.set(id, [row]);
+  }
+  for (const group of byId.values()) {
+    if (group.length > 1 && !group.every(row => sameMeeting(group[0], row))) { conflicts++; continue; }
+    duplicates += group.length - 1;
+    unique.push(group[0]);
+  }
+  return { rows: unique, duplicates, conflicts, invalid };
+}
+
 /**
  * The held meetings in the context, with their coverage. `served` when the
  * part and its coverage line are there and available; `unavailable` with
@@ -250,16 +295,23 @@ export const meetingsServed = capabilities => capabilities?.features?.meetings =
  * missing (features.unnamed_meeting_times, protocol 1.61.0), else null. Pure.
  */
 export function readMeetings(context) {
-  const cov = (Array.isArray(context?.coverage) ? context.coverage : []).find(c => c?.source === 'meetings');
+  const coverage = (Array.isArray(context?.coverage) ? context.coverage : []).filter(c => c?.source === 'meetings');
+  if (coverage.length > 1) return { state: 'unavailable', reason: 'meetings_coverage_ambiguous' };
+  const [cov] = coverage;
   if (!cov || !Array.isArray(context?.meetings)) return { state: 'unserved', reason: 'meetings_not_in_context' };
   if (cov.available !== true) return { state: 'unavailable', reason: typeof cov.reason === 'string' ? cov.reason.slice(0, 80) : 'source_unavailable' };
   const meetings = [];
-  let dropped = 0, unknownPaths = 0;
-  for (const m of context.meetings) {
+  const { rows, duplicates, conflicts, invalid } = distinctMeetings(context.meetings);
+  const asOf = context.observed_at ?? cov.observed_at;
+  const observed = asOf == null ? Infinity : instant(asOf);
+  let dropped = invalid, unknownPaths = 0;
+  for (const m of rows) {
     const contact = m?.contact_id === null || m?.contact_id === undefined ? null : typeof m.contact_id === 'string' && UUID.test(m.contact_id) ? m.contact_id.toLowerCase() : false;
     const path = m?.origin_path === null || m?.origin_path === undefined ? null : typeof m.origin_path === 'string' && SLUG.test(m.origin_path) ? m.origin_path : false;
-    const ok = m && typeof m.meeting_id === 'string' && contact !== false && path !== false
-      && typeof m.held_at === 'string' && Number.isFinite(Date.parse(m.held_at))
+    const held = instant(m.held_at), tapped = instant(m.good_at);
+    const ok = contact !== false && path !== false
+      && Number.isFinite(held) && held <= observed
+      && (m.good_at == null || (m.good !== null && tapped > held && tapped <= observed))
       && (m.good === null || typeof m.good === 'boolean');
     if (!ok) { dropped++; continue; }
     // A path Control Center recorded that this engine does not know yet is still a held meeting: counted, its path unknown.
@@ -268,36 +320,95 @@ export function readMeetings(context) {
     // The meeting person's tie, where Control Center serves it (features.meeting_ties, protocol 1.33.0): read loosely, null when absent or unreadable.
     const t = m.tie && typeof m.tie === 'object' ? m.tie : null;
     const tie = t ? { network_tier: typeof t.network_tier === 'string' ? t.network_tier.slice(0, 40) : null, known_since: typeof t.known_since === 'string' && Number.isFinite(Date.parse(t.known_since)) ? t.known_since : null } : null;
-    meetings.push({ meeting_id: m.meeting_id, contact_id: contact, held_at: m.held_at, good: m.good, origin_path: known ? path : 'unknown', tie });
+    meetings.push({ meeting_id: m.meeting_id, contact_id: contact, held_at: m.held_at, good: m.good, good_at: m.good_at ?? null, origin_path: known ? path : 'unknown', tie });
   }
-  return { state: 'served', meetings, complete: cov.complete === true && dropped === 0, reason: dropped ? 'meetings_unreadable' : cov.complete === true ? null : (typeof cov.reason === 'string' ? cov.reason.slice(0, 80) : 'incomplete'), dropped, unknown_paths: unknownPaths, unnamed: dropped ? null : unnamedTimes(cov) };
+  // A replay can repeat delivered rows without changing the source's own count.
+  const mismatch = cov.rows !== undefined && cov.rows !== context.meetings.length && cov.rows !== meetings.length;
+  const fault = dropped || Number.isNaN(observed) ? 'meetings_unreadable' : conflicts ? 'meetings_conflict' : mismatch ? 'meetings_row_mismatch' : null;
+  const reason = fault ?? (cov.complete === true ? null : typeof cov.reason === 'string' ? cov.reason.slice(0, 80) : 'incomplete');
+  const window_end_ms = Number.isFinite(observed) ? observed : null;
+  const window_start_ms = window_end_ms === null ? null : window_end_ms - FEED_DAYS * DAY_MS;
+  const expiring = window_start_ms === null ? null : expiryCounts(meetings, window_start_ms);
+  return { state: 'served', meetings, complete: reason === null, reason, dropped, duplicates, conflicts, unknown_paths: unknownPaths, unnamed: fault ? null : unnamedTimes(cov, observed), window_start_ms, window_end_ms, expiring };
+}
+
+/** Only unanswered, distinct meetings still in this read. No identity leaves the counter. */
+function expiryCounts(meetings, start) {
+  let seven_days = 0, one_day = 0;
+  for (const m of meetings) {
+    if (m.good !== null) continue;
+    const left = instant(m.held_at) - start;
+    if (left < 0 || left >= LAST_CALL_DAYS * DAY_MS) continue;
+    seven_days++;
+    if (left <= DAY_MS) one_day++;
+  }
+  return { seven_days, one_day };
 }
 
 /** When each meeting nobody can name was held, or null unless every one is a time Control Center gave for this one gap. */
-function unnamedTimes(cov) {
+function unnamedTimes(cov, observed) {
   const times = cov.unnamed_held_at;
   if (cov.complete === true || cov.reason !== 'meetings_not_all_kept' || !Array.isArray(times) || !times.length) return null;
-  return times.every(t => typeof t === 'string' && Number.isFinite(Date.parse(t))) ? times : null;
+  return times.every(t => instant(t) <= observed) ? times : null;
 }
 
 /**
- * The read as it stands for one London week [start, end): whole when the only
- * meetings missing are ones nobody can name and none of them was held that
- * week, else as it came. A week that holds one stays unknown. Pure.
+ * Check both ends of a London week [start, end). Only the live progress
+ * line may use a week to date. A dated unnamed gap affects its own week.
  */
-export function readFor(read, { start, end }, londonDate) {
-  if (read?.state !== 'served' || read.complete || !read.unnamed) return read;
+export function readFor(read, { start, end }, londonDate, { toDate = false } = {}) {
+  if (read?.state !== 'served' || (!read.complete && !read.unnamed)) return read;
+  // A dispatch can cross London midnight after the source was captured.
+  if (Number.isFinite(read.window_end_ms) && londonDate(new Date(read.window_end_ms).toISOString()) < (toDate ? start : end)) {
+    return { ...read, complete: false, reason: 'meetings_before_close', unnamed: null };
+  }
+  // A fresh 28-day read can have lost part of an older week. Only a full
+  // receipt for that week can settle it. Midnight itself is still included.
+  if (Number.isFinite(read.window_start_ms) && londonDate(new Date(read.window_start_ms - 1).toISOString()) >= start) {
+    return { ...read, complete: false, reason: 'meetings_window_short', unnamed: null };
+  }
+  if (read.complete) return read;
   const inWeek = read.unnamed.filter(t => { const d = londonDate(t); return d >= start && d < end; });
   return inWeek.length ? { ...read, unnamed: inWeek } : { ...read, complete: true, reason: null, unnamed: null };
 }
 
 /** His good meetings held in the London week [start, end), by recorded path, and how many there are still unanswered. Pure. */
 export function countGood(meetings, { start, end }, londonDate) {
-  const inWeek = meetings.filter(m => { const d = londonDate(m.held_at); return d >= start && d < end; });
+  const { rows } = distinctMeetings(meetings);
+  const inWeek = rows.filter(m => { const d = londonDate(m.held_at); return d >= start && d < end; });
   const by_path = {};
-  let total = 0;
-  for (const m of inWeek.filter(x => x.good === true)) { total++; const p = m.origin_path ?? 'unknown'; by_path[p] = (by_path[p] ?? 0) + 1; }
-  return { total, by_path, held: inWeek.length, unanswered: inWeek.filter(x => x.good === null).length };
+  let total = 0, attributed = 0, pending = 0, unknown = 0, undated = 0, late = 0;
+  for (const m of inWeek) {
+    if (m.good !== true) continue;
+    // The official total still includes every good tap. The narrower audit
+    // needs both its recorded path and evidence of when the verdict arrived.
+    total++;
+    const p = PATHS.includes(m.origin_path) || NEXT_PATHS.includes(m.origin_path) ? m.origin_path : 'unknown';
+    by_path[p] = (by_path[p] ?? 0) + 1;
+    const dated = instant(m.good_at) > instant(m.held_at);
+    if (dated && londonDate(m.good_at) >= end) late++;
+    if (m.origin_path == null) pending++;
+    else if (p === 'unknown') unknown++;
+    else if (!dated) undated++;
+    else attributed++;
+  }
+  return { total, by_path, held: inWeek.length, unanswered: inWeek.filter(x => x.good === null).length, attributed, pending, unknown, undated, late };
+}
+
+/** Private activity only. A whole week can sit inside an incomplete 28-day read. */
+export function coverageLine(read, count, weekOf, full = read) {
+  const answered = count.held - count.unanswered;
+  const status = !read.complete ? 'incomplete read, floor only' : count.unanswered ? 'verdicts open, floor only' : 'all reviewed';
+  const reviewed = full.meetings.filter(m => m.good !== null).length;
+  const scope = full.complete ? 'complete' : full.unnamed ? `incomplete, ${full.unnamed.length} unnamed` : 'incomplete';
+  const n = full.expiring?.seven_days;
+  const warning = n ? ` Review ${n} before ${n === 1 ? 'it leaves' : 'they leave'} the list in under 7 days (${full.expiring.one_day} within 24h).` : '';
+  const quality = `28 days (${scope}). ${full.meetings.length} served, ${reviewed} reviewed, ${full.duplicates} duplicate rows, ${full.conflicts} conflicting ids, ${full.dropped} unreadable rows.${warning}`;
+  if (!count.held) return `Meeting coverage for ${weekOf}. ${read.complete ? 'No meetings held' : 'Incomplete read with no usable meetings'}. No review rate. ${quality}`;
+  const source = count.total ? `${count.attributed} of ${count.total} good attributed, ${count.unknown} unknown, ${count.pending} pending source, ${count.undated} sourced without a verdict time. ${count.late} good answered after week end.`
+    : 'No confirmed good meetings to attribute.';
+  return `Meeting coverage for ${weekOf} (${status}). ${answered} of ${count.held} reviewed, ${answered - count.total} negative. `
+    + `${source} ${quality}`;
 }
 
 /**
@@ -324,8 +435,14 @@ export function tappedLine({ read, count, lastWeekOf, lastTarget, thisTarget, ta
   if (read.state !== 'served') return `Good meetings: not measured. Control Center did not serve his held meetings this run (${read.reason}).${target}${urgency}`;
   const paths = Object.entries(count.by_path).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k, v]) => `${v} ${k.replace(/-/g, ' ')}`).join(', ');
   const open = count.unanswered ? ` ${count.unanswered} of the ${count.held} held that week ${count.unanswered === 1 ? 'is' : 'are'} not answered yet.` : '';
-  const whole = read.complete ? '' : ` Not every meeting was read (${read.reason}), so this is a floor and is not reported as the number.`;
-  return `Good meetings in the week of ${lastWeekOf}: ${count.total}${Number.isInteger(lastTarget) ? ` against a target of ${lastTarget}` : ''}, from his taps after each meeting${paths ? ` (${paths})` : ''}.${open}${whole}${target}${urgency}`;
+  const from = paths ? ` (${paths})` : '';
+  if (!read.complete || count.unanswered) {
+    const why = read.complete ? ' The count is a floor until every verdict is in.'
+      : ` Not every meeting was read (${read.reason}), so this is a floor and is not reported as the number.`;
+    const goal = Number.isInteger(lastTarget) ? ` That week's target was ${lastTarget}.` : '';
+    return `Good meetings in the week of ${lastWeekOf}: unknown. ${count.total} confirmed good so far${from}.${open}${why}${goal}${target}${urgency}`;
+  }
+  return `Good meetings in the week of ${lastWeekOf}: ${count.total}${Number.isInteger(lastTarget) ? ` against a target of ${lastTarget}` : ''}, from his taps after each meeting${from}.${target}${urgency}`;
 }
 
 /** A tie he had before any meeting: Control Center's tiers 1 to 3. */

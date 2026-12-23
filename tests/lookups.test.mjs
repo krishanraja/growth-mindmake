@@ -132,7 +132,7 @@ test('a live dispatch run asks the desk for the lookups first in its round, coun
     const reports = [], batches = [];
     const cc = {
       recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0', week_goals: GOALS }),
-      capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true, research: true, network_routes: true } }),
+      capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true, research: true, network_routes: true } }),
       context: async () => ({ ok: true, context: heldContext({ research }) }),
       research: async requests => { batches.push(requests); if (fail) throw Error('desk down'); return requests.map(q => ({ ...q, status: 'empty', evidence: [], answer: null, requested_at: AT, answered_at: AT })); },
       decisions: async () => [], postReport: async rep => { reports.push(rep); return { replayed: false }; }, readReport: async () => reports.at(-1)
@@ -179,7 +179,7 @@ test('twelve lookups fit the first round: sent ten a call, the lookups first, ev
   const reports = [], batches = [];
   const cc = {
     recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0', week_goals: GOALS }),
-    capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true, research: true, network_routes: true } }),
+    capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true, research: true, network_routes: true } }),
     context: async () => ({ ok: true, context: c }),
     research: async requests => { batches.push(requests); return requests.map(q => ({ ...q, status: 'empty', evidence: [], answer: null, requested_at: AT, answered_at: AT })); },
     decisions: async () => [], postReport: async rep => { reports.push(rep); return { replayed: false }; }, readReport: async () => reports.at(-1)

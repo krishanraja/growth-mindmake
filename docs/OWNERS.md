@@ -2,6 +2,10 @@
 
 Moved here verbatim from AGENTS.md on 27 October 2026 (plan Phase 4) so the always-on file stays short; AGENTS.md names this file. Add or change an owner line here in the same change as the code it names, and keep pipeline/stage-conveyor.json current with it. tests/rulings.test.mjs fails if a line AGENTS.md held at commit c6f95c5 is missing here.
 
+- src/stages/meetings.mjs owns meeting identity within a read, London week coverage, the warning before unanswered meetings age out, good taps and their recorded source breakdown. The crew reads the same count. tests/meeting-coverage.test.mjs covers duplicate, late, clipped, incomplete and recovered reads.
+- scripts/pack.mjs dates the last recorded North Star result separately from the target. tests/pack.test.mjs guards against treating an older reading as current.
+- src/cli.mjs passes the GitHub actor. src/dispatch.mjs recognises the two source refresh routes and gates action preparation, execution and research. src/stages/divergent.mjs and src/stages/answers.mjs can read existing evidence on refresh and leave new requests for a regular run. tests/dispatch.test.mjs checks the CLI and tests/regression/dispatch-held.test.mjs checks both routes with earlier approvals present.
+- src/dispatch.mjs owns activation, replay and verification of the stored report. src/control-center.mjs checks the returned envelope, body, mode, id and digest. tests/meeting-coverage.test.mjs exercises the full round trip against a local protocol service.
 - contracts/growth.ts: canonical source/draft wire types and parsers. A future consumer must use the frozen contract rather than guess its shape.
 - contracts/reporting.ts: canonical reporting and improvement interface. Its version and digest belong in contracts/manifest.json and the handoff.
 - config/policy.json: targets, bounds and permitted motions, including `bounds` (the minimum and maximum every week-spec cap sits inside, each with its safer direction), Jonny's ten drafts a day and the ruled visibility targets (`recognition`). No sending or spending authority.

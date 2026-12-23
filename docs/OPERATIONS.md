@@ -92,20 +92,30 @@ The manual Actions workflow exposes engine, daily, readiness, weekly-review and 
 
 ## Control Center daily dispatch
 
-Control Center writes this engine's directive every day at 05:10 UTC (about 06:10 London) and wakes this repository with a `repository_dispatch` of type `cc-growth-directive` whose payload is `{ directive_id, engine_id }`. The `dispatch` job in .github/workflows/operate.yml runs `node src/cli.mjs dispatch --kind dispatch-<run number>` on main, so every wake reports under its own run id, `mindmake:<London date>:dispatch-<run number>`. Control Center wakes the engine again the same day when a row of his widget runs low, and that later wake is a new run with new rows, never a replay of the morning's report. A re-run of the same wake keeps its run number, so it reads back and reuses the report it already sent. The job has no environment gate, so it never waits for a manual approval. It runs with a ten-minute timeout, `contents: read` permission only and the shared concurrency group. A manual run uses mode `dispatch`, which reports under `mindmake:<London date>:manual-<run number>`. A merge to main that changes `src/` runs the same job at once and reports under `mindmake:<London date>:merge-<run number>`: every row proposal names the source files it was written from, and Control Center hides one whose file has moved, so without this run his widget stays empty until the next wake (it did on 28 October).
+Control Center writes the directive at 05:10 UTC daily (05:10 London in winter, 06:10 in summer). The `cc-growth-directive` event carries `directive_id` and `engine_id`. The `dispatch` job in .github/workflows/operate.yml runs with a ten-minute timeout, `contents: read` permission and a shared concurrency group. It starts on main without waiting for approval to gather evidence.
+
+| Trigger | Report id | Work allowed |
+| --- | --- | --- |
+| Daily wake or refill | `mindmake:<London date>:dispatch-<run number>` | Regular dispatch. Every new wake has its own id. |
+| Direct source merge | `mindmake:<London date>:merge-<run number>` | Refresh the rows that cite changed files. |
+| Auto-merge by `github-actions[bot]` | `mindmake:<London date>:manual-<run number>` | The same source refresh, started by the merge workflow. |
+| Separately authorised human run | `mindmake:<London date>:manual-<run number>` | Regular dispatch. The legacy `commit` flag cannot authorise an action. |
+
+A refresh records `Source refresh.` in the private activity, reads available evidence and reports proposals behind the existing checks. It cannot prepare an exact action from an approval, execute it, reconcile it, commission research or change the tracked questions. A missing opening still holds its draft. The next regular wake handles outstanding work under its own authority. A repeated run id reuses its verified report. A different London date produces a different id even with the same run number.
 
 | Binding | Where | Use |
 | --- | --- | --- |
+| `GITHUB_SHA` and `GITHUB_ACTOR` | GitHub runner | Source revision and original actor. The bot's manual run is a refresh. The actor never grants approval. |
 | `CONTROL_CENTER_URL` | repository variable | The HTTPS origin. Required. |
 | `CONTROL_CENTER_ENGINE_TOKEN` | repository secret | This engine's own `gen1_` bearer for `/api/growth/engines/mindmake/`. Required. Never printed. |
 | `GROWTH_ENGINE_TOKEN` | repository secret (optional) | The shared growth credential for the bounded snapshot page. If it is only an environment secret, the run cannot see it and holds with `source_credential_unavailable`. |
 
 If either required binding is missing the job says which and exits non-zero before anything is read or written. A wake-up naming another engine is refused the same way.
 
-One run, in order:
+A regular dispatch proceeds in this order.
 
 1. `POST attempts` with `status: started` and a fresh `gma-` id, before any source is read. If even that is refused, the job fails with the code (for example `unauthorized`) and nothing else happens.
-2. `GET directive`, then `GET capabilities` for the activation state and date and the features served. A directive for another engine is `directive_invalid`. A re-run of a wake whose report is already stored reads it back and stops.
+2. `GET directive`. A directive for another engine is `directive_invalid`. A live wake first checks its run id. If the report already exists, verify its identity and digest and stop. Otherwise read `GET capabilities`. Only `active` can start live work. A held engine journals one `engine_held` report without proposals, reads it back and stops. Paused, inactive and unconfirmed activation stop before planning or using earlier approvals.
 3. Krish's instruction (`krish_instruction`, protocol 1.20.0) goes first in the run's work: his words go before the week's goals, in memory only, so the rows that serve them say so and rank first. Nothing acts on it while Control Center holds the engine. His words are never printed, logged or committed.
 4. `GET decisions` for the last 30 days (the Monday ask, the week spec and approved plans come from here), then, where `features.context` is served, the cross-channel context (people, stages, shows, his held meetings, drafts, research and routes) and, where `features.outcomes` is, the outcome windows. A part that cannot be read becomes a hold, never an empty result. Only where the context is not served does the run read one snapshot page with the shared growth credential and prepare notes dry with the same `plan` that `daily` uses; the full engine cycle runs only on a context Control Center supplies.
 5. Plan: the week spec in force (signed, else last week's signed spec, else today's settings, `spec_unsigned`), raised to the policy's bounds at U3 and above with no signed spec; the five rows, Jonny's podcast and speaking pitches and guest invites, and the stage forms, from Mindmake's canon read live; the research desk's lookups, openings, reach and new shows, in rounds of up to twenty sent ten a call, inside its daily caps; two emails alike, a broken card sentence and anything Control Center's voice check refuses, held; and the asks only Krish answers (the week spec, a check-in on an open plan, a starved lane, and what waits on a person: last week's meetings with no tap, a box whose drafts nobody sent for a week, the lapsed canon review, said in the words of the check-in or plan already on his list, or as a plan of its own when there is none; src/stages/waits.mjs). An approved `gmc-` campaign plan is prepared as its exact email through Control Center, and a go-live email he approved exactly is run by Control Center's shared executor and counted only on an independently verified receipt.
@@ -121,13 +131,41 @@ A podcast or stage held only for `no_booking_address`, and a guest held only for
 
 The activity lines carry his instruction by id and digest, the gap, the directive id and who chose it, the week's `in_house` counts for Advisory, Network and Visibility (a part that could not be read is said to be unknown, never zero), page counts, holds by reason and the decisions read. They never name a person. The job log prints one JSON summary of counts, codes and opaque ids only.
 
-Failures and recovery. A refused report (400, 403, 413, 429, 5xx) wrote nothing and ends `failed`. A 409 is read back, never resent: when the stored digest differs the attempt ends `failed` with `report_conflict` and the day's first report stands. A live report before Krish switches the engine on is `engine_inactive`. A lost response is read back; if nothing matching is stored the attempt ends `unknown` with `readback_unconfirmed`. Rerun with mode `dispatch` from Actions; a manual run takes its own run id.
+## Meeting coverage
+
+Read the private `Meeting coverage` line beside `good_meetings`. It gives two different views. The **closed London week** runs from Monday 00:00 inclusive to the following Monday 00:00 exclusive, each with its own offset. The **review list** covers the last 28 elapsed days. A gap in the wider read can spare a whole week only when Control Center dates every missing meeting outside it.
+
+| What to check | How to read it | What to do |
+| --- | --- | --- |
+| Held and reviewed | Count unique `meeting_id` values by `held_at`. A cancellation never enters the held feed. Reviewed means an explicit yes or no. | Resolve unanswered cards before comparing sources. No held meetings on a complete week means zero and no review rate. |
+| Good and attributed | Every explicit good verdict counts on a fully answered week. A known recorded path and a verdict timestamp after the meeting are both required for the attributed subset. | Keep unknown paths, pending paths and sourced answers without a verdict time visible. An assist cannot supply the primary source. |
+| Unanswered or incomplete | Confirmed positives are a lower bound. The objective stays missing. Unreadable rows, conflicting copies, a row-count mismatch and a clipped week each prevent a final value. | Check the reason on the report. Preserve the last verified reading with its own date. Wait for a consistent read. |
+| Expiring reviews | The report flags unanswered meetings with less than seven days left, including those with at most 24 hours. | Review urgent cards first. A falling backlog can mean records aged out. |
+| Late verdicts | A fresh read counts the verdict once in the week the meeting happened. A replay preserves the report originally stored under that id. | Verify the next ordinary read of that week. For older weeks consult a complete historical receipt. Never add a late answer to the current week. |
+
+Open the [meeting list](https://controlcenter.krishraja.com/#/home?waiting=1&batch=meeting) and check the date and source on the **How was your meeting?** card. **Clear** records good. **Purge** records a negative verdict. **Bump** defers it. Only Bump can be undone. If the source looks wrong, defer while checking the evidence. An unknown source can be recorded permanently. A pending source may be filled from the original choice when the next calendar read succeeds. Clearing a general reminder cannot settle an individual meeting.
+
+### Who owns the evidence
+
+| Handoff | Owner | Evidence boundary |
+| --- | --- | --- |
+| Audience, relationship or signal, relevant asset and proposed path | Growth engine | Rank eligible contacts, apply suppression, consent, opt-out and source checks, and propose one reviewable action. A suggested path is provisional. |
+| Offer, brief and payment | Mindmake | Keep the product journey and confirmed money collected. A brief, proposal or invoice alone proves no payment. |
+| Calendar, review cards, execution and receipts | Control Center | Keep one decision queue, record the original path and store verified results. Execution still requires approval for the exact action. |
+| Draft review and meeting quality | The named sender reviews the draft. Krish alone judges the meeting. | A meeting with a buyer, partner, host or multiplier can count. Qualified buyer conversations require all five conditions below. |
+| Weekly measurement and comparison | Growth engine | Follow the recorded path through held meetings and later outcomes. A return visit, repeat meeting or later payment needs its own evidence. |
+
+Compare source rates only after verifying eligible contact counts, consent, review coverage, attribution and matching observation windows for each source. Report time spent and cash collected separately, using the dates observed. Missing denominators or follow-up mean the comparison is inconclusive. Attribution alone cannot establish incremental lift. A comparison grants no increase in outreach.
+
+### Failures and recovery
+
+Submit once. A refusal (400, 403, 413, 429 or 5xx) ends `failed`. A payload conflict or lost response gets one readback and no resend. A conflicting digest is `report_conflict`. An unconfirmed lost response is `unknown` with `readback_unconfirmed`. A changed body fails verification. Preserve the last verified report and reconcile the original run id in Control Center. A manual dispatch creates a new id and requires its own authority.
 
 What a decision means. A yes is Krish's approval of one exact payload. The engine still sends nothing itself: a go-live email he approved exactly is run only by Control Center's shared executor and counted only on its verified receipt, a row action is carried out by his own press on his widget (Draft, Message or Submit), and Jonny's pitches are drafted into Jonny's box for Jonny to send. A changed payload is a new ask and returns to his list when it is reported.
 
 ## Outcome records
 
-The consumer must supply global Mindmake outcome coverage independently of a bounded prospect page. A held call without the five human-confirmed conditions remains pending qualification. A booking, prepared draft or friendly reply never qualifies. A proposal or invoice without confirmed payment never becomes a paid proof.
+The consumer must supply global Mindmake outcome coverage independently of a bounded prospect page. For a qualified conversation, a human must confirm authority, an owned problem, active need, offer fit and an agreed next step. A held call with any of these missing stays pending qualification. A booking, prepared draft or friendly reply never qualifies. A proposal or invoice without confirmed payment never becomes a paid proof.
 
 GROWTH_LAUNCH_DATE is an optional legacy date hint in YYYY-MM-DD form. Write-enabled execution uses the consumer's canonical activation state and requires that state to be active with the actual activation date. If the hint is supplied it must match; it cannot activate the engine or override the consumer. The first-month window covers 30 London calendar dates including actual activation day. Leave the hint absent before activation. Repository creation, a demo fixture and a workflow dispatch cannot establish activation.
 

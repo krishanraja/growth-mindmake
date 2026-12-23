@@ -156,7 +156,9 @@ export function engineClient(base, token, { fetcher = fetch, slug = ENGINE_SLUG,
     },
     async readReport(runId) {
       const value = await call('GET', `reports/${encodeURIComponent(runId)}`);
-      if (!value || value.accepted !== true || value.run_id !== runId || typeof value.payload_sha256 !== 'string') throw new Error('Control Center returned no stored report');
+      if (!value || value.accepted !== true || value.run_id !== runId || typeof value.payload_sha256 !== 'string'
+        || value.report?.run_id !== runId || value.report.payload_sha256 !== value.payload_sha256
+        || value.report.mode !== value.mode) throw new Error('Control Center returned no stored report');
       return value;
     },
     /** 1.10.0 (`features.recent_reports`): this engine's own latest live reports, newest first, each { run_id, accepted_at, status, activity }. */

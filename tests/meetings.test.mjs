@@ -121,7 +121,7 @@ test('decisions that cannot be read leave the number unknown and the ask posted'
 });
 
 test('only campaign plans reach prepare-action; an amended one is used only after its digest verifies (N18, N15)', async () => {
-  const caps = { activation: { activated_on: '2026-10-18' }, features: { exact_actions: true } };
+  const caps = { activation: { state: 'active', activated_on: '2026-10-18' }, features: { exact_actions: true } };
   const decisions = [
     amended('gmg-2026-10-26', answer(1)),
     { proposal_id: 'gms-2026-11-09', decision: 'approved', decided_at: NOW, payload_sha256: 'c'.repeat(64), stage: 'plan', amended: false },
@@ -175,7 +175,7 @@ import { violations } from './support/engine-protocol-service.mjs';
 
 const cid = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const mtg = (n, over = {}) => ({ meeting_id: `mtg_${String(n).padStart(32, '0')}`, contact_id: cid(n), held_at: '2026-10-28T10:00:00Z', good: null, good_at: null, origin_path: null, origin_ref: null, assists: [], said_yes_because: null, ...over });
-const covered = (over = {}) => ({ source: 'meetings', available: true, complete: true, rows: 0, observed_at: NOW, reason: null, ...over });
+const covered = (over = {}) => ({ source: 'meetings', available: true, complete: true, observed_at: NOW, reason: null, ...over });
 const SERVED_ALL = ['1.6.0', '1.7.0', '1.8.0', '1.9.0', MEETINGS_VERSION];
 
 test('held meetings are read only where served and available; a row that does not parse is left out and counted', () => {
@@ -280,7 +280,7 @@ test('a REACH OUT meeting is traced by the ask its press carried out: an introdu
   assert.equal(served[cid(33)], 'cold-outbound', 'where Control Center takes the cold path, a cold note is traced to it');
 });
 
-function tapped({ meetings, coverage = covered(), features = { context: true, meetings: true } }) {
+function tapped({ meetings, coverage = covered({ rows: meetings.length }), features = { context: true, meetings: true } }) {
   return harness({
     capabilities: { activation: { activated_on: '2026-10-18' }, schema_versions: SERVED_ALL, features },
     context: { schema_version: MEETINGS_VERSION, engine_id: 'growth-mindmake', product_slug: 'mindmake', observed_at: NOW, coverage: [coverage], records: { guests: [{ id: 'g1', contact_id: cid(1), invite_show: 'makeyourmindup' }] }, meetings, feedback: [], network: [] }
@@ -301,7 +301,9 @@ test('once Control Center serves his meetings, the number is counted from his ta
   assert.match(o.reason, /^1 of the 3 meetings he held that week is not answered yet, so the 2 good so far is a floor/);
   assert.equal(rep.proposals.some(p => p.proposal_id.startsWith('gmg-')), false, 'his taps replace the Monday ask');
   assert.deepEqual(rep.origin_candidates, [{ contact_id: cid(1), path: 'own-show-guest', origin_ref: 'guest:g1' }]);
-  assert.ok(rep.activity.some(a => a.line.startsWith('Good meetings in the week of 2026-10-26: 2 against a target of 2, from his taps') && a.line.includes('1 of the 3 held that week is not answered yet')));
+  const line = rep.activity.find(a => a.line.startsWith('Good meetings in the week of 2026-10-26:')).line;
+  assert.match(line, /unknown\. 2 confirmed good so far.*1 of the 3 held that week is not answered yet.*floor.*target was 2/);
+  assert.doesNotMatch(line, /2 against a target/);
   assert.deepEqual(violations(schema, rep), []);
   assert.equal(JSON.stringify(rep).includes('@'), false, 'contact ids only, never an address');
   // Every meeting answered: the count is the number.

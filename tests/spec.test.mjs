@@ -222,7 +222,7 @@ test('a signed spec never reaches prepare-action: only campaign plans do (N18)',
   const prepared = [];
   const reports = [];
   const cc = {
-    recordAttempt: async () => ({ ok: true }), directive: async () => directiveFixture(), capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, features: { exact_actions: true } }),
+    recordAttempt: async () => ({ ok: true }), directive: async () => directiveFixture(), capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, features: { exact_actions: true } }),
     decisions: async () => [clear(ask), { proposal_id: 'gmc-plain', decision: 'approved', decided_at: NOW, payload_sha256: 'd'.repeat(64), stage: 'plan', amended: false }],
     readReport: async () => { const r = reports.at(-1); if (!r) throw Object.assign(new Error('none'), { status: 404 }); return { accepted: true, run_id: r.run_id, payload_sha256: r.payload_sha256, report: r }; },
     postReport: async r => { reports.push(r); return { accepted: true, run_id: r.run_id, payload_sha256: r.payload_sha256, replayed: false }; },
@@ -326,7 +326,7 @@ test('the signed caps reach the stages in a dispatch run, and a second wake the 
   const runWith = async (decisions, earlier) => {
     const reports = [];
     const cc = { recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0' }),
-      capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true } }),
+      capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true } }),
       context: async () => ({ ok: true, context: { schema_version: '1.9.0', engine_id: 'growth-mindmake', product_slug: 'mindmake', observed_at: NOW, coverage: [{ source: 'advisory', available: true, complete: true }], records: { advisory: [], visibility: Array.from({ length: 12 }, (_, i) => show(i + 1)), drafts: Array.from({ length: earlier }, (_, i) => ({ visibility_target_id: null, mailbox: 'jonny', created_at: '2026-11-10T05:12:00Z' })) }, amplifier_candidates: [], routes: {}, feedback: [], research: [] } }),
       decisions: async () => decisions, postReport: async rep => { reports.push(rep); return { replayed: false }; }, readReport: async () => reports.at(-1) };
     const result = await runDispatch({ cc, source: async () => { throw Error('Retired source must not run'); }, policy, registry: {}, attemptId: `gma-spec-caps-${earlier}-${decisions.length}-1234`, clock: () => '2026-11-10T14:00:00Z', specReader: noFiles,
@@ -370,7 +370,7 @@ test('an approved plan he stopped with a Purge on its check-in is never prepared
   const run = async decisions => {
     const prepared = [], reports = [];
     const cc = {
-      recordAttempt: async () => ({ ok: true }), directive: async () => directiveFixture(), capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, features: { exact_actions: true } }),
+      recordAttempt: async () => ({ ok: true }), directive: async () => directiveFixture(), capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, features: { exact_actions: true } }),
       decisions: async () => decisions,
       readReport: async () => { const r = reports.at(-1); if (!r) throw Object.assign(new Error('none'), { status: 404 }); return { accepted: true, run_id: r.run_id, payload_sha256: r.payload_sha256, report: r }; },
       postReport: async r => { reports.push(r); return { accepted: true, run_id: r.run_id, payload_sha256: r.payload_sha256, replayed: false }; },

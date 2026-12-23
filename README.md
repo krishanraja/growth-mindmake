@@ -1,14 +1,22 @@
 # Mindmake growth engine
 
-**The outcome: good meetings for Mindmake every week, each marked good by Krish after it and traced to where it came from.** The number, its target and its deadline are in [the North Star](docs/NORTH_STAR.md). A draft only counts once it is sent, and work that does not move that number waits.
+**The weekly measure is the number of meetings Krish judges good after they happen.** The [North Star](docs/NORTH_STAR.md) sets the target. The report also shows how many of those good meetings have a recorded source and a dated verdict. A booking, an introduction or an email is activity.
 
-Start a continuation with [NOW.md](NOW.md): the gap today, the one next action and what each hold is waiting on. The [27 October session handoff](docs/history/2026-10-27-growth-session-handoff.md) records the earlier release, prepared trust routes, live readback discrepancies and what must be reconciled before resuming. Current AGENTS.md rulings and live Control Center decisions take precedence over historical preparation notes.
+Start with [current status](NOW.md), the [weekly review](#review-the-held-week) and the [release record](docs/RELEASE.md). The [October handoff](docs/history/2026-10-27-growth-session-handoff.md) is historical. Current rulings and Control Center decisions govern today's work.
 
 An executable growth producer for relationships, introductions, researched named outreach, inbound, qualification, paid proof preparation, trust assets and speaking, with operating playbooks and outcome reporting. The current weekly ambition and ladder are in [the North Star](docs/NORTH_STAR.md). The original commercial baseline was **five qualified conversations per London week and at least one paid proof in the first 30 days after actual activation**. These are targets, not results claimed by the software; preserve the original activation window when measuring the first-month baseline.
 
 This repository is the growth-mindmake producer. Since 2026-10-19 it reports to Control Center through the one growth engine protocol: [the Control Center brief](docs/CONTROL-CENTER-BRIEF.md) supersedes [the earlier handoff](docs/CONTROL-CENTRE-HANDOFF.md). [The release record](docs/RELEASE.md) keeps built, tested, merged, deployed and activated apart.
 
 The mindmake repository keeps the website, free AI brief, lead delivery and capability. Control Center is the private operational store and single human dashboard. The publication's engine keeps editorial production. This repository creates no UI, second CRM or parallel action queue.
+
+## Review the held week
+
+1. Open the [meeting list in Control Center](https://controlcenter.krishraja.com/#/home?waiting=1&batch=meeting). Use the **How was your meeting?** card. Check the date and suggested source first. The verdict fixes the source, including an unknown one.
+2. **Clear** means good, **Purge** means it was not good and **Bump** defers the decision. Only a deferral can be undone. A reminder about outstanding reviews is separate from the meeting card.
+3. On the next ordinary report, read **Meeting coverage** for the Monday the meeting week began in London. Check how many held meetings have a verdict, then how many good meetings have a dated source attribution. The rolling 28-day list warns when a review is close to expiring.
+
+An open verdict leaves the week unknown. A later answer changes the week the meeting happened. Duplicate deliveries count once. A meeting leaving the list says nothing about its quality. See [how to interpret the report](docs/OPERATIONS.md#meeting-coverage) and [how to verify a release](docs/RELEASE.md).
 
 ## Run the synthetic producer
 
@@ -29,7 +37,11 @@ The demonstrations use invented people and businesses. The complete engine fixtu
 
 ## The daily Control Center dispatch
 
-Every morning at about 06:10 London (05:10 UTC), Control Center wakes this repository with a `cc-growth-directive` dispatch. It wakes it again the same day when a row of Krish's widget runs low, and a merge to main that changes `src/` runs the same job at once. The `dispatch` job in [operate.yml](.github/workflows/operate.yml) runs `node src/cli.mjs dispatch`, which:
+Control Center wakes the engine daily at about 05:10 UTC (05:10 in London in winter, 06:10 in summer) and again when a row runs low. The [dispatch job](.github/workflows/operate.yml) runs on main.
+
+A source merge also refreshes the report so the rows cite current files. This refresh uses existing evidence. It skips action preparation, execution, reconciliation and new research requests. It still requires an active engine and the normal checks on every proposed draft.
+
+A regular dispatch follows these steps.
 
 1. journals a started attempt before reading anything;
 2. reads today's directive (Krish's instruction, `krish_instruction` at protocol 1.20.0; the week's goals; the number and its urgency; the `in_house` counts for Advisory, Network and Visibility; his approved voice rules; mindmake.co's traffic; the prepaid credits), then Control Center's capabilities, his decisions of the last 30 days, the cross-channel context (people, stages, shows, his held meetings, drafts and research) and the outcome windows;

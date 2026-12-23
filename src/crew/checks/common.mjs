@@ -5,7 +5,7 @@
  * reason it was not: never a zero nobody measured. Reported as activity
  * lines only, never an objective and never in the printed run result.
  */
-import { countGood } from '../../stages/meetings.mjs';
+import { countGood, readFor } from '../../stages/meetings.mjs';
 import { stageKind } from '../../stages/pitches.mjs';
 
 const DAY = 86400000;
@@ -33,11 +33,15 @@ export function replies(check, { context, at }, onRow) {
   return dated ? measured(check, n) : unknown(check, 'no email dates served for the people pressed');
 }
 
-/** Good meetings last week on one path, from his taps; null while taps are not served. */
-export function goodOn(check, { taps, lastWeek, londonDate }, path) {
+/** Use the same week and verdict gate as the objective. A path also needs full attribution. */
+export function goodOn(check, { taps, lastWeek, londonDate }, path = null) {
   if (!taps || taps.state !== 'served') return unknown(check, 'his taps after each meeting are not served yet');
-  if (!taps.complete) return unknown(check, 'not every meeting was read');
-  return measured(check, countGood(taps.meetings, lastWeek, londonDate).by_path[path] ?? 0);
+  if (!readFor(taps, lastWeek, londonDate).complete) return unknown(check, 'not every meeting was read');
+  const count = countGood(taps.meetings, lastWeek, londonDate);
+  if (count.unanswered) return unknown(check, 'some meetings still need a verdict');
+  if (path === null) return measured(check, count.total);
+  if (count.attributed !== count.total) return unknown(check, 'some good meetings lack a recorded path or verdict time');
+  return measured(check, count.by_path[path] ?? 0);
 }
 
 /** What became of Jonny's pitches to one kind of stage, from the 1.9.0 outcomes: sent, replied, booked, recorded, published. */

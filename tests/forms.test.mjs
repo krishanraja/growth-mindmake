@@ -469,7 +469,7 @@ test('a dispatch run at 1.9.0 reports forms first on their row, the people behin
   for (const [served, expected] of [[['1.6.0', '1.7.0', '1.8.0', '1.9.0'], '1.9.0'], [['1.6.0', '1.7.0', '1.8.0'], '1.8.0']]) {
     const reports = [];
     const cc = { recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: served.at(-1), week_goals: GOALS }),
-      capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true } }),
+      capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true } }),
       context: async () => ({ ok: true, context: { schema_version: served.at(-1), engine_id: 'growth-mindmake', product_slug: 'mindmake', observed_at: NOW, coverage: [{ source: 'advisory', available: true, complete: true }],
         records: { advisory: [], visibility: [summit(1), summit(2, { form_fields: [...FIELDS, field('Phone', { type: 'tel', required: true })] })], drafts: [], forms: [] },
         amplifier_candidates: [professor], routes: { [id(4)]: { email: 'verified', x: false, linkedin: true, instagram: false, whatsapp: false } }, feedback: [], research: [] } }),

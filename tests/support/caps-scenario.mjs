@@ -76,7 +76,7 @@ export async function capsReport({ runDispatch, directiveFixture, parseCanon, bl
   const cc = {
     recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0', week_goals: GOALS, ...directive }),
     // Control Center says who is in his network (Ruling, Krish, 2026-10-28): these guests are not, so Jonny invites them as before.
-    capabilities: async () => ({ activation: { activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true, network_routes: true, ...features } }),
+    capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true, network_routes: true, ...features } }),
     context: async () => ({ ok: true, context: context() }),
     ...(research ? { research } : {}),
     decisions: async () => decisions, postReport: async rep => { reports.push(record(rep)); return { replayed: false }; }, readReport: async () => reports.at(-1)
