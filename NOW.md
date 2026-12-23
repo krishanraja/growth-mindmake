@@ -28,21 +28,23 @@ Leaders with a decision to make can meet Krish through someone they trust. His v
 
 Building. See [how the dispatch works](README.md#the-daily-control-center-dispatch).
 
+- The dispatch counts a meeting once, shows unanswered and attributed results separately and flags reviews about to leave the list. (2026-12-23)
 - Control Center wakes the live dispatch at about 05:10 UTC, on refills and after source merges. It owns approval and execution. Jonny reviews his drafts.
 - **Last week's result is unknown.** The earlier calendar gap has a date. Only its own week is affected. The remaining reason is `meetings_unanswered`. A delivered report alone cannot settle the number.
 - An unsigned spec leaves today's settings in force within policy bounds. The crew, section 12 checks and Reader Check remain in shadow. Phase 5 enforcement is off.
 
 ## What changed recently
 
+- 2026-12-23 The pack dates older readings. A source refresh uses existing evidence and leaves execution and new research to the regular dispatch.
 - 2026-12-21: The momentum read is done: Control Center serves the history; runs 252 to 258 cut both sourcing searches while the pool sat flat; runs 259 and 260 grew it.
 - Older changes are in [docs/history/LOG.md](docs/history/LOG.md), word for word.
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-23): Check the source and rate each held meeting in Control Center. Verify the held week's result on the next ordinary report.
+- Next (2026-12-23): Check the suggested source and rate each held meeting in Control Center. Verify the held week's result on the next ordinary report.
 - Waiting on Jonny: sending or binning those drafts.
 - Waiting on Krish: signing the current week's spec on their list, which also names the drafts and the canon review; whether sourcing gets a seat in the research round; Google Analytics settings (key event `brief_submit`, custom dimensions `brief_route` and `brief_step`).
-- North Star check (2026-12-22): holds.
+- North Star check (2026-12-23): holds.
 
 ### Existing integration gates to retain
 
