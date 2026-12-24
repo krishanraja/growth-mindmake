@@ -2,11 +2,11 @@
 
 **The weekly measure is the number of meetings Krish judges good after they happen.** The [North Star](docs/NORTH_STAR.md) sets the target. The report also shows how many of those good meetings have a recorded source and a dated verdict. A booking, an introduction or an email is activity.
 
-Start with [current status](NOW.md), the [weekly review](#review-the-held-week) and the [release record](docs/RELEASE.md). The [October handoff](docs/history/2026-10-27-growth-session-handoff.md) is historical. Current rulings and Control Center decisions govern today's work.
+Start with [current status](NOW.md), the [weekly review](#review-the-held-week) and the [release record](docs/RELEASE.md). Current rulings and Control Center decisions govern today's work.
 
 The engine proposes introductions, outreach, responses, speaking opportunities and paid proof work. Control Center stores private evidence and owns the decision queue and execution. Mindmake owns the site, offer, brief, delivery and payment. The publication team owns editorial production.
 
-The original commercial targets were five qualified conversations per London week and at least one paid proof in the first 30 days after activation. Keep that original window. The weekly meeting measure includes conversations with multipliers, partners and hosts as well as buyers. The [current Control Center brief](docs/CONTROL-CENTER-BRIEF.md) supersedes the [earlier handoff](docs/CONTROL-CENTRE-HANDOFF.md).
+The original commercial targets were five qualified conversations per London week and at least one paid proof in the first 30 days after activation. Keep that original window. The weekly meeting measure includes conversations with multipliers, partners and hosts as well as buyers. The contract in force is the [Control Center brief](docs/CONTROL-CENTER-BRIEF.md).
 
 ## Review the held week
 
@@ -27,6 +27,7 @@ npm run check
 npm test
 npm run conveyor
 npm run mutate
+npm run check:manual
 npm run demo -- --summary
 npm run demo:review
 npm run demo:engine
@@ -70,4 +71,28 @@ The [operations guide](docs/OPERATIONS.md) covers producer checks, the dispatch 
 
 Commercial language is pinned to reviewed Mindmake North Star and canon revisions. After 30 days without source review, the producer holds. A timestamp change alone never renews that review. Public Git contains code, sanitised rules and synthetic fixtures. Private output belongs only under ignored runtime/ and never enters CI artifacts.
 
-Read [AGENTS.md](AGENTS.md), [the accepted brief](docs/BRIEF.md), [architecture](docs/ARCHITECTURE.md), [playbooks](docs/playbooks/README.md), [review prompts](prompts/README.md) and [the preserved source corpus](_corpus/README.md).
+## Every current document
+
+| Read this | For |
+| --- | --- |
+| [NOW.md](NOW.md) | Where the engine is today and what is waiting on whom. The closeout fold writes it |
+| [North Star](docs/NORTH_STAR.md) | The one number, its deadline and its weekly ladder |
+| [Quality manual](docs/QUALITY_MANUAL.md) | What good means for each part, its check, its last result and how to make it better. Read it before improving anything |
+| [Strategy](docs/STRATEGY.md) | The thesis, the four lanes and the way from interest to a meeting |
+| [Get going](docs/GET-GOING.md) | The build steps, done and open, and the checks each one needs |
+| [AGENTS.md](AGENTS.md) | The rules every session follows |
+| [Rulings](docs/RULINGS.md) | What Krish has decided, in his words, with dates |
+| [Owners](docs/OWNERS.md) | The one file that owns each responsibility |
+| [Operations](docs/OPERATIONS.md) | Running, checking and recovering the engine |
+| [Release record](docs/RELEASE.md) | What was built, tested, merged and seen live, newest first |
+| [Architecture](docs/ARCHITECTURE.md), [the accepted brief](docs/BRIEF.md) and [full scope](docs/FULL-SCOPE.md) | How the producer was built and what each executable part covers. The brief and scope are the October 2026 build's own record |
+| [Control Center brief](docs/CONTROL-CENTER-BRIEF.md) and [engine protocol](docs/control-center/ENGINE-PROTOCOL.md) | The contract with Control Center. The protocol is a copy it owns |
+| [Playbooks](docs/playbooks/README.md) and [review prompts](prompts/README.md) | How each motion is worked and how a draft is reviewed |
+| [Evidence register](docs/EVIDENCE.md) | Every outside figure the engine may quote, with its source and date |
+| [Commercial plan](docs/COMMERCIAL-PLAN.md) | The route from a first meeting to paid work |
+| [Drive library](docs/DRIVE.md) | Where files are kept in Drive and Canva, and how they are named |
+| [Credits session](docs/CREDITS-SESSION.md) | The daily session that spends the prepaid credits |
+| [Codex task card](docs/codex/TASK-CARD.md) | Handing one bounded task to Codex |
+| [Source corpus](_corpus/README.md) | The original material Krish supplied, kept unedited |
+
+`docs/history/`, `docs/briefs/` and `docs/CONTROL-CENTRE-HANDOFF.md` are dated records. Do not work from them.

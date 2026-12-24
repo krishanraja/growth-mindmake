@@ -55,13 +55,15 @@ npm run conveyor
 npm run demo -- --summary
 npm run demo:review
 npm run demo:engine
+npm run mutate
+npm run check:manual
 ```
 
 `npm test` includes tests/dispatch.test.mjs, which runs the whole dispatch loop against a local stand-in for the protocol (tests/support/engine-protocol-service.mjs): the worked example's digest, schema-valid reports, replay, a 409 conflict, a 401, a lost response, `engine_inactive`, decisions and the CLI's redaction.
 
 The demos use fixed synthetic fixtures and clocks. They prove reproducible full-engine preparation, the older outbound interface and weekly review, not current production state. The test harness owns its synthetic consumer and records no live person or commercial outcome. Keep fixture evidence separate from private operational evidence. The contracts command independently compares all seven source files with the frozen manifest; do not renew a digest to conceal a mismatch.
 
-CI (.github/workflows/ci.yml) runs those checks and `npm run mutate` on every pull request and push to main. Its `fold` job closes sessions out: on a push to main it runs ai-harness's closeout hook (`.claude/hooks/harness-closeout.mjs --fold`, read from ai-harness main at run time) on the newest main, which writes each note in now-notes/ into NOW.md (its status under "Where it is right now", its next action and North Star check under "What is next", its change under "What changed recently") and removes the note, then commits `docs(closeout): ...` as the Actions bot. A session therefore writes `now-notes/YYYY-MM-DD-<slug>.md` (`Status:`, `Next:`, optionally `Changed:`, and `North Star check (YYYY-MM-DD): holds.`) and leaves NOW.md alone, so two pull requests never conflict over it.
+CI (.github/workflows/ci.yml) runs those checks, `npm run mutate` and the check on [the quality manual](QUALITY_MANUAL.md) (`npm run check:manual`) on every pull request and push to main. Its `fold` job closes sessions out: on a push to main it runs ai-harness's closeout hook (`.claude/hooks/harness-closeout.mjs --fold`, read from ai-harness main at run time) on the newest main, which writes each note in now-notes/ into NOW.md (its status under "Where it is right now", its next action and North Star check under "What is next", its change under "What changed recently") and removes the note, then commits `docs(closeout): ...` as the Actions bot. A session therefore writes `now-notes/YYYY-MM-DD-<slug>.md` (`Status:`, `Next:`, optionally `Changed:`, and `North Star check (YYYY-MM-DD): holds.`) and leaves NOW.md alone, so two pull requests never conflict over it.
 
 ## Private artifacts and managed access
 

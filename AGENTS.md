@@ -20,7 +20,7 @@ When Krish says "Get going", or opens a session with no more specific task, foll
 
 Run `npm run pack` (add `-- --cards <slug>,<slug>` for up to three specialists in play from crew/index.json, and `--report <file>` for a report's holds and lint findings) and read runtime/pack.md. It holds this file (less the Krish canon block ai-harness renders at its end, which loads with AGENTS.md itself), NOW.md, docs/NORTH_STAR.md, the week spec in force, those cards, open findings and holds as counts and codes, and gate status, in 36 KB or less, and fails above it. Open docs/BRIEF.md, docs/CONTROL-CENTER-BRIEF.md, docs/control-center/ENGINE-PROTOCOL.md, the dated handoff, docs/OWNERS.md or docs/RULINGS.md only when the task needs them.
 
-Apply the canonical personal harness and krish-principles, then strategy-brief, krish-build and verification-loop for material changes. Read docs/BRIEF.md and docs/RELEASE.md before changing scope. Commercial content also uses Mindmake context, conversion strategy and Krish's voice rules. Every draft, aid, review and proof-scope proposal applies docs/playbooks/10-copy-and-offer-doctrine.md.
+Apply the canonical personal harness and krish-principles, then strategy-brief, krish-build and verification-loop for material changes. Read docs/BRIEF.md and docs/RELEASE.md before changing scope. Commercial content also uses Mindmake context, conversion strategy and Krish's voice rules. Every draft, aid, review and proof-scope proposal applies docs/playbooks/10-copy-and-offer-doctrine.md. Read docs/QUALITY_MANUAL.md before making any part better.
 
 ## Rulings
 
@@ -65,7 +65,7 @@ Each is in docs/RULINGS.md word for word, with his quotes; a line here says what
 - Who decides: the mission thesis (Rulings, Krish, 2026-11-17): the thesis is "AI makes strong judgement stronger and weak judgement weaker. Mindmake builds the strong kind.", argued with evidence from docs/EVIDENCE.md in every lead, opening, pitch and proposal; the first lead magnet is "Who decided?"; no wall moves.
 - "Who decided?" is locked (Rulings, Krish, 2026-11-18): the free offer.
 - The 2-minute AI upgrade toolkit (Rulings, Krish, 2026-11-19): the audit is "Measure your AI judgement"; the two lead magnets cross-offer and the page layout is as docs/RULINGS.md records it; no wall moves.
-- Parts of your AI brain (Ruling, Krish, 2026-11-17): the $59 kits are seven parts of a leader's AI brain, plainly named (docs/RULINGS.md); six operational parts are held back; never standalone tools; sold at mindmake.co/parts, one alone a brain module; no wall moves.
+- Parts of your AI brain (Ruling, Krish, 2026-11-17): the $59 kits are parts of a leader's AI brain, plainly named (docs/RULINGS.md); six operational parts are held back; never standalone tools; sold at mindmake.co/brain-modules, one alone a brain module; no wall moves.
 - His former employer is never named (Ruling, Krish, 2026-11-18): nothing in his name or Jonny's names it; a kept proof says "a national media group"; a draft naming it holds as `former_employer_named`; no wall moves.
 - Brain module checkout, codes and install (Rulings, Krish, 2026-11-20): the checkout, the two permanent MAKEMYMINDUP codes and the Claude Desktop install path, as docs/RULINGS.md records them; no wall moves.
 - The makeyourmindup codes are for the member's own address (Ruling, Krish, 2026-11-20): a free code works only for an address on the loaded Substack member list, paid or founding for MAKEMYMINDUP and founding for MAKEMYMINDUP-FOREVER, and MAKEMYMINDUP is one use per person; no wall moves.
