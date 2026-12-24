@@ -95,4 +95,4 @@ Commercial language is pinned to reviewed Mindmake North Star and canon revision
 | [Codex task card](docs/codex/TASK-CARD.md) | Handing one bounded task to Codex |
 | [Source corpus](_corpus/README.md) | The original material Krish supplied, kept unedited |
 
-`docs/history/`, `docs/briefs/` and `docs/CONTROL-CENTRE-HANDOFF.md` are dated records. Do not work from them.
+`docs/history/` and `docs/CONTROL-CENTRE-HANDOFF.md` are dated records. Do not work from them. `docs/briefs/` holds the approved plan and dated briefs. Open one only when [GET-GOING](docs/GET-GOING.md) or the [rulings](docs/RULINGS.md) name it.

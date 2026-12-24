@@ -2,9 +2,9 @@
 
 **What this repository makes.** The daily work that wins Mindmake a good meeting: emails for Krish to send, pitches and invites for Jonny to send, questions before a call, and an honest count of what came of it. It sends nothing itself. Control Center shows the work, holds the private records and carries out an approved action.
 
-**What 11 out of 10 means.** Krish approves 20 first notes and sends them. Before each one goes, the Reader Check predicts whether it will get a reply. Seven days later the notes it said yes to have been answered at least twice as often as the rest. The rules also agree with Krish on at least 36 of 40 past openings he passed or refused. The twice-as-often rule is Krish's ruling of 10 November ([the reader check](RULINGS.md)). The 40 and the 36 are proposals, and that set does not exist yet.
+**What 11 out of 10 means.** Krish approves 20 first notes and sends them. Before each one goes, the Reader Check predicts whether it will get a reply. Seven days later the notes it said yes to have been answered at least twice as often as the notes it said no to. The rules also agree with Krish on at least 36 of 40 past openings he passed or refused. The 20 notes and the twice-as-often test are the Reader Check's own stop rule, set before its first run ([the reader check](playbooks/07-scorecard-and-experiments.md)). The 40 and the 36 are proposals from the review of 24 December. Krish has not ruled on them, and that set does not exist yet.
 
-**Where it stands, 24 December 2026.** Far from that. The last measured count is 0 good meetings, on 8 November. The target is 1 this week and 20 a week by 29 March 2027. Last week's result is unknown until Krish rates the meetings he held ([NOW.md](../NOW.md)). The safety rules are strong. Nothing here has yet shown that a note earns a reply.
+**Where it stands, 24 December 2026.** Far from that. The last measured count is 0 good meetings, on 8 November. The target is 1 this week and 20 a week by 29 March 2027. Last week's result is unknown until Krish rates the meetings he held ([NOW.md](../NOW.md)). Every pull request tests the rules that hold a bad line. Nothing here has yet shown that a note earns a reply.
 
 ## How to use this
 
@@ -28,8 +28,8 @@ Reach-outs, introductions, catch-ups and partner emails, on his widget or alread
 - **Bad.** 6 November, catch-ups that opened on past jobs: "Those are really stupid sentences. I'm just telling them about their career history. Who would do that in real life?" 10 December: ""You've sat in the CRO seat" is absolutely not what I would say in an email."
 - **Check.** Blocks the merge: `npm test` runs `tests/openings.test.mjs`, `tests/openers.test.mjs`, `tests/fresh.test.mjs` and `tests/morning.test.mjs`, and `npm run mutate` breaks each rule on a written sentence. They miss a written catch-up that opens on the person ("Your work on ... came up"): only Control Center's voice check, run live, can hold that one. They cannot tell a dull note from a good one.
 - **Judge.** Krish, by sending it, editing it or pressing No. The Reader Check is the independent reader: a fresh reader who sees only the card and the exact words (`npm run reader`). It has not read a live draft yet.
-- **Last result.** 6 November, run merge-69: 22 emails, no two sharing more than one sentence ([RELEASE.md](RELEASE.md)). Replies: never measured, because no prepared draft had been sent in the runs sampled from 28 November to 21 December ([STRATEGY.md](STRATEGY.md)).
-- **Raise it.** Get 20 sent, then score them with `npm run reader`. Next, make `validCatchUp` in `src/stages/openings.mjs` refuse an opening on the person, with the bad line above as its test.
+- **Last result.** 6 November, run merge-67: 22 emails, no two sharing more than one sentence ([RELEASE.md](RELEASE.md)). Replies: never measured, because no prepared draft had been sent in the runs sampled from 28 November to 21 December ([STRATEGY.md](STRATEGY.md)).
+- **Raise it.** Run the Reader Check on the waiting notes before they go, because its answer has to come first. The steps are at the top of `scripts/reader.mjs`, and its private ledger must be kept. Then get 20 sent, and compare the ledger with the replies once they are 7 days old. Next, make `validCatchUp` in `src/stages/openings.mjs` refuse an opening on the person, with the bad line above as its test.
 - **Stop when.** He sends a day's notes unedited. If 20 sent notes bring fewer than 3 replies, change who is written to before touching the words again.
 
 ### Warm buyer notes
@@ -40,7 +40,7 @@ The five a week for leaders who match the buyer. Built in `src/stages/pilots.mjs
 - **Good.** A studio founder with a dated, public reason to write is chosen; a coaching founder is not (`tests/pilots.test.mjs`, "the one buyer leads a business in the canon's sectors").
 - **Bad.** 17 December, two false buyers passed. A senior vice president was read as a president, and a vendor selling to publishers was read as a media business (commit 2e485fa).
 - **Check.** Blocks the merge: `npm test` runs `tests/pilots.test.mjs` and `tests/openings.test.mjs`. They prove the rules on invented people. They do not measure how many real people the rules get wrong.
-- **Judge.** Krish's No on a card. He chose the borderline people himself on 17 December.
+- **Judge.** Krish's No on a card.
 - **Last result.** 14 November: the written sentence failed the fixed rules for all three warm buyers, so none was offered ([LOG.md](history/LOG.md)). No later count is recorded here.
 - **Raise it.** Record each No that means "wrong person" as an invented twin in `tests/pilots.test.mjs`. Then read a week of `not_canon_sector` and `sector_unknown` counts in the report and fix whichever holds more real buyers.
 - **Stop when.** Four weeks pass with no wrong person. If no cited reason can be found for a person in a month, leave them out.
@@ -91,7 +91,7 @@ One page the day before a meeting, shown on that meeting in Pipeline. Built in `
 - **Bar.** Every fact is marked said, inferred or missing, with its source. At most five questions, drawn from what is missing and their own record.
 - **Good.** The invented meeting in `tests/callprep.test.mjs`, where what the record cannot say is marked missing.
 - **Bad.** No real one has been rejected yet. The planted fault is a guess shown as a fact, and the test refuses it.
-- **Check.** Blocks the merge: `npm test` runs `tests/callprep.test.mjs`, and `npm run mutate` breaks 16 of its rules. Whether the questions help in the room is not checked.
+- **Check.** Blocks the merge: `npm test` runs `tests/callprep.test.mjs`, and `npm run mutate` breaks 19 of its rules. Whether the questions help in the room is not checked.
 - **Judge.** Krish, after the meeting.
 - **Last result.** Never measured. It is sent only where Control Center says it takes it; whether tomorrow's meeting has one is read live on the meeting in Pipeline.
 - **Raise it.** After the next three meetings ask him which question he used. Remove the kind he never uses.
