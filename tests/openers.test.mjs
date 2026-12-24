@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { coldAction, SIGNAL_LINE } from '../src/stages/cold.mjs';
 import { warmNote, BUILDING_LINE } from '../src/stages/openings.mjs';
 import { specificOf } from '../src/stages/rows.mjs';
+import { pitchWords, speakWords, inviteWords, krishInviteWords, krishPitchWords, krishSpeakWords } from '../src/stages/pitches.mjs';
 
 // Never open on the person (Rulings, Krish, 2026-12-10): "I absolutely detest emails that start with a basic,
 // generic observation about the person." The two patterns are krish-voice's recipient_opener and
@@ -44,4 +45,27 @@ test("a catch-up's fixed opening never opens on them", () => {
     const s = specificOf(c, o);
     if (s) assert.ok(!opensOnThem(s), s);
   }
+});
+
+// The ruling covers every email this engine drafts, and the lanes above were the only ones read here until 24 December 2026.
+// The desk's sentence about them is given its worst case: the words Krish ruled out, which may stand second and never first.
+test('a pitch or an invite, in Jonny\'s words or Krish\'s, opens on the sender and carries the fact about them second', () => {
+  const canon = { brain: 'Your taste, standards and judgement, running as a system you own.', publication: { name: 'The Example Letter', url: 'https://publication.example' } };
+  const show = { name: 'The Example Letter', who: 'who writes The Example Letter', self: 'I write The Example Letter', ask: 'on for a conversation' };
+  const about = "You've sat in the CRO seat at Example Data.";
+  const t = { audience: 'Senior leaders' };
+  const jonny = [
+    pitchWords({ t, show: 'The Example Show', host: 'Avery Example', topic: 'sales', canon, record: null }),
+    speakWords({ t, event: 'The Example Summit', host: 'Avery Example', ask: 'a talk', talk: 'One decision', topic: 'sales', canon, record: null }),
+    inviteWords({ name: 'Avery Example', show, page: null, opening: about }),
+  ];
+  for (const { body } of jonny) assert.ok(!opensOnThem(body) && /^I work with Krish Raja,/.test(body.split('\n\n')[1]), body);
+  const krish = [
+    krishInviteWords({ show, page: null, name: 'Avery Example', opening: about }),
+    krishPitchWords({ t, show: 'The Example Show', topic: 'sales', canon }),
+    krishSpeakWords({ t, event: 'The Example Summit', ask: 'a talk', talk: 'One decision', topic: 'sales', canon }),
+  ];
+  for (const { lines } of krish) assert.ok(!opensOnThem(lines[0]), lines[0]);
+  assert.ok(opensOnThem(about), 'the sentence given is one Krish ruled out');
+  assert.equal(krish[0].lines[1], about, 'and it is carried second');
 });
