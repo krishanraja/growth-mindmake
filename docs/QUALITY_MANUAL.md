@@ -76,7 +76,7 @@ New shows and stages, missing addresses and who is worth asking next. Built in `
 What each week came to, and where each meeting came from. Built in `src/stages/meetings.mjs`.
 
 - **Bar.** A meeting counts once, in the London week it was held, and only on Krish's own verdict. A week with an unanswered meeting is unknown, never zero ([North Star](NORTH_STAR.md)).
-- **Good.** The five-event replay in `tests/meeting-coverage.test.mjs`: one good meeting delivered twice, one unanswered. It reports two confirmed, one with a source, and the week as unknown.
+- **Good.** The first test in `tests/meeting-coverage.test.mjs`, on five invented records: one good meeting delivered twice, one with no source, one bad and one unanswered. It reports two confirmed, one with a source, and the week as unknown.
 - **Bad.** Before 23 December a duplicate delivery could raise the count, and a partial read could look like a zero (commit 850cd5f).
 - **Check.** Blocks the merge: `npm test` runs `tests/meeting-coverage.test.mjs`, `tests/meetings.test.mjs` and `tests/origin-paths.test.mjs`. They cannot see a meeting that never reached Control Center.
 - **Judge.** Krish alone, with one tap on each meeting he held.
