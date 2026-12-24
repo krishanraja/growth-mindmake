@@ -2,6 +2,13 @@
 
 The dated records of this engine's sessions, newest first. NOW.md names this file as its history log; scripts/check-drift.mjs fails when it is missing. The completion record stays docs/RELEASE.md.
 
+## 2026-12-24: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-24, to keep the session pack under 36 KB; newest first.
+
+- 2026-12-24 2026-12-24 Seven fixed rules on a written sentence could be deleted with every test still green (praise, research words, a new number, a broken sentence, length, no reason to write, hearsay). Tests now hold them and 29 new mutations prove it. Three openings still break the 10 December ruling and have no check; the manual lists them.
+- The dispatch counts a meeting once, shows unanswered and attributed results separately and flags reviews about to leave the list. (2026-12-23)
+
 ## 2026-12-23: meeting evidence and status
 
 - [PR #205](https://github.com/krishanraja/growth-mindmake/pull/205) fixed duplicate counts, separated unanswered weeks from measured zeros and limited what a source refresh can do. [The closeout](https://github.com/krishanraja/growth-mindmake/commit/0c0de7a89c2bff7f56aeb5a10a6cadce0dc1ec38) matches the rehearsed fold. The [release record](../RELEASE.md) holds the checks and rollback evidence.
