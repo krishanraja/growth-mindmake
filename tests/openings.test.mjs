@@ -191,6 +191,31 @@ test('a catch-up note is read for his order, and one that tells them their caree
   bad("It's been a while. I'm reaching out about Mindmake. I thought of you because of the Acme Summit. Would you be open to a quick chat?", 'new_name');
 });
 
+// Each of these rules could be deleted from validCatchUp or validBuyerNote with every test still green (found 24 December 2026):
+// one bad line each, wrong in that one way only. invariants/mutations.json deletes each rule and expects this to fail.
+test('a catch-up is held for praise, research words, a new number, a broken sentence, its length or no reason to write', async () => {
+  const { validCatchUp } = await import('../src/stages/openings.mjs');
+  const given = { name: 'Robin Sample', fact: 'Runs the Example Forum for retail data leaders in London.', last: 'Jun 2026' };
+  const why = "I'm reaching out because I'm building Mindmake and want views from people I rate.";
+  const note = (you, now = why) => `It's been a while. ${now} ${you} Would you be open to a quick chat?`;
+  assert.equal(validCatchUp(note('I thought of you because of the Example Forum.'), given).ok, true, 'the plain note passes');
+  for (const [text, reason] of [
+    [note('I thought of you because of your impressive work on the Example Forum.'), 'praise'],
+    [note('I thought of you because our data puts you at the Example Forum.'), 'research_words'],
+    [note('I thought of you because the Example Forum gathers 400 leaders.'), 'new_number'],
+    [note('I thought of you because you noticed what the Example Forum needs.'), 'krish_line_turned'],
+    [note(`I thought of you because of the Example Forum, ${'where retail data leaders in London meet to compare what works, '.repeat(6)}and more.`), 'length'],
+    [note('I thought of you because of the Example Forum.', "I'm building Mindmake and want views from people I rate."), 'no_why_now'],
+  ]) assert.equal(validCatchUp(text, given).reason, reason, text);
+});
+
+test("a warm buyer's note is held when it passes on what someone else said", async () => {
+  const { validBuyerNote } = await import('../src/stages/openings.mjs');
+  const given = { name: 'Robin Sample', company: 'Example Data', trigger: 'Example Data is rebuilding its pricing team around AI.' };
+  assert.equal(validBuyerNote('I saw that Example Data is rebuilding its pricing team around AI.', given).ok, true);
+  assert.equal(validBuyerNote('I read that Example Data mentioned rebuilding its pricing team around AI.', given).reason, 'hearsay');
+});
+
 test('a catch-up may say June for Jun and is held when it quotes them; his frame lines are not a template', async () => {
   const { validCatchUp } = await import('../src/stages/openings.mjs');
   const { sentenceSkeletons } = await import('../src/stages/rows.mjs');

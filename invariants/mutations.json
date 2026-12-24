@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "The declared mutations scripts/mutate.mjs applies, one at a time, to a copy of the repository (N07). Each breaks one rule the card grammar, the pitches, a standard ported from Control Center or a crew gate owns; the tests it names must fail. A survivor is a rule no test holds. Run with npm run mutate.",
+  "note": "The declared mutations scripts/mutate.mjs applies, one at a time, to a copy of the repository (N07). Each breaks one rule the card grammar, the pitches, a standard ported from Control Center, a desk sentence's fixed rules (since 24 December 2026) or a crew gate owns; the tests it names must fail. A survivor is a rule no test holds. Run with npm run mutate.",
   "mutations": [
     {
       "id": "meeting-report-echo",
@@ -1508,6 +1508,238 @@
       "tests": [
         "tests/divergent.test.mjs"
       ]
+    },
+    {
+      "id": "catch-up-recites-career",
+      "what": "a catch-up tells someone their own career back to them",
+      "file": "src/stages/openings.mjs",
+      "find": "  if (parts.some(x => RECITES.test(x.trim()))) return { ok: false, reason: 'recites_career' };\n",
+      "replace": "",
+      "tests": ["tests/openings.test.mjs"]
+    },
+    {
+      "id": "catch-up-no-why-you",
+      "what": "a catch-up never says why he thought of them",
+      "file": "src/stages/openings.mjs",
+      "find": "  if (!/\\bthought of you\\b|\\byou came to mind\\b|\\bmade me think of you\\b/i.test(s)) return { ok: false, reason: 'no_why_you' };\n",
+      "replace": "",
+      "tests": ["tests/openings.test.mjs"]
+    },
+    {
+      "id": "catch-up-no-why-now",
+      "what": "a catch-up never says why he is writing",
+      "file": "src/stages/openings.mjs",
+      "find": "  if (!/\\b(?:reaching out|writing|getting in touch|the reason)\\b/i.test(s)) return { ok: false, reason: 'no_why_now' };\n",
+      "replace": "",
+      "tests": ["tests/openings.test.mjs"]
+    },
+    {
+      "id": "catch-up-no-while",
+      "what": "a catch-up never says it has been a while",
+      "file": "src/stages/openings.mjs",
+      "find": "  if (!/\\b(?:been a while|long time|been too long|while since|ages)\\b/i.test(s)) return { ok: false, reason: 'no_while' };\n",
+      "replace": "",
+      "tests": ["tests/openings.test.mjs"]
+    },
+    {
+      "id": "catch-up-no-ask",
+      "what": "a catch-up ends with no ask for a chat",
+      "file": "src/stages/openings.mjs",
+      "find": "  if (!/\\b(?:quick|short)\\s+(?:chat|call)\\b[^.]*\\?\\s*$/i.test(s)) return { ok: false, reason: 'no_ask' };\n",
+      "replace": "",
+      "tests": ["tests/openings.test.mjs"]
+    },
+    {
+      "id": "catch-up-length",
+      "what": "a catch-up runs past 85 words",
+      "file": "src/stages/openings.mjs",
+      "find": "  if (s.split(/\\s+/).length > 85) return { ok: false, reason: 'length' };\n",
+      "replace": "",
+      "tests": ["tests/openings.test.mjs"]
+    },
+    {
+      "id": "catch-up-sentences",
+      "what": "a catch-up is any number of sentences",
+      "file": "src/stages/openings.mjs",
+      "find": "  if (parts.length < 3 || parts.length > 5) return { ok: false, reason: 'not_four_sentences' };\n",
+      "replace": "",
+      "tests": ["tests/openings.test.mjs"]
+    },
+    {
+      "id": "catch-up-praise",
+      "what": "a catch-up praises them",
+      "file": "src/stages/openings.mjs",
+      "find": "return { ok: false, reason: 'recites_career' };\n  if (PRAISE.test(s)) return { ok: false, reason: 'praise' };\n",
+      "replace": "return { ok: false, reason: 'recites_career' };\n",
+      "tests": ["tests/openings.test.mjs"]
+    },
+    {
+      "id": "catch-up-research-words",
+      "what": "a catch-up carries a word from the research",
+      "file": "src/stages/openings.mjs",
+      "find": "  if (/\\b(?:suggests|role unknown|named contact|already replied|suppress|card|score|record|research|profile|database|ICP|our data|venture)\\b/i.test(s)) return { ok: false, reason: 'research_words' };\n",
+      "replace": "",
+      "tests": ["tests/openings.test.mjs"]
+    },
+    {
+      "id": "catch-up-quotes",
+      "what": "a catch-up quotes them back to themselves",
+      "file": "src/stages/openings.mjs",
+      "find": "  if (/[\"“”]/.test(s)) return { ok: false, reason: 'quotes_them' };\n  const known",
+      "replace": "  const known",
+      "tests": ["tests/openings.test.mjs"]
+    },
+    {
+      "id": "catch-up-new-name",
+      "what": "a catch-up names someone or something the fact does not hold",
+      "file": "src/stages/openings.mjs",
+      "find": "!known.includes(n.toLowerCase().replace(/['.,]+$/, '').replace(/'s$/, '')))) return { ok: false, reason: 'new_name' };",
+      "replace": "!known.includes(n.toLowerCase().replace(/['.,]+$/, '').replace(/'s$/, '')) && false)) return { ok: false, reason: 'new_name' };",
+      "tests": ["tests/openings.test.mjs"]
+    },
+    {
+      "id": "catch-up-new-number",
+      "what": "a catch-up states a number the fact does not hold",
+      "file": "src/stages/openings.mjs",
+      "find": "  if ((s.match(/\\d[\\d,.]*/g) ?? []).some(n => !known.includes(n.replace(/[.,]+$/, '')))) return { ok: false, reason: 'new_number' };\n  for (const x of parts) { const b = brokenSentence(x.trim()); if (b) return { ok: false, reason: b }; }\n",
+      "replace": "  for (const x of parts) { const b = brokenSentence(x.trim()); if (b) return { ok: false, reason: b }; }\n",
+      "tests": ["tests/openings.test.mjs"]
+    },
+    {
+      "id": "catch-up-broken-sentence",
+      "what": "a catch-up carries a broken sentence",
+      "file": "src/stages/openings.mjs",
+      "find": "  if ((s.match(/\\d[\\d,.]*/g) ?? []).some(n => !known.includes(n.replace(/[.,]+$/, '')))) return { ok: false, reason: 'new_number' };\n  for (const x of parts) { const b = brokenSentence(x.trim()); if (b) return { ok: false, reason: b }; }\n",
+      "replace": "  if ((s.match(/\\d[\\d,.]*/g) ?? []).some(n => !known.includes(n.replace(/[.,]+$/, '')))) return { ok: false, reason: 'new_number' };\n",
+      "tests": ["tests/openings.test.mjs"]
+    },
+    {
+      "id": "opening-praise",
+      "what": "an invite opening praises them",
+      "file": "src/stages/openings.mjs",
+      "find": "reason: 'not_to_them' };\n  if (PRAISE.test(s)) return { ok: false, reason: 'praise' };\n",
+      "replace": "reason: 'not_to_them' };\n",
+      "tests": ["tests/openings.test.mjs"]
+    },
+    {
+      "id": "opening-research-words",
+      "what": "an invite opening carries a word from the research",
+      "file": "src/stages/openings.mjs",
+      "find": "  if (BANNED.test(s)) return { ok: false, reason: 'research_words' };\n",
+      "replace": "",
+      "tests": ["tests/openings.test.mjs"]
+    },
+    {
+      "id": "opening-new-name",
+      "what": "an invite opening names someone the fact does not hold",
+      "file": "src/stages/openings.mjs",
+      "find": "!known.includes(n.toLowerCase().replace(/['.]+$/, '').replace(/'s$/, '')))) return",
+      "replace": "!known.includes(n.toLowerCase().replace(/['.]+$/, '').replace(/'s$/, '')) && false)) return",
+      "tests": ["tests/openings.test.mjs"]
+    },
+    {
+      "id": "opening-new-number",
+      "what": "an invite opening states a number the fact does not hold",
+      "file": "src/stages/openings.mjs",
+      "find": "  if ((s.match(/\\d[\\d,.]*/g) ?? []).some(n => !known.includes(n.replace(/[.,]+$/, '')))) return { ok: false, reason: 'new_number' };\n  const broken = brokenSentence(s);\n",
+      "replace": "  const broken = brokenSentence(s);\n",
+      "tests": ["tests/openings.test.mjs"]
+    },
+    {
+      "id": "opening-not-to-them",
+      "what": "an invite opening says nothing to them",
+      "file": "src/stages/openings.mjs",
+      "find": "  if (!/\\byou(?:r|rs|'ve|'re|'d)?\\b/i.test(s)) return { ok: false, reason: 'not_to_them' };\n",
+      "replace": "",
+      "tests": ["tests/openings.test.mjs"]
+    },
+    {
+      "id": "warm-note-opens-on-them",
+      "what": "a warm buyer's note opens on them instead of his own line",
+      "file": "src/stages/openings.mjs",
+      "find": "return sentence && line ? `${BUILDING_LINE} ${sentence} ${line}` : null;",
+      "replace": "return sentence && line ? `${sentence} ${BUILDING_LINE} ${line}` : null;",
+      "tests": ["tests/openers.test.mjs"]
+    },
+    {
+      "id": "buyer-offer-words",
+      "what": "a warm note to a buyer carries an offer, a price or a time span",
+      "file": "src/stages/openings.mjs",
+      "find": "  if (OFFER_WORDS.test(s) || offerFindings(s, offer).length || (offer?.noun && new RegExp(`\\\\b${offer.noun.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')}\\\\b`, 'i').test(s))) return { ok: false, reason: 'offer_words' };\n",
+      "replace": "",
+      "tests": ["tests/pilots.test.mjs"]
+    },
+    {
+      "id": "buyer-second-ask",
+      "what": "a warm note asks for a call as well as its one ask",
+      "file": "src/stages/openings.mjs",
+      "find": "  if (asks.some(a => !a.split(/\\s+/).every(w => factTokens.has(w.toLowerCase())))) return { ok: false, reason: 'second_ask' };\n",
+      "replace": "",
+      "tests": ["tests/pilots.test.mjs"]
+    },
+    {
+      "id": "buyer-no-why-now",
+      "what": "a warm note says nothing of the reason it cites",
+      "file": "src/stages/openings.mjs",
+      "find": "  if (!shared.length) return { ok: false, reason: 'no_why_now' };\n",
+      "replace": "",
+      "tests": ["tests/pilots.test.mjs"]
+    },
+    {
+      "id": "buyer-beyond-trigger",
+      "what": "a warm note claims more about them than the source says",
+      "file": "src/stages/openings.mjs",
+      "find": "  if (own.filter(w => !stems.includes(w) && !theirs.has(w)).length > Math.max(1, shared.length)) return { ok: false, reason: 'beyond_trigger' };\n",
+      "replace": "",
+      "tests": ["tests/pilots.test.mjs"]
+    },
+    {
+      "id": "buyer-link",
+      "what": "a warm note carries a link of its own",
+      "file": "src/stages/openings.mjs",
+      "find": "  if (/https?:|www\\.|@|#\\p{L}|\\b[\\p{L}\\d-]+\\.[a-z]{2,}\\b|\\S\\/\\S/u.test(s)) return { ok: false, reason: 'link' };\n",
+      "replace": "",
+      "tests": ["tests/pilots.test.mjs"]
+    },
+    {
+      "id": "buyer-hearsay",
+      "what": "a warm note says someone told him",
+      "file": "src/stages/openings.mjs",
+      "find": "  if (/\\b(?:told me|tells me|mentioned|according to|heard from|said that|says that)\\b/i.test(s)) return { ok: false, reason: 'hearsay' };\n",
+      "replace": "",
+      "tests": ["tests/openings.test.mjs"]
+    },
+    {
+      "id": "desk-answer-unread",
+      "what": "a sentence the desk wrote goes out without being read by the rules",
+      "file": "src/stages/openings.mjs",
+      "find": "  const v = validate(first.text);\n  if (v.ok) return { state: 'ok', sentence: v.sentence };",
+      "replace": "  const v = validate(first.text);\n  if (v.ok || true) return { state: 'ok', sentence: v.sentence ?? first.text };",
+      "tests": ["tests/openings.test.mjs"]
+    },
+    {
+      "id": "desk-second-answer-unread",
+      "what": "the second try goes out without being read by the rules",
+      "file": "src/stages/openings.mjs",
+      "find": "return w.ok ? { state: 'ok', sentence: w.sentence } : ",
+      "replace": "return true ? { state: 'ok', sentence: w.sentence ?? second.text } : ",
+      "tests": ["tests/openings.test.mjs"]
+    },
+    {
+      "id": "invite-opens-on-them",
+      "what": "Jonny's invite opens on the sentence about the guest",
+      "file": "src/stages/pitches.mjs",
+      "find": "body: [`Hi ${firstName(name)},`, ...lines.map(l => plainWords(clean(l))), JONNY_SIGN_OFF].join('\\n\\n'),",
+      "replace": "body: [`Hi ${firstName(name)},`, ...[...lines.slice(1, 2), lines[0], ...lines.slice(2)].map(l => plainWords(clean(l))), JONNY_SIGN_OFF].join('\\n\\n'),",
+      "tests": ["tests/openers.test.mjs"]
+    },
+    {
+      "id": "krish-invite-opens-on-them",
+      "what": "Krish's own invite opens on the sentence about the guest",
+      "file": "src/stages/pitches.mjs",
+      "find": "      `${show.self}, and I'd love to have you ${show.ask}.`,\n",
+      "replace": "      ...(open ? [open] : []),\n      `${show.self}, and I'd love to have you ${show.ask}.`,\n",
+      "tests": ["tests/openers.test.mjs"]
     }
   ]
 }

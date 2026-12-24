@@ -28,8 +28,8 @@ unanswered buyer questions or introductions that stalled.
 
 Mindmake extends leadership judgement and helps business decisions. A
 workflow is the means of proving a capability, not the identity of the
-business. A free pilot covers two weeks and one agreed workflow, with a
-before-and-after check. State the leader's decision first. Define quality,
+business. What is offered, its length and its price are Mindmake's, read live
+from its canon (src/stages/canon.mjs), and are never restated here. State the leader's decision first. Define quality,
 correction burden and preparation effort before starting. Wider portfolio
 rollout is separately scoped. Use Krish's name for relationships and selected
 appearances; use Mindmake for reusable proof and institutional recognition.
@@ -38,9 +38,9 @@ In-person opportunities are London and New York; virtual opportunities are
 global. Ten held 30-minute intro meetings per week remains the target.
 Valuable appearances and executive sessions may need additional founder time.
 Five qualified conversations weekly and one paid proof in the original first
-30 days remain separate targets. The working recognition target is two
-qualified institutional/external appearances confirmed by 30 November, with
-at least one held, reviewed after a baseline. Missing coverage is unknown.
+30 days remain separate targets. The recognition targets ruled on 27 October are
+in config/policy.json (`recognition`): two podcasts booked a week and one stage
+confirmed a fortnight. Missing coverage is unknown.
 
 Control Center owns private records, human edits, approvals and the single
 action list. Its shared engine protocol supplies scoped context, source

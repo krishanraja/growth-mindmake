@@ -20,7 +20,8 @@ jobs:
 
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # The mutations run one after another; the desk sentence's rules added 29 on 24 December 2026.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -48,6 +49,8 @@ jobs:
       - run: npm run demo -- --summary
       - run: npm run demo:review
       - run: npm run demo:engine
+      # The quality manual names only files that exist and checks this workflow really runs.
+      - run: npm run check:manual
       - run: npm run mutate
   fold:
     # A closeout note (now-notes/YYYY-MM-DD-<slug>.md) that reaches main is folded into NOW.md and removed,

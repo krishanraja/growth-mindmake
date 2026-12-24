@@ -28,6 +28,7 @@
     "check:links": "node scripts/check-links.mjs",
     "check:drift": "node scripts/check-drift.mjs",
     "check:library": "node scripts/check-library.mjs --listing tests/fixtures/library/listing.synthetic.json --fixture",
+    "check:manual": "node scripts/check-quality-manual.mjs --self-test && node scripts/check-quality-manual.mjs",
     "mutate": "node scripts/mutate.mjs",
     "pack": "node scripts/pack.mjs",
     "dispatch-card": "node scripts/dispatch-card.mjs",
