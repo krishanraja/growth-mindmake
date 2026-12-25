@@ -12,9 +12,9 @@ Set by Krish on 18 October 2026. It is not reached yet. It is what every session
 
 This repository serves [Mindmake's North Star](https://github.com/krishanraja/mindmake/blob/main/project-documentation/00_NORTH_STAR.md). The lines above are this repository's part of it.
 
-Serves: the goal "A company at empire size, and his" (ai-harness `state/goals.yaml`), and the Ikigai's "What the company is worth, sold or held".
+Serves: the goal "Mindmake is a hugely valuable company that he owns", which is one of Krish's goals (they are kept in ai-harness `state/goals.yaml`). It finds the leaders who could become Mindmake's clients. The goal comes from this line of his Ikigai, which is his written purpose, in his own words: "What the company is worth, sold or held."
 
-Job: find the right leaders and prepare each note and meeting, so Krish only sends and shows up.
+Job: find the right leaders, and prepare each message and each meeting, so that Krish only has to press send and turn up.
 
 ## Why this matters
 
