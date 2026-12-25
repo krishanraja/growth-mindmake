@@ -28,7 +28,6 @@ Leaders with a decision to make can meet Krish through someone they trust. His v
 
 Building. The [meeting report update](docs/RELEASE.md) is on main. See [how to read the week](docs/OPERATIONS.md#meeting-coverage).
 
-- The weekly ask for a new plan is now titled "A new route to the number" and says the gap, then the route's first step; no title or sentence the engine writes to him grades the work, and no target, date or reading changed. (2026-12-25)
 - Control Center wakes the live dispatch at about 05:10 UTC, on refills and after source merges. It owns approval and execution. Jonny reviews his drafts.
 - **Last week's result is unknown.** The earlier calendar gap has a date. Only its own week is affected. The remaining reason is `meetings_unanswered`. A delivered report alone cannot settle the number.
 - An unsigned spec leaves today's settings in force within policy bounds. The crew, section 12 checks and Reader Check remain in shadow. Phase 5 enforcement is off.
