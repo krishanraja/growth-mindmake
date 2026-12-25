@@ -86,3 +86,14 @@ test('the good-meetings count may stand on the state line, and nothing else may 
   assert.equal(controlCenterStateLine(line(counted, 'Good meetings a week: at 40% of this week.')), false);
   assert.equal(controlCenterStateLine('a line with no state'), false);
 });
+
+test('the state line keeps the reader\'s shape under the level names fixed on 25 December 2026, and under the ones before them', () => {
+  // The names beside U1 to U5 are the harness contract's; Control Center's reader writes them here. The level, the count and the
+  // reason are unchanged, so the line must read both before and after its writer changes (Rulings, Krish, 2026-12-25).
+  const state = { week_of: '2026-12-21', week_target: 1, current: 0, current_as_of: '2026-11-08', current_source: 'good_meetings, latest measured report', urgency: 5, urgency_reason: 'no movement for 14 days' };
+  const line = head => `<!-- north-star-state ${JSON.stringify(state)} --> **North Star number: ${head}.** Good meetings a week: 0 at the last measured reading (8 November 2026), against 1 this week and 20 by 29 March 2027.`;
+  for (const head of ['U1, on pace', 'U2, nearly there', 'U3, part way', 'U4, a long way to go', 'U4, not measured yet', 'U4, the reading is old', 'U5, needs a new route']) assert.equal(controlCenterStateLine(line(head)), true, head);
+  for (const head of ['U2, behind', 'U3, well behind', 'U4, far behind', 'U5, stalled']) assert.equal(controlCenterStateLine(line(head)), true, `${head}: a line written before the names changed still reads`);
+  // The head stays the level and plain words: a share of the target there is not the reader's shape.
+  assert.equal(controlCenterStateLine(line('U5, 40% of the way')), false);
+});

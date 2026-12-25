@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { engineClient } from '../src/control-center.mjs';
 import { runDispatch } from '../src/dispatch.mjs';
 import { startProtocolService, directiveFixture } from './support/engine-protocol-service.mjs';
-import { recoveryStep, consensusStep, divergeBody, sparkFindings, regexWords, readSparks, draftOpenings, openingOf, guardCounts, guardLine, scoreBody, genericOpeners, CLICHES, NAMESPACE, PITCH_NAMESPACE, RECOVERY_PREFIX } from '../src/stages/divergent.mjs';
+import { recoveryStep, recoveryProposal, consensusStep, divergeBody, sparkFindings, regexWords, readSparks, draftOpenings, openingOf, guardCounts, guardLine, scoreBody, genericOpeners, CLICHES, NAMESPACE, PITCH_NAMESPACE, RECOVERY_PREFIX } from '../src/stages/divergent.mjs';
 import { BANNED } from '../src/stages/openings.mjs';
 
 // Consulting divergent-thinker through Control Center's divergent route. Every spark, opener and draft here is invented.
@@ -24,7 +24,12 @@ async function withService(options, fn) {
   const service = await startProtocolService({ recorded: false, ...options });
   try { return await fn(engineClient(service.origin, service.token, { fetcher: service.fetcher }), service); } finally { await service.close(); }
 }
-const step = (cc, over = {}) => recoveryStep({ cc, capabilities: SERVED, mode: 'live', held: false, urgency: 5, proposals: [], decisions: [], recent: [], weekOf: WEEK, gap: 'Gap: good meetings 0 of 11 this week, U5, short by 11.', expiresAt: '2026-11-23T00:00:00.000Z', ...over });
+// Words about the number fixed on 25 December 2026 (docs/RULINGS.md): the ask for a new plan says the gap, then the first step,
+// and never grades the work. The report's own marker lines (`Recovery plays: `) keep their name, because later runs find them by it.
+const GAP = 'Gap: good meetings 0 of 11 this week, U5, short by 11.';
+const ANSWERS = 'Change it first to redirect it, Clear to have the engine plan it, or Purge to drop it. Nothing is sent, posted or spent by this answer.';
+const GRADES = /\b(?:recover\w*|stall\w*|behind|failing|stuck)\b/i;
+const step = (cc, over = {}) => recoveryStep({ cc, capabilities: SERVED, mode: 'live', held: false, urgency: 5, proposals: [], decisions: [], recent: [], weekOf: WEEK, gap: GAP, expiresAt: '2026-11-23T00:00:00.000Z', ...over });
 const divergentCalls = service => service.requests.filter(r => r.route === 'divergent');
 
 test('the banned words are read from the engine own lists, and the diverge ask carries them with the cliches', () => {
@@ -37,6 +42,8 @@ test('the banned words are read from the engine own lists, and the diverge ask c
   for (const w of ['Krish', 'research', 'new', 'final', 'copy of']) assert.ok(!body.bannedWords.includes(w), `${w} would reject almost every idea at the gate`);
   assert.match(body.problem, /AI makes strong judgement stronger/);
   assert.doesNotMatch(body.problem, /[\u2013\u2014]/);
+  assert.match(body.problem, /Find unconventional new routes to the number, each different in kind, /);
+  assert.doesNotMatch(body.problem, GRADES, 'the ask names a new route, so the answer is not written as a setback');
 });
 
 test('every spark is read against the walls and lint before it can become a proposal', () => {
@@ -61,10 +68,29 @@ test('served, at U5 with nothing else proposed: one diverge, the best play that 
     assert.equal(p.wall, 'strategy'); assert.equal(p.kind, 'advice');
     assert.deepEqual(p.evidence, [{ label: 'divergent-thinker spark 2, run dt-run-1', url: null }]);
     assert.equal(JSON.parse(p.exact_payload).play.title, SPARKS[1].title, 'the list-buying play broke the consent wall and never reached him');
+    assert.equal(p.title, `A new route to the number: ${SPARKS[1].title}`);
+    assert.equal(p.why, `${GAP} The engine asked for new routes to the number, and this one passed its own walls and checks. Few teams would try it. First step: Write the first list of five. ${ANSWERS}`, 'the gap, then the first step, then his three answers');
+    assert.doesNotMatch(`${p.title} ${p.why}`, GRADES);
     assert.match(out.lines[0], /^Recovery plays: divergent-thinker run dt-run-1 for the week of 2026-11-16: 3 sparks, 2 passed .*held by wall consent 1/);
     assert.match(out.lines[1], /^Recovery play 2 \(kind3, kept in the notes\): Turn one good meeting/);
     assert.equal(out.lines.length, 2);
   });
+});
+
+test('the words of a new route keep the gap first and his three answers whole, however long or bare the spark', () => {
+  const made = over => recoveryProposal({ spark: readSparks({ sparks: [spark(1, 'A route', over)] })[0], runId: 'dt-run-1', weekOf: WEEK, expiresAt: null, gap: GAP });
+  const long = made({ title: `A route ${'t'.repeat(300)}`, whyNonObvious: `Few teams would try it ${'w'.repeat(700)}`, firstStep: `Write the list ${'f'.repeat(500)}` });
+  assert.ok(long.title.length <= 160 && long.title.startsWith('A new route to the number: A route t'));
+  assert.ok(long.why.length <= 1000, `why is ${long.why.length}`);
+  assert.ok(long.why.startsWith(`${GAP} The engine asked for new routes to the number`));
+  assert.ok(long.why.endsWith(`... ${ANSWERS}`), 'the spark is cut, never the answers or the line that nothing is sent');
+  const bare = made({ whyNonObvious: null, firstStep: null });
+  assert.equal(bare.why, `${GAP} The engine asked for new routes to the number, and this one passed its own walls and checks. It is not one of the usual moves. ${ANSWERS}`);
+  const unstopped = made({ whyNonObvious: 'Few teams would try it', firstStep: 'Write the first list of five' });
+  assert.ok(unstopped.why.includes('Few teams would try it. First step: Write the first list of five. Change it first'), 'each part ends on a full stop');
+  const unknown = recoveryProposal({ spark: readSparks({ sparks: [spark(1, 'A route')] })[0], runId: 'dt-run-1', weekOf: WEEK, expiresAt: null });
+  assert.ok(unknown.why.startsWith('The engine asked for new routes to the number'), 'no gap line is made up when none was read');
+  for (const p of [long, bare, unstopped, unknown]) assert.doesNotMatch(`${p.title} ${p.why}`, GRADES);
 });
 
 test('a source refresh never commissions a recovery play or a consensus map', async () => {
@@ -195,6 +221,8 @@ test('the dispatch at U5 with the feature served: the unsigned week spec, then i
   assert.equal(calls.filter(c => c.op === 'diverge').length, 1);
   const p = report.proposals.find(x => x.proposal_id === `${RECOVERY_PREFIX}2026-11-16`);
   assert.ok(p, 'the play is in the report');
+  assert.match(p.title, /^A new route to the number: Ask three podcast hosts/);
+  assert.doesNotMatch(`${p.title} ${p.why}`, GRADES);
   assert.deepEqual(p.evidence, [{ label: 'divergent-thinker spark 2, run dt-run-1', url: null }]);
   assert.equal(report.proposals.filter(x => x.wall === 'strategy').length, 1, 'one strategy ask from this engine');
   assert.equal(result.divergent.recovery, 'proposed');
