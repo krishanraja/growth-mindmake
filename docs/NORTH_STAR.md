@@ -12,6 +12,10 @@ Set by Krish on 18 October 2026. It is not reached yet. It is what every session
 
 This repository serves [Mindmake's North Star](https://github.com/krishanraja/mindmake/blob/main/project-documentation/00_NORTH_STAR.md). The lines above are this repository's part of it.
 
+Serves: the goal "A company at empire size, and his" (ai-harness `state/goals.yaml`), and the Ikigai's "What the company is worth, sold or held".
+
+Job: find the right leaders and prepare each note and meeting, so Krish only sends and shows up.
+
 ## Why this matters
 
 AI makes strong judgement stronger and weak judgement weaker. Mindmake builds the strong kind: a brain that runs on the leader's own judgement and standards, that they own, so they stay the one deciding. Every meeting this engine fills is a leader who could keep their judgement or hand it over (Ruling, Krish, 2026-11-17; evidence in docs/EVIDENCE.md).
