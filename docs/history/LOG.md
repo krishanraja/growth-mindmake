@@ -6,6 +6,12 @@ The dated records of this engine's sessions, newest first. NOW.md names this fil
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-25, to keep the session pack under 36 KB; newest first.
 
+- The two lines in the North Star file that say which of Krish's goals this project helps, and what the project is for, are now plain sentences that make sense to someone who has never seen it. The North Star, its number, target and date are unchanged. (2026-12-25)
+
+## 2026-12-25: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-25, to keep the session pack under 36 KB; newest first.
+
 - The North Star file now names the goal of Krish's that this repository serves, and says in one line what the repository is there to do. Its North Star, number, target and date are unchanged. (2026-12-25)
 - The weekly ask for a new plan is now titled "A new route to the number" and says the gap, then the route's first step; no title or sentence the engine writes to him grades the work, and no target, date or reading changed. (2026-12-25)
 
