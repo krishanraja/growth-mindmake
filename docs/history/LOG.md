@@ -2,6 +2,13 @@
 
 The dated records of this engine's sessions, newest first. NOW.md names this file as its history log; scripts/check-drift.mjs fails when it is missing. The completion record stays docs/RELEASE.md.
 
+## 2026-12-25: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-25, to keep the session pack under 36 KB; newest first.
+
+- 2026-12-25 Krish asked on 25 December that the system speak of the distance and the next step, never of defeat; the ruling is in docs/RULINGS.md.
+- the engine has a quality manual (docs/QUALITY_MANUAL.md): for each live part, what good means, what checks it, the last real result and the next change. Every pull request checks that the files it names exist and the checks it claims really run. (2026-12-24)
+
 ## 2026-12-24: older NOW.md lines
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-24, to keep the session pack under 36 KB; newest first.

@@ -1,7 +1,7 @@
 ---
 repo: krishanraja/growth-mindmake
 product: Mindmake growth engine
-as_of: 2026-12-24
+as_of: 2026-12-25
 head: 850cd5f
 lifecycle: building
 production_url: none
@@ -22,13 +22,13 @@ Mindmake's growth engine: relationships, introductions, researched named outreac
 
 Leaders with a decision to make can meet Krish through someone they trust. His verdict and the source of each meeting show which introductions deserve follow-up.
 
-## Where it is right now (as of 2026-12-24)
+## Where it is right now (as of 2026-12-25)
 
 <!-- north-star-state {"week_of":"2026-12-21","week_target":1,"current":0,"current_as_of":"2026-11-08","current_source":"good_meetings, latest measured report","urgency":5,"urgency_reason":"no movement for 14 days"} --> **North Star number: U5, stalled.** Good meetings a week: 0 at the last measured reading (8 November 2026), against 1 this week and 20 by 29 March 2027. Everything else pauses unless it moves the number.
 
 Building. The [meeting report update](docs/RELEASE.md) is on main. See [how to read the week](docs/OPERATIONS.md#meeting-coverage).
 
-- the engine has a quality manual (docs/QUALITY_MANUAL.md): for each live part, what good means, what checks it, the last real result and the next change. Every pull request checks that the files it names exist and the checks it claims really run. (2026-12-24)
+- The weekly ask for a new plan is now titled "A new route to the number" and says the gap, then the route's first step; no title or sentence the engine writes to him grades the work, and no target, date or reading changed. (2026-12-25)
 - Control Center wakes the live dispatch at about 05:10 UTC, on refills and after source merges. It owns approval and execution. Jonny reviews his drafts.
 - **Last week's result is unknown.** The earlier calendar gap has a date. Only its own week is affected. The remaining reason is `meetings_unanswered`. A delivered report alone cannot settle the number.
 - An unsigned spec leaves today's settings in force within policy bounds. The crew, section 12 checks and Reader Check remain in shadow. Phase 5 enforcement is off.
@@ -41,10 +41,10 @@ Building. The [meeting report update](docs/RELEASE.md) is on main. See [how to r
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-24): Check the suggested source and rate each held meeting in Control Center. Verify the held week's result on the next ordinary report.
+- Next (2026-12-25): Check the suggested source and rate each held meeting in Control Center. Verify the held week's result on the next ordinary report.
 - Waiting on Jonny: sending or binning those drafts.
 - Waiting on Krish: signing the current week's spec on their list, which also names the drafts and the canon review; whether sourcing gets a seat in the research round; Google Analytics settings (key event `brief_submit`, custom dimensions `brief_route` and `brief_step`).
-- North Star check (2026-12-24): holds.
+- North Star check (2026-12-25): holds.
 
 ### Existing integration gates to retain
 
