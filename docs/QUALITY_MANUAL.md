@@ -4,7 +4,7 @@
 
 **What 11 out of 10 means.** Krish approves 20 first notes and sends them. Before each one goes, the Reader Check predicts whether it will get a reply. Seven days later the notes it said yes to have been answered at least twice as often as the notes it said no to. The rules also agree with Krish on at least 36 of 40 past openings he passed or refused. The 20 notes and the twice-as-often test are the Reader Check's own stop rule, set before its first run ([the reader check](playbooks/07-scorecard-and-experiments.md)). The 40 and the 36 are proposals from the review of 24 December. Krish has not ruled on them, and that set does not exist yet.
 
-**Where it stands, 24 December 2026.** Far from that. The last measured count is 0 good meetings, on 8 November. The target is 1 this week and 20 a week by 29 March 2027. Last week's result is unknown until Krish rates the meetings he held ([NOW.md](../NOW.md)). Every pull request tests the rules that hold a bad line. Nothing here has yet shown that a note earns a reply.
+**Where it stands, 24 December 2026.** The last measured count is 0 good meetings, on 8 November. The target is 1 this week and 20 a week by 29 March 2027. Last week's result is unknown until Krish rates the meetings he held ([NOW.md](../NOW.md)). Every pull request tests the rules that hold a bad line. Nothing here has yet shown that a note earns a reply.
 
 ## How to use this
 
@@ -15,7 +15,7 @@
 
 This repository is public. Examples here are invented or fixed text from the code. Real people, addresses and drafts stay in Control Center.
 
-Two commands do most of the work on a pull request. `npm test` runs every test. `npm run mutate` breaks 182 rules one at a time and fails if any break goes unnoticed. [Auto-merge](../.github/workflows/auto-merge.yml) merges Krish's own pull requests and the Actions bot's as soon as every check is green, so a weak check lets a bad line reach him the next morning.
+Two commands do most of the work on a pull request. `npm test` runs every test. `npm run mutate` breaks 187 rules one at a time and fails if any break goes unnoticed. [Auto-merge](../.github/workflows/auto-merge.yml) merges Krish's own pull requests and the Actions bot's as soon as every check is green, so a weak check lets a bad line reach him the next morning.
 
 ## The parts
 
@@ -162,6 +162,7 @@ The build steps and their checks are in [GET-GOING.md](GET-GOING.md). [OWNERS.md
 | 24 December | A written catch-up that opens on the person passes this engine's own rules | no check yet |
 | 24 December | Every note to a public commenter opens "Saw your comment", ruled out on 10 December (`src/stages/signals.mjs`) | no check yet |
 | 24 December | A partner email to an AI trainer opens on what their company does (`src/stages/rows.mjs`) | no check yet |
+| 25 December | The ask for a new plan was titled a "recovery play", and a long idea could cut off the line saying nothing is sent | `tests/divergent.test.mjs` and five new breaks in `npm run mutate` |
 
 ## Open
 

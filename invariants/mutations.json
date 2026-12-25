@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "The declared mutations scripts/mutate.mjs applies, one at a time, to a copy of the repository (N07). Each breaks one rule the card grammar, the pitches, a standard ported from Control Center, a desk sentence's fixed rules (since 24 December 2026) or a crew gate owns; the tests it names must fail. A survivor is a rule no test holds. Run with npm run mutate.",
+  "note": "The declared mutations scripts/mutate.mjs applies, one at a time, to a copy of the repository (N07). Each breaks one rule the card grammar, the pitches, a standard ported from Control Center, a desk sentence's fixed rules (since 24 December 2026), the words of the ask for a new plan (since 25 December 2026) or a crew gate owns; the tests it names must fail. A survivor is a rule no test holds. Run with npm run mutate.",
   "mutations": [
     {
       "id": "meeting-report-echo",
@@ -1740,6 +1740,46 @@
       "find": "      `${show.self}, and I'd love to have you ${show.ask}.`,\n",
       "replace": "      ...(open ? [open] : []),\n      `${show.self}, and I'd love to have you ${show.ask}.`,\n",
       "tests": ["tests/openers.test.mjs"]
+    },
+    {
+      "id": "new-route-title-regraded",
+      "what": "the ask for a new plan is titled a recovery play again",
+      "file": "src/stages/divergent.mjs",
+      "find": "title: cut(`A new route to the number: ${spark.title}`, 160),",
+      "replace": "title: cut(`A recovery play for the number: ${spark.title}`, 160),",
+      "tests": ["tests/divergent.test.mjs"]
+    },
+    {
+      "id": "new-route-problem-regraded",
+      "what": "the question put to divergence-engine asks for recovery plays again",
+      "file": "src/stages/divergent.mjs",
+      "find": "`Find unconventional new routes to the number, each different in kind,",
+      "replace": "`Find unconventional recovery plays, each different in kind,",
+      "tests": ["tests/divergent.test.mjs"]
+    },
+    {
+      "id": "new-route-gap-dropped",
+      "what": "the words of the ask for a new plan leave out the gap",
+      "file": "src/stages/divergent.mjs",
+      "find": "const lead = `${gap ? `${gap} ` : ''}The engine asked",
+      "replace": "const lead = `The engine asked",
+      "tests": ["tests/divergent.test.mjs"]
+    },
+    {
+      "id": "new-route-step-dropped",
+      "what": "the words of the ask for a new plan leave out the route's first step",
+      "file": "src/stages/divergent.mjs",
+      "find": "${spark.firstStep ? ` First step: ${stopped(spark.firstStep)}` : ''}`;",
+      "replace": "`;",
+      "tests": ["tests/divergent.test.mjs"]
+    },
+    {
+      "id": "new-route-answers-cut",
+      "what": "a long idea cuts off his three answers and the line that nothing is sent",
+      "file": "src/stages/divergent.mjs",
+      "find": "why: `${cut(lead, WHY_MAX - ROUTE_ANSWERS.length - 1)} ${ROUTE_ANSWERS}`,",
+      "replace": "why: cut(`${lead} ${ROUTE_ANSWERS}`, WHY_MAX),",
+      "tests": ["tests/divergent.test.mjs"]
     }
   ]
 }

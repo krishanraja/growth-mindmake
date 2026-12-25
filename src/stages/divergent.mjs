@@ -5,10 +5,10 @@
  * capabilities say `features.divergent: true`; before that there is no call,
  * no error and no line, only a quiet "not served" count in the run's outcome.
  *
- * - **Recovery plays** (ENGINE-PROTOCOL.md, "How the next action is chosen",
- *   rule 5: at U4 one bold swing, at U5 three unconventional recovery plays,
- *   each different in kind). At U4 or U5, with the engine not held and no
- *   other strategy ask in the report, the live run asks `diverge` once a
+ * - **A new route to the number** (ENGINE-PROTOCOL.md, "How the next action
+ *   is chosen", rule 5: at U4 one bold swing, at U5 three unconventional
+ *   plays, each different in kind). At U4 or U5, with the engine not held and
+ *   no other strategy ask in the report, the live run asks `diverge` once a
  *   London week for three plays. Every spark is read against this engine's
  *   own walls and lint first (`sparkFindings`): a play that reads well and
  *   breaks consent, a community's rules, the guest-seats-only rooms, paid
@@ -16,6 +16,11 @@
  *   ask (`gmu-<monday>`, one ask per engine); the others stay in the report's
  *   lines. Later runs that week carry the same ask forward unchanged from the
  *   report that made it, so its digest and his answer hold.
+ *   The words he reads say the gap, then the route and its first step, and
+ *   never grade the work (Rulings, Krish, 2026-12-25, docs/RULINGS.md). The
+ *   names below that say `recovery` (the id prefix, the `Recovery plays: `
+ *   marker lines, the outcome key) are read by later runs and by tests, so
+ *   they keep their names; only the words shown to him changed.
  * - **The consensus map** for the week's one change: once a London week it
  *   maps what most teams would do (`map`, one call) and reads the chosen
  *   change against it (`score`, no call), so the change is not simply the
@@ -118,7 +123,7 @@ export function bannedWords() {
   return [...new Set(regexWords(PRAISE))];
 }
 
-// ── Recovery plays ──
+// ── A new route to the number (the names that say `recovery` are read by later runs, so they stay) ──
 
 /** The problem diverge is asked: the thesis, the number and the gap line, no person and no figure but the public count. Pure. */
 export function recoveryProblem({ gap, thesis = THESIS, number = NUMBER }) {
@@ -128,7 +133,7 @@ export function recoveryProblem({ gap, thesis = THESIS, number = NUMBER }) {
     thesis ? `Its thesis: ${thesis}.` : '',
     aim,
     typeof gap === 'string' ? gap : '',
-    `Find unconventional recovery plays, each different in kind, that put the founder in good meetings with senior leaders before the deadline.`,
+    `Find unconventional new routes to the number, each different in kind, that put the founder in good meetings with senior leaders before the deadline.`,
     `Every play stays inside these walls: nothing is sent, posted or spent without his yes; no bought, scraped or automated lists or messages; nothing posted into a community or group that has not asked him to speak; rooms are guest seats only this year, never hosted; no paid media; no scarcity.`
   ].filter(Boolean).join(' ').slice(0, 2000);
 }
@@ -177,12 +182,23 @@ export function sparkFindings(spark) {
 
 const cut = (text, max) => { const s = String(text).replace(/\s+/g, ' ').trim(); return s.length <= max ? s : `${s.slice(0, max - 3).trimEnd()}...`; };
 
-/** The one recovery ask: a strategy proposal behind its wall, carrying the play and where it came from. Pure. */
+/** The most a proposal's `why` holds, by Control Center's schema. */
+const WHY_MAX = 1000;
+/** What the ask's words always end on: his three answers, and that none of them sends, posts or spends. Never cut. */
+const ROUTE_ANSWERS = 'Change it first to redirect it, Clear to have the engine plan it, or Purge to drop it. Nothing is sent, posted or spent by this answer.';
+const stopped = text => (/[.!?]$/.test(text) ? text : `${text}.`);
+
+/**
+ * The one ask for a new route to the number: a strategy proposal behind its wall, carrying the play and where it came from.
+ * Its words say the gap first (the gap line, when one was read), then the route and its first step, and never grade the
+ * work (Rulings, Krish, 2026-12-25, docs/RULINGS.md). A long spark is cut; his answers are not. Pure.
+ */
 export function recoveryProposal({ spark, runId, weekOf, expiresAt, gap = null }) {
+  const lead = `${gap ? `${gap} ` : ''}The engine asked for new routes to the number, and this one passed its own walls and checks. ${stopped(spark.whyNonObvious ?? 'It is not one of the usual moves')}${spark.firstStep ? ` First step: ${stopped(spark.firstStep)}` : ''}`;
   return {
     proposal_id: `${RECOVERY_PREFIX}${weekOf}`,
-    title: cut(`A recovery play for the number: ${spark.title}`, 160),
-    why: cut(`${gap ? `${gap} ` : ''}At this urgency the engine proposes unconventional recovery plays. This one passed the engine's own walls and lint; ${spark.whyNonObvious ?? 'it is not one of the usual moves'} Change it first to redirect it, Clear to have the engine plan it, or Purge to drop it. Nothing is sent, posted or spent by this answer.`, 1000),
+    title: cut(`A new route to the number: ${spark.title}`, 160),
+    why: `${cut(lead, WHY_MAX - ROUTE_ANSWERS.length - 1)} ${ROUTE_ANSWERS}`,
     kind: 'advice', wall: 'strategy', objective_key: 'good_meetings',
     exact_payload: JSON.stringify({ week_of: weekOf, gap, play: { title: spark.title, mechanism: spark.mechanism, first_step: spark.firstStep, why_non_obvious: spark.whyNonObvious, kind: spark.kind, lens: spark.lens, conventional_twin: spark.conventionalTwin }, your_call: null }, null, 2),
     evidence: [{ label: cut(`divergent-thinker spark ${spark.id ?? spark.rank}, run ${runId}`, 500), url: null }],

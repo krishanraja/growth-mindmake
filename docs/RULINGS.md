@@ -431,3 +431,13 @@ Reading an offer email that opened on what the recipient had done, Krish wrote: 
 - A catch-up's fixed opening leads with what he wants to hear ("I'd like to hear ..."), never "Congratulations on", "I saw your" or "I hear you". A pitch's "Read that ..." line follows the first line.
 - krish-voice's `recipient_opener` and `observation_opener` (ai-harness #375, control-center #1116) are the check; `tests/openers.test.mjs` holds this engine's fixed openings to them.
 - No wall moves.
+
+## Plain words about the number (Rulings, Krish, 2026-12-25)
+
+On 25 December 2026 Krish wrote: "It's not about targets. It's about the idea that I can accomplish anything. I can build empires and dynasties. Nothing is out of my reach and the system needs to make me feel that through every sinew". On the recommendations for building that into his repositories he wrote: "Yes, start building it into the fleet. Get as far as you possibly can executing your recommendations autonomously from here". The exact wording below was the session's recommendation, fixed for every repository that day under that yes; he did not type it.
+
+- A title or sentence this engine writes to him, or about its number, says how far the last dated reading is from this week's target, then the open step that moves it most.
+- It never grades him or the work: not "stalled", "far behind", "well behind", "failing" or "recovery". The weekly ask for a new plan is titled "A new route to the number: ...", with the gap line and the route's first step in its words (src/stages/divergent.mjs).
+- Nothing true is left out or softened. A passed date is still written as missed. No reading, date, reason, target or level (U1 to U5) changes, and no smaller target is suggested.
+- The names code reads keep their names: the `Gap: ` and `Recovery plays: ` report lines a later run finds, the `gmu-` id, the fields and the close events. The names shown beside U1 to U5 are the harness contract's, never a list kept here.
+- No wall moves.

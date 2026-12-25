@@ -1281,7 +1281,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     };
     const week = weekSpec({ weekOf: thisWeek.start, decisions: decisionsRead, policy, specFor, finish: finishProposal, expiresAt: w => londonMidnight(addDays(w, 7)), ask });
     let answer = null, goodObjective, origin_candidates = null;
-    // What waits on a person this week; placed after the week's recovery play is settled, so a reminder never takes its place.
+    // What waits on a person this week; placed after the week's new route to the number is settled, so a reminder never takes its place.
     const waits = [], askBy = { weekOf: thisWeek.start, expiresAt: londonMidnight(thisWeek.end), decisions: decisionsRead ?? [] };
     let goodMissing = null;
     if (taps) {
@@ -1449,7 +1449,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     holds.push(...checked.holds);
     if (checked.proposal) { mapped.proposals.unshift(finishProposal(checked.proposal)); activity.push(`Check-in on open plan ${checked.plan}: on his list, every ${CHECK_IN_DAYS} days while it is open.`); }
     // Rule 5 at U4 and U5 (ENGINE-PROTOCOL.md): where Control Center serves divergent-thinker and no other strategy ask is in this
-    // report, one unconventional recovery play a London week, checked against the engine's walls and lint first; the rest in the lines.
+    // report, one unconventional new route to the number a London week, checked against the engine's walls and lint first; the rest in the lines.
     // The week's one change is read against the mapped consensus once a week, a note only. Unserved: no call, a quiet count.
     const recovery = await recoveryStep({ cc, refreshOnly, capabilities, mode, held, urgency: gap.urgency, proposals: mapped.proposals, decisions: decisionsRead, recent, weekOf: thisWeek.start, gap: gapNow, expiresAt: londonMidnight(thisWeek.end), finish: finishProposal });
     if (recovery.proposal) mapped.proposals.unshift(recovery.proposal);
