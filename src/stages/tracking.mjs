@@ -17,7 +17,7 @@
  * NOW.md, an Actions log or the printed run result. It never keeps the
  * measurement id.
  */
-import { SITE, TAG_PATHS } from './traffic.mjs';
+import { SITE, TAG_PATHS, keyEventsUsable } from './traffic.mjs';
 
 export const STATES = ['fail', 'watch', 'unknown', 'pass'];
 /**
@@ -74,7 +74,7 @@ export function readTracking(block) {
       .map(r => ({ date: r.date, value: r.value, sessions: r.sessions, key_events: finite(r.key_events) ? r.key_events : null }))
     : null;
   const daily = Array.isArray(block.daily)
-    ? block.daily.filter(d => d && DAY.test(d.date)).map(d => ({ date: d.date, sessions: finite(d.sessions) ? d.sessions : null, key_events: finite(d.key_events) ? d.key_events : null }))
+    ? block.daily.filter(d => d && DAY.test(d.date)).map(d => ({ date: d.date, sessions: finite(d.sessions) ? d.sessions : null, pageviews: finite(d.pageviews) ? d.pageviews : null, key_events: finite(d.key_events) ? d.key_events : null }))
     : null;
   const h = block.health;
   const health = h && typeof h === 'object' && VERDICTS.includes(h.verdict)
@@ -144,8 +144,11 @@ export function trackingAudit({ tracking, today, hosts = null }) {
     ? { keys: keyRows.reduce((n, r) => n + r.key_events, 0), visits: keyRows.reduce((n, r) => n + r.sessions, 0), from: 'source rows' }
     : keyDaily.length ? { keys: keyDaily.reduce((n, d) => n + d.key_events, 0), visits: keyDaily.reduce((n, d) => n + (d.sessions ?? 0), 0), from: 'daily totals' } : null;
   const named = ' Event names are not served for mindmake.co, so whether the key event is the finished brief (brief_submit) cannot be read here.';
-  if (!read || !read.visits) out.push(finding('tracking.key_event', 'unknown', 'No sessions with key events were served, in the source rows or the daily totals.'));
-  else if (read.keys === 0) out.push(finding('tracking.key_event', 'watch', `0 key events across ${read.visits} sessions in the ${read.from} of ${tracking.days} days: either nobody finished the brief, or no key event is set.${named}`, 'mark brief_submit as a key event in Google Analytics (waiting on Krish in NOW.md)'));
+  const usable = keyEventsUsable(tracking.daily);
+  if (usable === false) out.push(finding('tracking.key_event', 'fail', 'Key events come close to page views, so they are not finished briefs and their count is not usable.', 'the count is not usable as finished briefs: it comes close to page views; delete the Analytics rule that makes brief_submit from page views (Krish)'));
+  else if (!read || !read.visits) out.push(finding('tracking.key_event', 'unknown', 'No sessions with key events were served, in the source rows or the daily totals.'));
+  else if (read.keys === 0) out.push(finding('tracking.key_event', 'watch', `0 key events across ${read.visits} sessions in the ${read.from} of ${tracking.days} days: either nobody finished the brief, or no key event is set.${named}`, 'none until a brief is finished: brief_submit is already a key event in Google Analytics'));
+  else if (usable === null) out.push(finding('tracking.key_event', 'unknown', `${read.keys} key events were served with no page views to check them against, so they are not read as finished briefs.`));
   else out.push(finding('tracking.key_event', 'pass', `${read.keys} key events across ${read.visits} sessions in the ${read.from} of ${tracking.days} days.${named}`));
 
   // Visits Analytics cannot trace to a source. Expected in part: his one-to-one notes carry no tag by rule.

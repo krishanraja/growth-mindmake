@@ -42,7 +42,7 @@ Building. The [meeting report update](docs/RELEASE.md) is on main. See [how to r
 
 - Next (2026-12-26): Krish reads and merges the draft pull request that lets one approval cover a day's exact batch of emails (#217).
 - Waiting on Jonny: sending or binning those drafts.
-- Waiting on Krish: signing the current week's spec on their list, which also names the drafts and the canon review; whether sourcing gets a seat in the research round; Google Analytics settings (key event `brief_submit`, custom dimensions `brief_route` and `brief_step`).
+- Waiting on Krish: signing the current week's spec on their list, which also names the drafts and the canon review; whether sourcing gets a seat in the research round; deleting the Analytics rule that makes a false `brief_submit` from every page view; adding dimensions `brief_route` and `brief_step`.
 - North Star check (2026-12-26): holds.
 
 ### Existing integration gates to retain

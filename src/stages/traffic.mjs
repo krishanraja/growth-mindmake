@@ -45,6 +45,19 @@ export function untagged(url) {
   return m ? m[1] : String(url ?? '');
 }
 
+/** At or above this share of page views, key events cannot be finished briefs: a brief takes several pages. A policy choice, not a benchmark. */
+export const FALSE_KEY_SHARE = 0.5;
+/**
+ * Whether the site's key events can be read as finished briefs, from the daily totals: `false` when they come close to its page views,
+ * over the window or on any one day with three or more, `null` when no day carries both figures, else `true`. Pure.
+ */
+export function keyEventsUsable(daily) {
+  const days = (Array.isArray(daily) ? daily : []).filter(d => Number.isFinite(d?.key_events) && Number.isFinite(d?.pageviews) && d.pageviews > 0);
+  if (!days.length) return null;
+  const close = (keys, views) => keys >= views * FALSE_KEY_SHARE, sum = k => days.reduce((n, d) => n + d[k], 0);
+  return !(close(sum('key_events'), sum('pageviews')) || days.some(d => d.key_events >= 3 && close(d.key_events, d.pageviews)));
+}
+
 /**
  * The directive's web_analytics block for mindmake.co, or null when it is not
  * there. Only the source and landing rows are read; the measurement id is
@@ -56,7 +69,7 @@ export function readWeb(block) {
   const rows = (Array.isArray(block.rows) ? block.rows : [])
     .filter(r => r && DAY.test(r.date) && ['source_medium', 'landing_page'].includes(r.dim_type) && typeof r.value === 'string' && Number.isFinite(r.sessions))
     .map(r => ({ date: r.date, dim_type: r.dim_type, value: r.value, sessions: r.sessions, key_events: Number.isFinite(r.key_events) ? r.key_events : 0 }));
-  return { through, rows, complete: block.coverage.complete === true, reason: typeof block.coverage.reason === 'string' ? block.coverage.reason.slice(0, 300) : null, consent_gated: block.consent_gated === true };
+  return { through, rows, keys_usable: keyEventsUsable(block.daily), complete: block.coverage.complete === true, reason: typeof block.coverage.reason === 'string' ? block.coverage.reason.slice(0, 300) : null, consent_gated: block.consent_gated === true };
 }
 
 const shift = (day, n) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -94,7 +107,9 @@ export function trafficLines({ web, hosts = new Set() }) {
   const now = src.filter(r => inRange(r, from, web.through)), before = src.filter(r => inRange(r, prevFrom, prevTo));
   const days = rows => new Set(rows.map(r => r.date)).size;
   const gap = web.complete ? '' : ' Not every day was read, so a day with no rows is unknown.';
-  const site = `mindmake.co, the 7 days to ${web.through} against the 7 before: ${sum(now, 'sessions')} sessions (${change(sum(now, 'sessions'), sum(before, 'sessions'))}), ${sum(now, 'key_events')} key events (${change(sum(now, 'key_events'), sum(before, 'key_events'))}), with rows on ${days(now)} and ${days(before)} of 7 days.${gap} ${CONSENT}`;
+  const keys = web.keys_usable === false ? 'key events not usable, because they come close to its page views and so are not finished briefs'
+    : `${sum(now, 'key_events')} key events (${change(sum(now, 'key_events'), sum(before, 'key_events'))})`;
+  const site = `mindmake.co, the 7 days to ${web.through} against the 7 before: ${sum(now, 'sessions')} sessions (${change(sum(now, 'sessions'), sum(before, 'sessions'))}), ${keys}, with rows on ${days(now)} and ${days(before)} of 7 days.${gap} ${CONSENT}`;
   const byPath = {};
   let referral = 0;
   for (const r of now) {
