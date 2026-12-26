@@ -240,6 +240,10 @@ As recorded (13 November, in AEO-Engine's brief to Control Center, docs/briefs/2
 - Where the request on file carries its `digest`, the run asks AEO again, replacing the request (`mode: 'replace'`), when the plan's own digest differs (`questionsDigest`, Control Center's definition, tested on a fixed vector), and only once for an exact list: the line that asks carries the list's short digest mark, never its words (`questionsMark`), and a run that reads that mark back from its recent reports (`askedMarks`) while the request on file still differs says so and waits for the plan to change. With no digest on file, the count rule above stands.
 - This engine sends no `shipped` or `targets`: it has no record of either.
 - No wall moves: a kit is read, never published, and asking AEO is not spending.
+- **Extended on 26 December 2026, a rule only once Krish merges it.** The words are the building session's proposal, not his. They replace "No stage reads them yet" and "This engine sends no `shipped` or `targets`" above, and nothing else:
+  - The best Mindmake kit whose answer is a page on mindmake.co may reach him as one strategy ask, in Control Center only, never beside another strategy ask and never twice for the same kit (src/stages/kits.mjs). His yes means the engine prepares the page's words for him to read. Publishing the page keeps its own yes.
+  - This engine may tell answers-engine which page is meant to win a question, after that yes, and which page has shipped, only once it was read back live. Both are added to the questions already waiting, never in their place.
+  - A kit's words still never go in this repository, a report line or a log.
 
 ## AEO's off-site places are prepared up to the send (Ruling, Krish, 2026-12-15)
 
