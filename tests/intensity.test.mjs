@@ -84,10 +84,12 @@ test('a dispatch at U4 leads with the gap and invites to the bound; at U1 it inv
   const u4 = await run({ north_star: { own: { week_target: 2, current: null, urgency: 4, urgency_reason: 'not measured yet' }, intensity: { urgency: 4 } } });
   assert.equal(u4.result.status, 'succeeded');
   assert.match(u4.report.activity[0].line, GAP_LINE);
-  assert.equal(u4.report.activity[0].line, 'Gap: good meetings unknown of 2 this week, U4, short by unknown (not measured yet).');
+  assert.equal(u4.report.activity[0].line, 'Gap: good meetings unknown of 2 this week, U4, short by unknown (not measured yet). Behind it: his box 0 waiting, no send on record, binned unknown; Jonny\'s box 0 waiting, no send on record, binned unknown.');
   assert.ok(u4.report.activity.some(a => /^Intensity: U4, so volume rises/.test(a.line)));
   const u1 = await run({ north_star: { own: { week_target: 2, current: 2, urgency: 1 } } });
-  assert.equal(u1.report.activity[0].line, 'Gap: good meetings 2 of 2 this week, U1, short by 0.');
+  assert.equal(u1.report.activity[0].line, 'Gap: good meetings 2 of 2 this week, U1, short by 0. Behind it: his box 0 waiting, no send on record, binned unknown; Jonny\'s box 0 waiting, no send on record, binned unknown.');
+  // The asks on his list carry the gap line alone, so a reading that moves every day never changes the words he answered.
+  for (const r of [u1.report, u4.report]) assert.ok(r.proposals.every(p => !String(p.exact_payload).includes('Behind it:') && !p.why.includes('Behind it:')));
   assert.equal(invites(u1.report), 2);
   assert.ok(invites(u4.report) > invites(u1.report), 'urgency raises the guest invites a run');
   assert.ok(invites(u4.report) <= policy.bounds['pitches.invites_per_run'].max);

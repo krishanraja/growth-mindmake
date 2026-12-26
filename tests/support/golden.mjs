@@ -14,7 +14,8 @@
  * written only once a signed spec enables the new route) are left out of
  * the digest: they are shadow output, added on top of today's report, and
  * leaving them out proves everything else is still byte for byte the report
- * recorded before the week spec. Nothing else is ever left out.
+ * recorded before the week spec. The supporting readings named below are left out
+ * the same way, and nothing else ever is.
  *
  * GOLDEN_WRITE=1 records instead of checking. Re-record only in a change
  * that is meant to change what a fixture reports, and say so in its PR.
@@ -28,6 +29,7 @@ import { CREW_LINE } from '../../src/crew/shadow.mjs';
 import { SWITCH_LINE } from '../../src/crew/switch.mjs';
 import { TRACKING_LINE } from '../../src/stages/tracking.mjs';
 import { SENDS_LINE } from '../../src/stages/sends.mjs';
+import { GAP_LINE, BEHIND, BEHIND_LINE } from '../../src/stages/intensity.mjs';
 import { SENTIMENT_LINE } from '../../src/stages/signals.mjs';
 // The protocol copy's line (I-11) depends on the bundle's bytes, not on the fixture, so it is left out too.
 const PROTOCOL_LINE = /^Protocol copy: /;
@@ -54,7 +56,9 @@ export function withoutCrew(report) {
   const { payload_sha256, ...body } = report;
   // The shadow lines of plan Phase 3 and 5 and section 12 (M3 to M7, M9, M10, M12 and M13) are left out: each is counted, holds nothing, and is tested in its own file.
   const activity = body.activity.filter(a => !CREW_LINE.test(a?.line ?? '') && !SWITCH_LINE.test(a?.line ?? '') && !STANDARD_LINE.test(a?.line ?? '') && !PROTOCOL_LINE.test(a?.line ?? '') && !TRACKING_LINE.test(a?.line ?? '') && !SENDS_LINE.test(a?.line ?? '') && !SENTIMENT_LINE.test(a?.line ?? ''));
-  return activity.length === body.activity.length ? payload_sha256 : payloadDigest({ ...body, activity });
+  // The readings behind the gap line (src/stages/intensity.mjs leadLines, 26 December 2026) are supporting readings too: the gap's own words are still compared.
+  const bare = activity.filter(a => !BEHIND_LINE.test(a?.line ?? '')).map(a => (GAP_LINE.test(a?.line ?? '') && a.line.includes(BEHIND) ? { ...a, line: a.line.slice(0, a.line.indexOf(BEHIND)) } : a));
+  return bare.length === body.activity.length && bare.every((a, i) => a === body.activity[i]) ? payload_sha256 : payloadDigest({ ...body, activity: bare });
 }
 
 /** Check (or record) one posted report. Returns it unchanged, so a harness can wrap its push. */

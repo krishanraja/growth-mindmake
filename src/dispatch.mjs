@@ -35,7 +35,7 @@ import { offsiteRows, offsiteLine } from './stages/offsite.mjs';
 import { pilotsShadow, pilotRows, pilotHolds, pilotLine, isWarmProposal, othersThisRun, readDeals, dealsLine } from './stages/pilots.mjs';
 import { warmFrame } from './stages/openings.mjs';
 import { morningQa, morningHolds, morningLengthLine, engineVocabulary } from './stages/morning.mjs';
-import { sendCounts, sendsLine } from './stages/sends.mjs';
+import { sendCounts, sendsLine, backlogOf, backlogReadings, backlogStop } from './stages/sends.mjs';
 import { tapsWait, readWait, readReason, draftsWait, canonHoldDetail, canonWait, placeWaits, WAIT_PREFIXES } from './stages/waits.mjs';
 import { callPreps, callPrepLine, takesCallPrep, callPrepField, callPrepAnswer, CALL_PREP_VERSION, CALL_PREP_MAX } from './stages/callprep.mjs';
 import { takesCompanyRead, companyReadRequests, companyReadLine } from './stages/company.mjs';
@@ -46,7 +46,7 @@ import { suppressionShadow, suppressionFields } from './stages/suppression.mjs';
 import { placesShadow } from './stages/places.mjs';
 import { aiAnswersReadable, answersStep, readAiAnswers } from './stages/answers.mjs';
 import { weeklyAnswerKits, weeklyKitsLine } from './weekly-review.mjs';
-import { gapOf, gapLine, intensify } from './stages/intensity.mjs';
+import { gapOf, gapLine, leadLines, intensify } from './stages/intensity.mjs';
 import { receiptCounts, receiptsLine } from './stages/receipts.mjs';
 import { verifyBundle, bundleLine } from './protocol-bundle.mjs';
 import { wins as readWins, winsLine } from './stages/wins.mjs';
@@ -668,7 +668,7 @@ const mergeResearch = (fresh, known) => [...fresh, ...known.filter(r => !fresh.s
  * desk's daily cap by searchesLeft and withinSearches); a synthetic run
  * asks for nothing. Counts only leave this function for the printed outcome.
  */
-export async function fiveRows({ cc, context, directive, capabilities, mode, refreshOnly = false, at, clock, canonReader = readCanon, wordFiles = engineFiles, recordReader = readRecord, briefs = false, pitches = false, caps = STAGE_CAPS, wins = null, sourcing = [], shown = null, morningCheck = morningQa, gate = null, history = null, coldEligibility = undefined, ownProfile = null, asksBatch = null, offerRuled = false }) {
+export async function fiveRows({ cc, context, directive, capabilities, mode, refreshOnly = false, at, clock, canonReader = readCanon, wordFiles = engineFiles, recordReader = readRecord, briefs = false, pitches = false, caps = STAGE_CAPS, wins = null, sourcing = [], shown = null, morningCheck = morningQa, gate = null, history = null, coldEligibility = undefined, ownProfile = null, asksBatch = null, offerRuled = false, draftBounds = null }) {
   // 1.7.0: the title shares the card with the line under it, so it is shorter.
   const titleMax = briefs ? TITLE_MAX_BRIEF : TITLE_MAX;
   const holds = [], activity = [], counts = { prepared: 0, held: 0, research_asked: 0, research_answered: 0, lookups_asked: 0, sourcing_asked: 0 };
@@ -868,6 +868,9 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, ref
     if (gave) holds.push({ reason: 'row_lane_a_person', detail: `${gave} other email${gave === 1 ? '' : 's'} this run left out: ${gave === 1 ? 'its person has' : 'their people have'} a Lane A ask.` });
     drafted.push(...askRun.rows.map(finishProposal));
   }
+  // GET-GOING M1: a box over the bound Krish set takes no new draft; no bound is set until he sets one (config/policy.json).
+  const stop = backlogStop({ proposals: drafted, drafts: ctx?.records?.drafts, bounds: draftBounds });
+  if (stop.held.size) { drafted.splice(0, drafted.length, ...drafted.filter(p => !stop.held.has(p.proposal_id))); holds.push(...stop.holds); }
   // No two emails in one run are the same words with a name swapped (Krish, 2026-11-06): the lower-ranked one is held.
   // A warm buyer's note is fixed text around the desk's one sentence: its fixed sentences are frame for those notes only, never for any other email.
   // A Lane A note's approved offer lines are the same in every note by design, so they are not counted (GET-GOING 1.11).
@@ -1398,7 +1401,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
       const cards = briefs && capabilities.schema_versions.includes(CARD_VERSION);
       const pitches = cards && capabilities.schema_versions.includes(PITCH_VERSION);
       schema_version = pitches ? PITCH_VERSION : cards ? CARD_VERSION : briefs ? BRIEF_VERSION : ROWS_VERSION;
-      const rows = await fiveRows({ cc, refreshOnly, context: suppliedContext, directive: { ...directive, week_goals: goalsForRows }, capabilities, mode, at, clock, canonReader, wordFiles, recordReader, briefs, pitches, caps, wins: won, sourcing, shown: seenBefore, morningCheck, gate, history: recent, coldEligibility, ownProfile: policy?.linkedin?.own_profile ?? null, asksBatch: askBatch });
+      const rows = await fiveRows({ cc, refreshOnly, context: suppliedContext, directive: { ...directive, week_goals: goalsForRows }, capabilities, mode, at, clock, canonReader, wordFiles, recordReader, briefs, pitches, caps, wins: won, sourcing, shown: seenBefore, morningCheck, gate, history: recent, coldEligibility, ownProfile: policy?.linkedin?.own_profile ?? null, asksBatch: askBatch, draftBounds: policy?.limits?.draft_backlog_bound ?? null });
       if (week.spec) activity.push(...compiledDrift(week.spec, { canon: rows.canonFiles }));
       if (!pitches) holds.push({ reason: 'pitch_needs_1_9_0', detail: "Control Center does not yet take pitches for Jonny's Gmail (protocol 1.9.0), so none were written." });
       const shown = cards ? rows.proposals : briefs ? rows.proposals.map(({ card, ...p }) => p) : rows.proposals.map(({ because, brief, card, ...p }) => p);
@@ -1441,6 +1444,8 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     const laneOn = { ...Object.fromEntries(ROWS.map(r => [r, caps.rows[r]?.on !== false])), podcasts: caps.rows.visibility?.on !== false, invites: caps.rows.visibility?.on !== false, stages: caps.rows.events?.on !== false };
     const starved = rowsRun ? starvedLanes({ lanes: rowsRun.counts.lanes, history, holds, on: laneOn }) : [];
     const gapNow = gapLine(gap, directive.north_star.reason);
+    // GET-GOING M1: what sits unsent in each box, on the report's first line and never in the words of an ask.
+    const backlog = suppliedContext ? backlogOf(suppliedContext.records?.drafts, { at, start: londonMidnight(thisWeek.start), end: londonMidnight(thisWeek.end), outcomes: capabilities?.features?.mail_outcomes === true }) : null;
     const askStarved = starvedProposal({ starved, weekOf: thisWeek.start, expiresAt: londonMidnight(thisWeek.end), gap: gapNow, decisions: decisionsRead ?? [] });
     if (starved.length) activity.push(`Starved: ${starved.map(s => s.lane.replace('_', ' ')).join(', ')} at 0 for ${STARVED_RUNS} runs${askStarved ? '; one strategy ask on his list says what feeds each' : '; he has answered this week\'s ask'}.`);
     else if (rowsRun && history === null && mode === 'live') activity.push(`Starved lanes: not known, because this engine's recent reports could not be read; no lane is assumed fed or starved.`);
@@ -1558,7 +1563,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     const shownNow = rowsRun ? shownLine(mapped.proposals.filter(p => /^gm[wp]-/.test(p.proposal_id))) : null;
     // 1.20.0: what this run did with Krish's instruction leads, by its id and digest only, never his words.
     const told = instructionWork({ read: directive.instruction, held, rowsRan: !!rowsRun, proposals: mapped.proposals, seen: instructionSeen(recent, directive.instruction.id), last: lastAck(recent, directive.instruction.id), receivedAt: started_at, at: observed_at });
-    activity.unshift(...(told ? [told.activity] : []), gapNow, ...(lanesNow ? [lanesNow] : []), ...(shownNow ? [shownNow] : []));
+    activity.unshift(...(told ? [told.activity] : []), ...leadLines(gapNow, backlogReadings(backlog)), ...(lanesNow ? [lanesNow] : []), ...(shownNow ? [shownNow] : []));
     // The engine's state (1.20.0), from this repository's own files and this run's numbers, never invented; only where the directive says features.engine_state.
     let stateNow = null;
     if (takesEngineState(directive, REPORT_SCHEMA, capabilities)) {

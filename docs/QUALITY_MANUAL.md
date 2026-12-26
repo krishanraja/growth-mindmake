@@ -54,9 +54,9 @@ Podcast pitches, speaking pitches and guest invites, drafted in Jonny's Gmail. B
 - **Bad.** Before 16 November a pitch could greet "Hi there". Krish then asked for warmer, more respectful words, and unsent drafts were rewritten (commit dd62a5f).
 - **Check.** Blocks the merge: `npm test` runs `tests/pitches.test.mjs`, `tests/warmer.test.mjs`, `tests/openers.test.mjs` and `tests/network.test.mjs`. The last keeps Jonny from writing to anyone in Krish's network. None of them reads whether a producer would say yes.
 - **Judge.** Jonny reads each draft before he sends it. The show or stage decides.
-- **Last result.** 21 December: every draft waiting was in Jonny's box and none had been sent in the runs sampled since 28 November ([STRATEGY.md](STRATEGY.md)). Bookings: read live in Control Center.
+- **Last result.** 21 December: every draft waiting was in Jonny's box and none had been sent in the runs sampled since 28 November ([STRATEGY.md](STRATEGY.md)). From 26 December the first line of each daily report says how many wait in each box, how old the oldest is and when one was last sent; no reading of it is recorded here yet. Bookings: read live in Control Center.
 - **Raise it.** Agree with Jonny a day to send or bin what is waiting. Then use the answers: the open finding N05 in `invariants/register.json` says the engine does not yet learn which shows reply.
-- **Stop when.** Ten pitches wait unsent. Write no more until they are sent or binned.
+- **Stop when.** Ten pitches wait unsent. Write no more until they are sent or binned. The engine can enforce this from the limit in `config/policy.json` (`limits.draft_backlog_bound`), which is empty until Krish sets it.
 
 ### Finding people and addresses
 
