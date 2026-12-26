@@ -2210,6 +2210,26 @@
       "tests": [
         "tests/forecast.test.mjs"
       ]
+    },
+    {
+      "id": "tracking-false-briefs-pass",
+      "what": "Key events that match page views read as finished briefs",
+      "file": "src/stages/tracking.mjs",
+      "find": "if (usable === false) out.push(",
+      "replace": "if (false) out.push(",
+      "tests": [
+        "tests/tracking.test.mjs"
+      ]
+    },
+    {
+      "id": "traffic-false-briefs-counted",
+      "what": "The traffic line gives a figure for key events that match page views",
+      "file": "src/stages/traffic.mjs",
+      "find": "web.keys_usable === false ?",
+      "replace": "false ?",
+      "tests": [
+        "tests/traffic.test.mjs"
+      ]
     }
   ]
 }

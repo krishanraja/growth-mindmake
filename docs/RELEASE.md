@@ -1,5 +1,11 @@
 # Release state
 
+## Key events that match page views are refused (tracking check), 26 December 2026
+
+- **What was wrong.** A rule in the Google Analytics property makes a `brief_submit` from every page view, so the key event count is not a count of finished briefs. The site's own code is right. Deleting the rule is Krish's, and is on his list.
+- **What changed.** Where key events come close to page views, the tracking check fails and says the count is not usable, and the traffic line gives no figure for them. With no page views to compare, they are unknown. Half of page views is the line, a choice and not a benchmark.
+- **The forecast** reads no figure from Analytics, before or after this.
+
 ## The forecast as a field, on protocol 1.62.0 (GET-GOING M5), 26 December 2026
 
 - **The protocol copy** in docs/control-center/ is Control Center's bundle 1.62.0, byte for byte.

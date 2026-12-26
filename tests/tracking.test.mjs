@@ -81,6 +81,20 @@ test('key events: none across real sessions is watched, the daily totals stand i
   assert.equal(state(audit({ rows: [], daily: [{ date: day(28), sessions: null, users: null, pageviews: null, key_events: null }] }), 'tracking.key_event'), 'unknown', 'a null figure is unknown, never zero');
 });
 
+test('key events that come close to page views are refused: they are not finished briefs, whatever the rows say', () => {
+  const key = daily => audit({ daily }).find(x => x.id === 'tracking.key_event');
+  const d = (n, pageviews, key_events) => ({ date: day(n), sessions: 5, users: 5, pageviews, key_events });
+  for (const daily of [[d(28, 40, 40)], [d(27, 20, 20), d(28, 20, 19)], [d(27, 200, 1), d(28, 6, 6)]]) {
+    const f = key(daily);
+    assert.equal(f.state, 'fail');
+    assert.match(f.evidence, /not finished briefs and their count is not usable/);
+    assert.match(trackingLine([f]), /Fail key_event: the count is not usable as finished briefs/);
+  }
+  assert.equal(key([d(28, 40, 2)]).state, 'pass');
+  assert.equal(key([d(27, 30, 0), d(28, 1, 1)]).state, 'pass', 'one real brief on a quiet day is not the fault');
+  for (const daily of [null, [], [d(28, null, 4)]]) assert.equal(key(daily).state, 'unknown', 'nothing to check them against');
+});
+
 test('untraced visits above the engine\'s own line are watched, with the reason that part of it is by rule', () => {
   const over = audit({ rows: [row(28, '(direct) / (none)', 6), row(28, 'google / (not set)', 1), row(27, 'google / organic', 3, 1)] }).find(x => x.id === 'tracking.untraced');
   assert.equal(over.state, 'watch');
