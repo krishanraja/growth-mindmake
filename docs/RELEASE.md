@@ -1,5 +1,10 @@
 # Release state
 
+## Module sales and retainers, read (GET-GOING M10), 26 December 2026
+
+- **Built and tested; reads nothing yet.** src/stages/moneypath.mjs reads `records.money_counts` in the shape of protocol 1.62.0 (krishanraja/control-center#1240) and says it in one line of the private report, once Control Center serves `features.money_counts`. Until then no line appears and both steps of the money path stay blind.
+- **Evidence.** tests/moneypath.test.mjs and three declared mutations. A count that was not measured is not known, never none, and a record carrying more than counts is not read.
+
 ## One approval for a day's exact batch (GET-GOING M2), 26 December 2026
 
 - **Built and tested in shadow; not switched on.** src/stages/batch.mjs builds one go-live a box and day, in the shape of Control Center's `growth-batch-actions/1` (protocol 1.62.0, krishanraja/control-center#1240), carrying each whole email and its digest under a plan he approved, and reads an approved one's receipts back. The daily run calls neither. It only counts what a batch would hold, in its printed outcome.

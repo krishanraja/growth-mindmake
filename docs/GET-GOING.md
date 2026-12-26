@@ -190,7 +190,7 @@ Added from the plan Krish asked for on 26 December 2026, across every engine. Th
 - [ ] **M7 The three openings.** The three openings docs/QUALITY_MANUAL.md lists as open, because they still start on the person, start on Krish's own line instead; then the first live reader check. Waits on Krish reading the new words first.
 - [ ] **M8 Ask for an introduction after a good meeting (part of 2.2), and one strategy ask for the proposal step.** Not started on purpose: docs/QUALITY_MANUAL.md says to avoid "Adding a lane before 20 notes are sent". It waits until 20 notes are sent.
 - [ ] **M9 Market watch.** One counts-only line from what Control Center already serves, and at most one research desk question a week. No other company is named in a file or a log. Check: a live report carries the line. Waits on nothing.
-- [ ] **M10 Module sales and retainers, read.** Counts and direction only, in the private report, so the last two steps of the money path (config/revenue-desk.json) stop being blind. Check: a live report carries the counts. Waits on Control Center serving them.
+- [ ] **M10 Module sales and retainers, read.** Counts and direction only, in the private report, so the last two steps of the money path (config/revenue-desk.json) stop being blind. Check: a live report carries the counts. Waits on Control Center serving them. *Built 26 December 2026, unread until served:* src/stages/moneypath.mjs.
 - [ ] **M11 The lapsed canon and the unsigned week spec.** Nothing to build: Krish reviews the pinned canon and signs the week's spec, and the engine already asks for both.
 
 ## Checks

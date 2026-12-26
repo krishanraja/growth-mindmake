@@ -2000,6 +2000,36 @@
       "tests": [
         "tests/batch.test.mjs"
       ]
+    },
+    {
+      "id": "money-unserved-read",
+      "what": "counts are read before Control Center serves them",
+      "file": "src/stages/moneypath.mjs",
+      "find": "  if (capabilities?.features?.money_counts !== true) return null;\n",
+      "replace": "",
+      "tests": [
+        "tests/moneypath.test.mjs"
+      ]
+    },
+    {
+      "id": "money-missing-zero",
+      "what": "a count that was not measured reads as none",
+      "file": "src/stages/moneypath.mjs",
+      "find": "const off = reason => ({ current: null,",
+      "replace": "const off = reason => ({ current: 0,",
+      "tests": [
+        "tests/moneypath.test.mjs"
+      ]
+    },
+    {
+      "id": "money-extra-field",
+      "what": "a record carrying more than counts is read",
+      "file": "src/stages/moneypath.mjs",
+      "find": " || Object.keys(v).sort().join() !== FIELDS",
+      "replace": "",
+      "tests": [
+        "tests/moneypath.test.mjs"
+      ]
     }
   ]
 }
