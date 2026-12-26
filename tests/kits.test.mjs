@@ -95,7 +95,7 @@ test('the public list is read as a stranger reads it, and only a live page a kit
   };
   const good = await read([listed(), listed({ question: 'Another question nobody asked?', url: 'https://mindmake.co/answers/z' }), listed({ shipped_at: null, url: 'https://mindmake.co/answers/y' })]);
   assert.deepEqual(good.opened, [PAGES_LIST, URL_B]);
-  assert.deepEqual(good.out, [{ question: B.question, url: URL_B, shipped_at: SHIPPED, read_status: 200, read_at: AT }]);
+  assert.deepEqual(good.out, [{ question: B.question, url: URL_B, shipped_at: SHIPPED, read_status: 200, read_at: AT }, { question: B.question, url: 'https://mindmake.co/answers/y', shipped_at: null, read_status: null, read_at: AT }], 'one not yet dated is returned and never opened');
   for (const page of [{ status: 404 }, { status: 301 }, { html: '<meta name="robots" content="noindex, follow">' }, { html: "<meta content='none' name='robots'/>" }, { headers: { 'x-robots-tag': 'noindex' } }]) assert.notEqual((await read([listed()], page)).out[0].read_status, 200, JSON.stringify(page));
   assert.equal((await read('not json')).out, null);
   assert.equal(await readAnswerPages({ wanted: [B.question], at: AT, fetcher: async () => { throw new Error('down'); } }), null);
@@ -105,8 +105,8 @@ test('the public list is read as a stranger reads it, and only a live page a kit
 test('a page is a target only on his yes, and shipped only on this run\'s own read', async () => {
   const go = (decisions, page, over = {}) => kitPages({ standing: standing([B]), decisions, at: AT, readPages: async () => (page === undefined ? [] : page), ...over });
   const live = [{ ...listed(), read_status: 200, read_at: AT }];
-  assert.deepEqual(await go([]), { extra: [], targets: [], shipped: [], listRead: true });
-  assert.deepEqual(await go([yes]), { extra: [B.question], targets: [{ question: B.question, url: URL_B }], shipped: [], listRead: true });
+  assert.deepEqual(await go([]), { extra: [], targets: [], shipped: [], written: [], listRead: true });
+  assert.deepEqual(await go([yes]), { extra: [B.question], targets: [{ question: B.question, url: URL_B }], shipped: [], written: [], listRead: true });
   for (const d of [{ ...yes, decision: 'declined' }, { ...yes, amended: true }]) assert.deepEqual((await go([d])).targets, []);
   const shipped = await go([yes], live);
   assert.deepEqual([shipped.targets, shipped.shipped.map(p => p.query_id), shipped.extra], [[], ['q-b'], [B.question]]);
@@ -171,4 +171,20 @@ test('the daily run asks him about one kit, then declares the page it finds live
   assert.equal(JSON.stringify([shipped.lines, shipped.result]).includes('invented question'), false, "never a kit's words in a line or the printed outcome");
   const merge = await run({ decisions: [yes], live: page, kind: 'merge-1' });
   assert.deepEqual([merge.read, merge.posted.length], [0, 0], 'a source refresh tells nobody anything');
+});
+
+test('he is never asked about a new page that mindmake.co already lists, dated or not, nor when the list is unread', async () => {
+  const N = kit('n', 5, { target: { kind: 'new_page', url: null, host: 'mindmake.co', suggested_path: '/answers/n' } });
+  const asked = async (page, k = N) => {
+    const pages = await kitPages({ standing: standing([k]), decisions: [], at: AT, readPages: async () => page });
+    return kitAsk({ standing: standing([k]), decisions: [], live: pages.written, expiresAt: '2026-11-02T00:00:00Z' }).outcome;
+  };
+  const undated = { url: 'https://mindmake.co/answers/n', shipped_at: null, read_status: null, read_at: AT };
+  assert.equal((await asked([])).asked, 1);
+  assert.equal((await asked([{ ...undated, question: N.question }])).asked, 0);
+  assert.equal((await asked([{ ...undated, question: 'Other words at the same address?' }])).asked, 0);
+  assert.equal((await asked(null)).reason, 'pages_unread');
+  const U = kit('n', 5, { target: { kind: 'update_page', url: 'https://mindmake.co/answers/n', host: 'mindmake.co', suggested_path: null } });
+  assert.equal((await asked([{ ...undated, question: 'Other words at the same address?' }], U)).asked, 1, 'a page to update is there already, so he is still asked');
+  assert.equal(kitAsk({ standing: standing([N]), decisions: [], live: null, expiresAt: '2026-11-02T00:00:00Z' }).proposal, null);
 });

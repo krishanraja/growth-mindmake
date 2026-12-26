@@ -2400,6 +2400,16 @@
       "tests": [
         "tests/moneypath.test.mjs"
       ]
+    },
+    {
+      "id": "kit-asks-about-listed-page",
+      "what": "He is asked about a page mindmake.co already lists",
+      "file": "src/stages/kits.mjs",
+      "find": "(asked.has(k.question) || places.has(kitPage(k)))",
+      "replace": "false",
+      "tests": [
+        "tests/kits.test.mjs"
+      ]
     }
   ]
 }

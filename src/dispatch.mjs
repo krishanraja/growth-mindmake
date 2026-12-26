@@ -1610,7 +1610,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     }
     // GET-GOING M6: the best answer kit as one strategy ask, only when nothing else asks him to decide today.
     if (kitsOn) {
-      const kit = kitAsk({ standing: directive.ai_answers, decisions: kitDecisions, proposals: mapped.proposals, live: pages.shipped.map(p => p.question), expiresAt: londonMidnight(addDays(thisWeek.start, 7)) });
+      const kit = kitAsk({ standing: directive.ai_answers, decisions: kitDecisions, proposals: mapped.proposals, live: pages.written, expiresAt: londonMidnight(addDays(thisWeek.start, 7)) });
       if (kit.proposal && mapped.proposals.length < 40) mapped.proposals = [...mapped.proposals, finishProposal(kit.proposal)];
       outcome.answer_kits = kit.outcome;
     }

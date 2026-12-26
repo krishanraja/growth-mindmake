@@ -44,12 +44,14 @@ export const kitAskId = kit_id => `${KIT_PREFIX}${payloadDigest({ kit: kit_id })
 /**
  * The best Mindmake kit whose answer is a page of ours, as one strategy ask, or none with the reason. It gives way to
  * any other strategy ask in the run, since he is asked one thing at a time, and is never made while the decisions that
- * would show he already answered are unread. A question whose page is already `live` is not asked about. `outcome` holds codes and counts only.
+ * would show he already answered are unread. A question whose page is already `live` is not asked about,
+ * and with those unread (null) nothing is. `outcome` holds codes and counts only.
  */
 export function kitAsk({ standing, decisions, proposals = [], live = [], expiresAt }) {
   const kits = kitsFor(standing).filter(k => k.product === 'mindmake' && k.question && OUR_PAGE.has(k.target?.kind));
   const none = reason => ({ proposal: null, outcome: { kits: kits.length, asked: 0, reason } });
   if (!Array.isArray(decisions)) return none('decisions_unread');
+  if (!Array.isArray(live)) return none('pages_unread');
   const answered = new Set(decisions.map(d => d?.proposal_id));
   const kit = kits.find(k => !answered.has(kitAskId(k.kit_id)) && !live.includes(k.question));
   if (!kit) return none(kits.length ? 'answered' : 'no_kit');
@@ -130,10 +132,10 @@ const NOINDEX = /<meta\b(?=[^>]*\bname\s*=\s*["']?(?:robots|googlebot)\b)(?=[^>]
 
 /**
  * The pages mindmake.co lists as answers, read as a stranger reads them, or null when the list could not be read. With `wanted`, the
- * questions a kit asked, each listed page for one of them that has gone live is opened too: `read_status` is 200 only with no redirect
+ * questions a kit asked, and `addresses`, where their pages would go, the listed pages for them are returned, and one for a question that has gone live is opened too: `read_status` is 200 only with no redirect
  * and no request to be left out of search. No other page is opened.
  */
-export async function readAnswerPages({ wanted = [], at, fetcher = fetch, timeoutMs = 15000 } = {}) {
+export async function readAnswerPages({ wanted = [], addresses = [], at, fetcher = fetch, timeoutMs = 15000 } = {}) {
   const get = url => fetcher(url, { redirect: 'manual', signal: AbortSignal.timeout(timeoutMs) });
   const text = async res => { const t = await res.text(); if (t.length > PAGE_BYTES) throw new Error('page over budget'); return t; };
   let listed;
@@ -143,9 +145,10 @@ export async function readAnswerPages({ wanted = [], at, fetcher = fetch, timeou
     listed = JSON.parse(await text(res));
   } catch { return null; }
   if (listed?.version !== 1 || !Array.isArray(listed.pages)) return null;
-  const want = new Set(wanted.map(oneSpace));
-  return Promise.all(listed.pages.filter(p => p && want.has(oneSpace(p.question)) && ourPage(p.url) && time(p.shipped_at) !== null).slice(0, SHIPPED_MAX).map(async p => {
+  const want = new Set(wanted.map(oneSpace)), places = new Set(addresses);
+  return Promise.all(listed.pages.filter(p => p && ourPage(p.url) && (want.has(oneSpace(p.question)) || places.has(ourPage(p.url)))).map(async p => {
     const page = { question: p.question, url: p.url, shipped_at: p.shipped_at, read_status: null, read_at: at };
+    if (!want.has(oneSpace(p.question)) || time(p.shipped_at) === null) return page;
     try {
       const res = await get(p.url), html = await text(res);
       page.read_status = res.status === 200 && (NOINDEX.test(html) || /\b(?:noindex|none)\b/i.test(res.headers.get('x-robots-tag') ?? '')) ? 0 : res.status;
@@ -163,16 +166,16 @@ export function kitPage(kit) {
 }
 
 /**
- * What this run has to tell answers-engine: { extra, targets, shipped, listRead }. `targets` are the pages he said yes to and that are not
+ * What this run has to tell answers-engine: { extra, targets, shipped, written, listRead }. `targets` are the pages he said yes to and that are not
  * live yet; `shipped` the kits' pages this run's own read found; `extra` the questions of both, which the daily request keeps where it has
  * room, so that replacing it does not drop them and no planned question gives way. Never throws.
  */
 export async function kitPages({ standing, decisions, at, readPages = readAnswerPages }) {
   const kits = kitsFor(standing).filter(k => k.product === 'mindmake' && validQuestion(k.question) && OUR_PAGE.has(k.target?.kind));
-  const none = { extra: [], targets: [], shipped: [], listRead: null };
+  const none = { extra: [], targets: [], shipped: [], written: [], listRead: null };
   if (!kits.length) return none;
   let pages = null;
-  try { pages = await readPages({ wanted: kits.map(k => k.question), at }); } catch { pages = null; }
+  try { pages = await readPages({ wanted: kits.map(k => k.question), addresses: kits.map(kitPage).filter(Boolean), at }); } catch { pages = null; }
   const byQuestion = new Map(kits.map(k => [oneSpace(k.question), k]));
   // The kit's own words and id, never the list's.
   const found = (pages ?? []).flatMap(p => { const k = byQuestion.get(oneSpace(p.question)); return k ? [{ ...p, question: k.question, query_id: k.query_id }] : []; });
@@ -180,7 +183,10 @@ export async function kitPages({ standing, decisions, at, readPages = readAnswer
   const live = new Set(shipped.map(p => p.question));
   const yes = new Set((Array.isArray(decisions) ? decisions : []).filter(d => d?.decision === 'approved' && d.amended !== true).map(d => d.proposal_id));
   const targets = kits.filter(k => yes.has(kitAskId(k.kit_id)) && !live.has(k.question)).map(k => ({ question: k.question, url: kitPage(k) })).filter(p => p.url);
-  return { extra: [...new Set([...live, ...targets.map(p => p.question)])], targets, shipped, listRead: pages !== null };
+  // A new page he need not be asked about: mindmake.co already lists it, by the kit's question or at the kit's address.
+  const places = new Set((pages ?? []).map(p => ourPage(p.url))), asked = new Set(found.map(p => p.question));
+  const written = pages && kits.filter(k => live.has(k.question) || (k.target.kind === 'new_page' && (asked.has(k.question) || places.has(kitPage(k))))).map(k => k.question);
+  return { extra: [...new Set([...live, ...targets.map(p => p.question)])], targets, shipped, written, listRead: pages !== null };
 }
 
 /** The mark of one message, a short digest and never its words, which later runs read back from this engine's own reports. */
@@ -211,6 +217,7 @@ export async function kitPagesStep({ cc, pages, request, reports, at }) {
       lines.push(`Answer pages: ${count(n)} ${words}, told to answers-engine (${mark}).`);
     } catch { lines.push(`Answer pages: ${count(n)} ${words}, but answers-engine could not be told; the next run tries again.`); }
   }
-  if (pages.targets.length) lines.push(`Answer pages: ${count(pages.targets.length)} he said yes to still to be written, for him to read before it is published.`);
+  const unwritten = pages.targets.filter(p => !pages.written?.includes(p.question)).length;
+  if (unwritten) lines.push(`Answer pages: ${count(unwritten)} he said yes to still to be written, for him to read before it is published.`);
   return lines;
 }
