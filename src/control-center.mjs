@@ -110,6 +110,9 @@ export function validateReceipt(value, runId) {
   return value;
 }
 
+/** How many decisions Control Center answers at once. */
+const DECISIONS_PAGE = 100;
+
 /**
  * The growth engine protocol 1.0.0 (docs/control-center/ENGINE-PROTOCOL.md), on the same
  * bounded transport. Every write is read back before it counts; nothing is retried blindly.
@@ -205,11 +208,22 @@ export function engineClient(base, token, { fetcher = fetch, slug = ENGINE_SLUG,
       if (!value || value.ok !== true || !value.payload || typeof value.payload !== 'object') throw new Error('Control Center returned no humour reading');
       return value;
     },
+    /** His decisions since a time, oldest first. Control Center answers at most 100 at once, the oldest, so a full page is followed by the next: his newest yes is never the one left out. */
     async decisions(since) {
-      const value = await call('GET', `decisions?since=${encodeURIComponent(since)}`);
-      if (!value || value.ok !== true || !Array.isArray(value.decisions)) throw new Error('Control Center returned no decisions');
-      for (const d of value.decisions) if (!d || typeof d.proposal_id !== 'string' || !['approved','declined','done'].includes(d.decision) || typeof d.decided_at !== 'string' || !(d.payload_sha256 === null || /^[0-9a-f]{64}$/.test(d.payload_sha256))) throw new Error('Control Center returned an invalid decision');
-      return value.decisions;
+      const all = new Map();
+      for (let page = 0, from = since; page < 20; page++) {
+        const value = await call('GET', `decisions?since=${encodeURIComponent(from)}`);
+        if (!value || value.ok !== true || !Array.isArray(value.decisions)) throw new Error('Control Center returned no decisions');
+        for (const d of value.decisions) if (!d || typeof d.proposal_id !== 'string' || !['approved','declined','done'].includes(d.decision) || typeof d.decided_at !== 'string' || !(d.payload_sha256 === null || /^[0-9a-f]{64}$/.test(d.payload_sha256))) throw new Error('Control Center returned an invalid decision');
+        const before = all.size;
+        for (const d of value.decisions) all.set(`${d.proposal_id} ${d.decided_at}`, d);
+        if (value.decisions.length < DECISIONS_PAGE) return [...all.values()];
+        // One millisecond back, so two decided at the same moment are never split across pages; the overlap is dropped by its key.
+        const last = Math.max(...value.decisions.map(d => Date.parse(d.decided_at)));
+        if (all.size === before || !Number.isFinite(last)) break;
+        from = new Date(last - 1).toISOString();
+      }
+      throw new Error('Control Center returned more decisions than could be read');
     }
   };
 }
