@@ -103,7 +103,7 @@ Emails in Krish's box to a likely buyer who commented on a public post about AI.
 
 - **Bar.** The person is his buyer, the card names the post, and Krish's own line comes first with their comment second (Krish, 10 December).
 - **Good.** The cold note's wording: "A comment of yours on a public LinkedIn post about AI is why you came to mind", placed after his own line (`SIGNAL_LINE` in `src/stages/cold.mjs`).
-- **Bad.** The note this part still writes. It opens "Saw your comment under ...", which Krish ruled out on 10 December. The cold note was rewritten that day and this one was missed.
+- **Bad.** The note this part wrote until 26 December, when it was reworded. It opened "Saw your comment under ...", which Krish ruled out on 10 December. The cold note was rewritten that day and this one was missed.
 - **Check.** Blocks the merge: `npm test` runs `tests/rows.test.mjs` and `tests/sentiment-counts.test.mjs` on who is chosen, the one link and the card. `tests/openers.test.mjs` holds both openings to his own line first.
 - **Judge.** Krish, by sending or pressing No.
 - **Last result.** Never measured in this repository. How many were held is read live in the daily report, under `voice_refused`.
