@@ -49,7 +49,9 @@ The brain modules, $59 each, one-off, for senior executives, began as seven part
 
 ## The arithmetic
 
-To reach the ladder (docs/NORTH_STAR.md) the lanes need roughly 25 sends a day between his box and Jonny's, about one reply in ten, and about half of replies booking. These are working assumptions, not forecasts. The daily sends line and the weekly review show which stage is weakest within two days, and that stage gets the next change.
+The daily report works out what each week's step on the ladder (docs/NORTH_STAR.md) needs, from this engine's own sends and Krish's own verdicts (src/stages/forecast.mjs). That count is the one to steer by as soon as it has 20 sends at least 7 days old and 5 verdicts.
+
+Until then the plan rests on a working assumption, not a forecast: roughly 25 sends a day between his box and Jonny's, about one reply in ten, and about half of replies booking. That is about 125 sends, 12 replies and 6 booked calls in a five-day week. None of those three rates has been measured yet, and the assumption is dropped, not averaged in, once the measured count exists. The daily sends line and the weekly review show which stage is weakest within two days, and that stage gets the next change.
 
 ## Every day and every week
 
