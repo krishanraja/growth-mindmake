@@ -1,5 +1,11 @@
 # Release state
 
+## The notes to a commenter and to an AI trainer open on Krish's own line (GET-GOING M7), 26 December 2026
+
+- **Reworded.** Both `SIGNAL_WORDS` entries (src/stages/signals.mjs) open on the building line, then give the comment as the reason. The AI trainer's note (src/stages/rows.mjs) opens on what he is working on. Both passed krish-voice's email check on 26 December 2026 with no hard fail.
+- **Evidence.** tests/openers.test.mjs.
+- **Next:** the first live reader check on them.
+
 ## The forecast as a field, on protocol 1.62.0 (GET-GOING M5), 26 December 2026
 
 - **The protocol copy** in docs/control-center/ is Control Center's bundle 1.62.0, byte for byte.
