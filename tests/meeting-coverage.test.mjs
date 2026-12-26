@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { countGood, coverageLine, readMeetings, readFor, tappedLine, tappedObjective, originCandidates } from '../src/stages/meetings.mjs';
+import { countGood, coverageLine, lateVerdicts, verdictReading, readMeetings, readFor, tappedLine, tappedObjective, originCandidates } from '../src/stages/meetings.mjs';
 import { measure } from '../src/crew/checks/measurement.mjs';
 import { goodOn } from '../src/crew/checks/common.mjs';
 import { fitActivity, londonDate, londonMidnight, runDispatch } from '../src/dispatch.mjs';
@@ -307,4 +307,17 @@ test('the transport refuses an echoed report digest with no stored body', async 
   const run_id = 'mindmake:2026-12-22:synthetic-body';
   service.fault('GET', 'reports/' + encodeURIComponent(run_id), 200, { accepted: true, run_id, payload_sha256: 'a'.repeat(64) });
   await assert.rejects(client.readReport(run_id), /no stored report/);
+});
+
+test('a held meeting over a day old with no verdict is counted with the age of the oldest', () => {
+  const read = (rows, over) => readMeetings({ meetings: rows, observed_at: now, coverage: [coverage(rows.length, over)] });
+  const at = (n, held_at) => ({ ...event(n, null, null), held_at });
+  // Exactly a day old is not yet over a day; a minute more is. The one held on 17 December is the oldest.
+  const rows = [win, open, no, at(6, '2026-12-21T11:00:00Z'), at(7, '2026-12-21T10:59:00Z')];
+  assert.deepEqual(lateVerdicts(read(rows), now), { waiting: 2, oldest_days: 5, floor: false });
+  assert.deepEqual(lateVerdicts(read([...rows, open]), now).waiting, 2, 'a repeated delivery counts once');
+  assert.deepEqual(verdictReading(lateVerdicts(read(rows), now)), ['2 held meetings over a day old with no verdict from him, the oldest 5 days']);
+  assert.deepEqual(verdictReading(lateVerdicts(read(rows, { complete: false, reason: 'calendar_partly_read' }), now)), ['at least 2 held meetings over a day old with no verdict from him, the oldest 5 days']);
+  assert.deepEqual(verdictReading(lateVerdicts(read([win]), now)), ['0 held meetings over a day old with no verdict from him']);
+  for (const unread of [null, readMeetings({}), { state: 'unavailable', reason: 'source_unavailable' }]) assert.deepEqual(verdictReading(lateVerdicts(unread, now)), [], 'an unread list is unknown, never zero');
 });

@@ -167,6 +167,10 @@ test('a run with unanswered meetings and idle drafts holds both, asks for both o
   const { result, report } = await dispatch({ meetings: [meeting(1, null), meeting(2, true)], drafts: [draft('jonny', 9), draft('jonny', 8)] });
   assert.equal(result.status, 'succeeded');
   for (const r of ['meetings_unanswered', 'drafts_unsent']) assert.equal(report.holds.filter(h => h.reason === r).length, 1, r);
+  // GET-GOING M1 and M3: the report's first line says how long the meeting and the drafts have waited.
+  const first = report.activity[0].line;
+  assert.match(first, /^Gap: .* Behind it: 1 held meeting over a day old with no verdict from him, the oldest \d+ days; his box 0 waiting/);
+  assert.match(first, /Jonny's box 2 waiting, oldest 9 days, no send on record/);
   // This week's spec is unsigned, so it is the one ask of this engine his list shows: it names both, and neither is posted behind it.
   assert.equal(report.proposals.some(p => WAIT_PREFIXES.some(x => p.proposal_id.startsWith(x))), false);
   const spec = shown(report.proposals);

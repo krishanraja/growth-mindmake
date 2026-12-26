@@ -1840,6 +1840,36 @@
       "tests": [
         "tests/sends.test.mjs"
       ]
+    },
+    {
+      "id": "late-verdict-oldest",
+      "what": "the newest waiting meeting's age is given as the oldest",
+      "file": "src/stages/meetings.mjs",
+      "find": "Math.floor(Math.max(...ages) / DAY_MS)",
+      "replace": "Math.floor(Math.min(...ages) / DAY_MS)",
+      "tests": [
+        "tests/meeting-coverage.test.mjs"
+      ]
+    },
+    {
+      "id": "late-verdict-day-ignored",
+      "what": "a meeting under a day old counts as late",
+      "file": "src/stages/meetings.mjs",
+      "find": ".filter(age => age > DAY_MS)",
+      "replace": "",
+      "tests": [
+        "tests/meeting-coverage.test.mjs"
+      ]
+    },
+    {
+      "id": "late-verdict-floor-dropped",
+      "what": "a part read is given as the whole count",
+      "file": "src/stages/meetings.mjs",
+      "find": "floor: !read.complete }",
+      "replace": "floor: false }",
+      "tests": [
+        "tests/meeting-coverage.test.mjs"
+      ]
     }
   ]
 }

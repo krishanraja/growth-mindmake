@@ -20,7 +20,7 @@ import { circleRequests, circlePeople, circleFromNetwork, takesCircle, circleAns
 import { mirrorPlan, takesMirror, MIRROR_VERSION } from './stages/mirror.mjs';
 import { readCanon, readRecord, blobSha, CanonError } from './stages/canon.mjs';
 import { pitchRows, lookupRequests } from './stages/pitches.mjs';
-import { readLadder, ladderTarget, readNorthStar, readConstraints, stopgapProposal, readStopgap, readSpecCounts, goodMeetingsObjective, goodMeetingsLine, bookings, bookingObjectives, bookingLine, visibilityTargets, STOPGAP_PREFIX, MEETINGS_VERSION, meetingsServed, readMeetings, readFor, countGood, coverageLine, tappedObjective, tappedLine, originCandidates, readUpcoming, upcomingLine, pathsFor, NEXT_PATHS, PATHS_VERSION } from './stages/meetings.mjs';
+import { readLadder, ladderTarget, readNorthStar, readConstraints, stopgapProposal, readStopgap, readSpecCounts, goodMeetingsObjective, goodMeetingsLine, bookings, bookingObjectives, bookingLine, visibilityTargets, STOPGAP_PREFIX, MEETINGS_VERSION, meetingsServed, readMeetings, readFor, countGood, lateVerdicts, verdictReading, coverageLine, tappedObjective, tappedLine, originCandidates, readUpcoming, upcomingLine, pathsFor, NEXT_PATHS, PATHS_VERSION } from './stages/meetings.mjs';
 import { readWeb, trafficLines, bookedHosts } from './stages/traffic.mjs';
 import { readTracking, trackingAudit, trackingLine } from './stages/tracking.mjs';
 import { readCredits, creditsLine, CREDITS_VERSION, CREDITS_SPENT_MAX } from './stages/credits.mjs';
@@ -1563,7 +1563,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     const shownNow = rowsRun ? shownLine(mapped.proposals.filter(p => /^gm[wp]-/.test(p.proposal_id))) : null;
     // 1.20.0: what this run did with Krish's instruction leads, by its id and digest only, never his words.
     const told = instructionWork({ read: directive.instruction, held, rowsRan: !!rowsRun, proposals: mapped.proposals, seen: instructionSeen(recent, directive.instruction.id), last: lastAck(recent, directive.instruction.id), receivedAt: started_at, at: observed_at });
-    activity.unshift(...(told ? [told.activity] : []), ...leadLines(gapNow, backlogReadings(backlog)), ...(lanesNow ? [lanesNow] : []), ...(shownNow ? [shownNow] : []));
+    activity.unshift(...(told ? [told.activity] : []), ...leadLines(gapNow, [...verdictReading(lateVerdicts(taps, at)), ...backlogReadings(backlog)]), ...(lanesNow ? [lanesNow] : []), ...(shownNow ? [shownNow] : []));
     // The engine's state (1.20.0), from this repository's own files and this run's numbers, never invented; only where the directive says features.engine_state.
     let stateNow = null;
     if (takesEngineState(directive, REPORT_SCHEMA, capabilities)) {

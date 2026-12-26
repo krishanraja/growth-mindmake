@@ -80,7 +80,7 @@ What each week came to, and where each meeting came from. Built in `src/stages/m
 - **Bad.** Before 23 December a duplicate delivery could raise the count, and a partial read could look like a zero (commit 850cd5f).
 - **Check.** Blocks the merge: `npm test` runs `tests/meeting-coverage.test.mjs`, `tests/meetings.test.mjs` and `tests/origin-paths.test.mjs`. They cannot see a meeting that never reached Control Center.
 - **Judge.** Krish alone, with one tap on each meeting he held.
-- **Last result.** 22 December, run 266: every held meeting was read. The week stays unknown until he taps ([LOG.md](history/LOG.md)).
+- **Last result.** 22 December, run 266: every held meeting was read. The week stays unknown until he taps ([LOG.md](history/LOG.md)). From 26 December the first line of each daily report says how many meetings have waited more than a day for his tap and how old the oldest is; no reading of it is recorded here yet.
 - **Raise it.** After he taps, compare the next daily report with his calendar for that week, meeting by meeting. Then trace any good one with no source.
 - **Stop when.** Four weeks in a row close with every meeting answered and every source known. Change the counting rule only on his word.
 

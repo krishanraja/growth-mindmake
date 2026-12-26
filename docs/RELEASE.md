@@ -1,5 +1,11 @@
 # Release state
 
+## Meetings waiting for a verdict (GET-GOING M3), 26 December 2026
+
+- **Built and tested, not yet read in a live report.** The report's first line says how many held meetings are more than a day old with no verdict from Krish, and the age of the oldest (src/stages/meetings.mjs `lateVerdicts`). A list that is not whole gives "at least"; an unread list says nothing here, and the coverage line says why.
+- **Evidence.** tests/meeting-coverage.test.mjs and three declared mutations.
+- **Not claimed:** a live report carrying it, or the daily reminder to him, which is Control Center's.
+
 ## The backlog behind the gap (GET-GOING M1), 26 December 2026
 
 - **Built and tested, not yet read in a live report.** The report's first line now says, after the gap, for his box and for Jonny's: the drafts waiting, the age of the oldest, the days since the last send and the drafts binned unsent this week (src/stages/sends.mjs `backlogOf`, src/stages/intensity.mjs `leadLines`). Unknown is said as unknown. The asks on Krish's list keep the gap line alone, so their words and digests do not move.
