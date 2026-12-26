@@ -10,14 +10,14 @@
 /** The start of its activity line, in the private report only. */
 export const MONEY_LINE = /^Money path: /;
 const DIRECTIONS = Object.freeze(['up', 'down', 'level', 'unknown']);
-const FIELDS = 'availability,current,direction,previous,reason';
+const FIELDS = ['availability,current,direction,previous,reason', 'as_of,availability,current,direction,previous,reason'];
 const count = v => Number.isInteger(v) && v >= 0;
 const PLAIN = /^[a-z][a-z0-9_]{0,60}$/;
 
 /** One count: { current, previous, direction }, or { current: null, reason }. Pure. */
 function readCount(v) {
   const off = reason => ({ current: null, previous: null, direction: 'unknown', reason });
-  if (!v || typeof v !== 'object' || Object.keys(v).sort().join() !== FIELDS || !DIRECTIONS.includes(v.direction)) return off('misshapen');
+  if (!v || typeof v !== 'object' || !FIELDS.includes(Object.keys(v).sort().join()) || !DIRECTIONS.includes(v.direction)) return off('misshapen');
   if (v.availability !== 'measured' || !count(v.current)) return off(PLAIN.test(v.reason ?? '') ? v.reason : 'not_measured');
   const previous = count(v.previous) ? v.previous : null;
   // The direction is worked out from the two counts, so a served one that disagrees is not repeated.
@@ -37,5 +37,5 @@ const said = (c, one, many, when, before) => c.current === null ? `${many} not k
 /** The activity line, or null where nothing is served. Pure. */
 export function moneyLine(m) {
   if (!m) return null;
-  return `Money path: ${said(m.module_sales, 'brain module sale', 'brain module sales', 'in the last 28 days', 'the 28 days before')}; ${said(m.retainers, 'retainer', 'retainers', 'running now', '28 days ago')}. Counts only.`;
+  return `Money path: ${said(m.module_sales, 'brain module sale', 'brain module sales', 'in the last four finished weeks', 'the four weeks before')}; ${said(m.retainers, 'retainer', 'retainers', 'running now', '28 days ago')}. Counts only.`;
 }
