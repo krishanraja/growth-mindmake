@@ -26,6 +26,8 @@ import { golden } from './support/golden.mjs';
 // And once more for momentum and wins (C4): leaving the `Lanes:`, `Wins`,
 // `Starved` and check-in lines out reproduced every digest but one, a run with an
 // approved campaign plan, which now carries that plan's check-in by design.
+// It was re-recorded on 2026-12-26 for the AI trainer's note, which opens on
+// Krish's own line: that note and its digest were the only difference.
 const root = new URL('../', import.meta.url);
 const policy = JSON.parse(await readFile(new URL('config/policy.json', root), 'utf8'));
 

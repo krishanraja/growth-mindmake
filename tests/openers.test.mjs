@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { coldAction, SIGNAL_LINE } from '../src/stages/cold.mjs';
 import { warmNote, validCatchUp, BUILDING_LINE } from '../src/stages/openings.mjs';
-import { specificOf } from '../src/stages/rows.mjs';
+import { specificOf, WORDS } from '../src/stages/rows.mjs';
+import { SIGNAL_WORDS } from '../src/stages/signals.mjs';
 import { pitchWords, speakWords, inviteWords, krishInviteWords, krishPitchWords, krishSpeakWords } from '../src/stages/pitches.mjs';
 
 // Never open on the person (Rulings, Krish, 2026-12-10): "I absolutely detest emails that start with a basic,
@@ -44,6 +45,21 @@ test("a catch-up's fixed opening never opens on them", () => {
   for (const [c, o] of cards) {
     const s = specificOf(c, o);
     if (s) assert.ok(!opensOnThem(s), s);
+  }
+});
+
+test('a note to a commenter and one to an AI trainer open on his own line, with the fact about them second', () => {
+  const canon = { brain: 'Your taste, standards and judgement, running as a system you own.', ask: { description: 'answer a few questions, keep the brief', url: 'https://mindmake.example/?start=1' } };
+  for (const words of SIGNAL_WORDS) for (const author of ['Pat Example', '']) {
+    const { lines } = words({ author, quote: 'My board asked what our plan is.' }, canon);
+    assert.equal(lines[0], BUILDING_LINE);
+    assert.ok(lines[1].startsWith("I'm writing because of ") && lines[1].endsWith('"My board asked what our plan is."'), lines[1]);
+    assert.ok(lines.every(l => !opensOnThem(l)));
+  }
+  for (const company of ['Example Academy', '']) {
+    const { lines } = WORDS.partner[0]({ kind: 'ai_trainer', company, decision: 'which teams to retrain first' }, canon);
+    assert.ok(!opensOnThem(lines[0]) && lines[0].startsWith("I'm working on "), lines[0]);
+    assert.match(lines[1], /train people to use AI, and Mindmake builds what comes after/);
   }
 });
 

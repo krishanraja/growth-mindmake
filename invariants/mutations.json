@@ -2360,6 +2360,36 @@
       "tests": [
         "tests/kits.test.mjs"
       ]
+    },
+    {
+      "id": "key-mark-ignored-in-traffic",
+      "what": "The traffic line uses key events Control Center marked unusable",
+      "file": "src/stages/traffic.mjs",
+      "find": "const keysUsable = through && !keyDayUsable(block)(shift(through, -13)) ? false :",
+      "replace": "const keysUsable = false ? false :",
+      "tests": [
+        "tests/traffic.test.mjs"
+      ]
+    },
+    {
+      "id": "key-mark-ignored-in-tracking",
+      "what": "The tracking check passes while Control Center marks the newest day",
+      "file": "src/stages/tracking.mjs",
+      "find": "tracking.keys_marked ? false :",
+      "replace": "false ? false :",
+      "tests": [
+        "tests/tracking.test.mjs"
+      ]
+    },
+    {
+      "id": "key-marked-day-counted",
+      "what": "A marked day's key events are counted",
+      "file": "src/stages/tracking.mjs",
+      "find": "finite(r.key_events) && keyDay(r.date) ?",
+      "replace": "finite(r.key_events) ?",
+      "tests": [
+        "tests/tracking.test.mjs"
+      ]
     }
   ]
 }

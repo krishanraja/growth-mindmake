@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { clean } from '../guards.mjs';
 import { lessons, refusedBy, channelOf, servesOf, seniorityOf, actionFor, rowProposal, fitTitleWithin, clause, wholeRole, titleCase, cleanName, cutClean, monthYear, firstName, hasFullName, leadSentences, gainLines, angleLines, sourceLinks, BECAUSE_MAX, BRIEF_LINE_MAX, TITLE_MAX, CARD_WHO_MAX, CARD_LINE_MAX } from './rows.mjs';
+import { BUILDING_LINE } from './openings.mjs';
 import { briefTakers } from './compliance.mjs';
 
 /**
@@ -124,19 +125,19 @@ export function signalRequests({ voices, research, at, max = 10 }) {
 const first = firstName;
 /** A comment as the words quote it: whole when it is short, cut on a word at 160 otherwise. Pure. */
 export const quoteOf = text => { const t = clean(text).replace(/"/g, "'"); if (t.length <= 160) return t; const c = t.slice(0, 157); return `${c.slice(0, Math.max(60, c.lastIndexOf(' ')))}...`; };
-const lower1 = s => s.charAt(0).toLowerCase() + s.slice(1);
 
-/** The words to someone who said it in public: their own comment first, then
- *  what we do in the canon's words, then the canon's main ask with its one link
+/** The words to someone who said it in public: his own line first (Rulings, Krish, 2026-12-10),
+ *  then their comment as the reason, then the canon's main ask with its one link
  *  (playbook 03, cold first contact; krish-voice, cold mode). */
 export const SIGNAL_WORDS = [
   (s, canon) => ({ subject: s.author ? `Your comment on ${s.author}'s post` : 'Your comment on AI and your team', lines: [
-    `Saw your comment under ${s.author ? `${s.author}'s post` : 'a post on LinkedIn'}: "${s.quote}"`,
-    `That question is the work we do at Mindmake. The short version: ${lower1(canon.brain)}`,
-    `If it's live for you, start here: ${canon.ask.description}. ${canon.ask.url}`,
+    BUILDING_LINE,
+    `I'm writing because of your comment under ${s.author ? `${s.author}'s post` : 'a post on LinkedIn'}: "${s.quote}"`,
+    `If that's still open for you, start here: ${canon.ask.description}. ${canon.ask.url}`,
   ] }),
   (s, canon) => ({ subject: 'Your comment about AI', lines: [
-    `Saw your comment: "${s.quote}"`,
+    BUILDING_LINE,
+    `I'm writing because of something you said in public: "${s.quote}"`,
     `If working out what AI should do for you is live, start here: ${canon.ask.description}. ${canon.ask.url}`,
   ] }),
 ];
