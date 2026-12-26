@@ -481,6 +481,7 @@
         "src/stages/forecast.mjs",
         "src/stages/batch.mjs",
         "src/stages/replies.mjs",
+        "src/stages/kits.mjs",
         "src/stages/moneypath.mjs",
         "src/stages/waits.mjs",
         "src/protocol-bundle.mjs",

@@ -1,5 +1,11 @@
 # Release state
 
+## Answer kits, built and switched off (GET-GOING M6), 26 December 2026
+
+- **What it does when on.** src/stages/kits.mjs turns the best Mindmake answer kit into one strategy ask, never beside another one and never twice for the same kit, and builds the list of pages that shipped, each only once it was read back live.
+- **Off.** No run imports it. Krish's ruling of 13 November 2026 says no stage reads a kit into an ask and this engine sends no `shipped`; he has to extend it first.
+- **Evidence.** tests/kits.test.mjs, with four deliberate breaks in invariants/mutations.json.
+
 ## The call notes session's brief (GET-GOING 2.2, 2.4, M4b), 26 December 2026
 
 - **Written, not scheduled.** docs/CALLS-SESSION.md is the whole brief for a session that will read each held call's notes, take twelve facts and prepare the follow-up for Krish's press. No session exists, and the brief tells one to stop while Control Center has no `report_call` tool.
