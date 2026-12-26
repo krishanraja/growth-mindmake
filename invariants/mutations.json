@@ -1925,8 +1925,8 @@
       "id": "reading-age-hidden",
       "what": "an old reading does not say its age",
       "file": "src/stages/forecast.mjs",
-      "find": "  if (missing === null) return [];",
-      "replace": "  if (missing !== undefined) return [];",
+      "find": "  if (missing === null) return null;",
+      "replace": "  if (missing !== undefined) return null;",
       "tests": [
         "tests/forecast.test.mjs"
       ]
@@ -2179,6 +2179,36 @@
       "replace": "body: { mode: 'replace', questions,",
       "tests": [
         "tests/kits.test.mjs"
+      ]
+    },
+    {
+      "id": "forecast-known",
+      "what": "A forecast with an unmeasured number would still say yes or no, and Control Center would refuse the report.",
+      "file": "src/stages/forecast.mjs",
+      "find": "const known = f.target !== null && happened !== null && need !== null && f.reaches !== null;",
+      "replace": "const known = f.reaches !== null;",
+      "tests": [
+        "tests/forecast.test.mjs"
+      ]
+    },
+    {
+      "id": "forecast-part-count",
+      "what": "Good meetings so far would be told while some held ones are unrated.",
+      "file": "src/stages/forecast.mjs",
+      "find": "count && count.unanswered === 0 ? count.total : null",
+      "replace": "count ? count.total : null",
+      "tests": [
+        "tests/forecast.test.mjs"
+      ]
+    },
+    {
+      "id": "forecast-stale",
+      "what": "A reading past two weeks would not be held as old.",
+      "file": "src/stages/forecast.mjs",
+      "find": "read.days <= FRESH_DAYS",
+      "replace": "read.days >= 0",
+      "tests": [
+        "tests/forecast.test.mjs"
       ]
     }
   ]

@@ -102,13 +102,54 @@ export function forecastLine(f, max = 500) {
  * once it is measured. None when it is measured, or when the line holds no reading this run can date. Pure.
  */
 export function readingAge({ now = '', today, missing = null }) {
-  if (missing === null) return [];
+  const read = readingDays({ now, today, missing });
+  if (!read) return [];
+  const because = `last week's count is missing (${String(missing).replace(/_/g, ' ')})`;
+  return [read.days === null ? `the number has no measured reading on record, and ${because}` : `the last measured reading is ${read.days} day${s(read.days)} old, because ${because}`];
+}
+
+/** The same reading as { days }, null days when none was ever measured, or null when there is nothing to say or it cannot be dated. Pure. */
+export function readingDays({ now = '', today, missing = null }) {
+  if (missing === null) return null;
   let state = null;
   try { state = JSON.parse(/<!-- north-star-state (\{.*?\}) -->/.exec(String(now))?.[1] ?? 'null'); } catch { state = null; }
-  if (!state) return [];
-  const because = `last week's count is missing (${String(missing).replace(/_/g, ' ')})`;
+  if (!state) return null;
   const day = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? time(v) : null;
-  if (state.current === null || day(state.current_as_of) === null) return [`the number has no measured reading on record, and ${because}`];
-  const age = day(today) === null ? null : Math.round((day(today) - day(state.current_as_of)) / DAY);
-  return age === null || age < 0 ? [] : [`the last measured reading is ${age} day${s(age)} old, because ${because}`];
+  if (state.current === null || day(state.current_as_of) === null) return { days: null };
+  const days = day(today) === null ? null : Math.round((day(today) - day(state.current_as_of)) / DAY);
+  return days === null || days < 0 ? null : { days };
+}
+
+/** The protocol that carries a forecast on an objective and an old reading as a hold. */
+export const FORECAST_VERSION = '1.62.0';
+/** How old the number's reading may be before it is held as old: a week to settle, and a week late. */
+export const FRESH_DAYS = 14;
+/** Whether Control Center takes `feature` ('forecast' or 'reading_stale') and this engine's schema carries it. Pure. */
+export function takesForecast(capabilities, schema, feature) {
+  return capabilities?.features?.[feature] === true && Array.isArray(capabilities?.schema_versions) && capabilities.schema_versions.includes(FORECAST_VERSION) && !!schema?.properties?.objectives?.items?.properties?.forecast;
+}
+
+/**
+ * The forecast as the objective carries it (protocol 1.62.0), or null when there is none. `from` and `to` are the first and last
+ * day of the week; `happened` is his good meetings so far in it, null while any held one is unrated, because a part count is not
+ * the count. A null anywhere makes `reaches` unknown, which Control Center requires. Counts and plain words only. Pure.
+ */
+export function forecastField({ outlook, count, from, to }) {
+  if (!outlook) return null;
+  const f = outlook, happened = count && count.unanswered === 0 ? count.total : null, need = f.need;
+  const known = f.target !== null && happened !== null && need !== null && f.reaches !== null;
+  const basis = f.reason === 'nothing_came_of_it' ? `${f.sent} emails sent long enough ago to have been answered have led to no good meeting at the rates seen, so no number of emails is given.`
+    : f.reason ? `What this week needs is not measured yet, because ${WHY[f.reason](f)}.`
+      : `Of ${f.sent} emails sent long enough ago to have been answered, ${f.booked} became a booked call, and ${Math.round(f.good_rate * 100)} in 100 of the meetings he rated were good. At those rates ${f.target} good meeting${s(f.target)} need${f.target === 1 ? 's' : ''} at least ${need} emails, and ${f.last7} were sent in the last ${SETTLE_DAYS} days.`;
+  return {
+    from, to, needed: f.target, happened, reaches: known ? (f.reaches ? 'yes' : 'no') : 'unknown',
+    basis: `${basis}${happened === null ? " This week's good meetings are not all rated or read, so what has happened is unknown." : ''}`,
+    inputs: [{ measure: `emails sent in the last ${SETTLE_DAYS} days`, needed: need, happened: f.last7 }]
+  };
+}
+
+/** The hold for an old reading (protocol 1.62.0): past FRESH_DAYS, or never read. Null otherwise. Pure. */
+export function staleHold(read, objective_key) {
+  if (!read || (read.days !== null && read.days <= FRESH_DAYS)) return null;
+  return { reason: 'reading_stale', objective_key, age_days: read.days, detail: read.days === null ? 'The number has never had a measured reading, so this week is steered without one.' : `The number's last measured reading is ${read.days} days old, past the ${FRESH_DAYS} days this engine steers by.` };
 }

@@ -1,5 +1,12 @@
 # Release state
 
+## The forecast as a field, on protocol 1.62.0 (GET-GOING M5), 26 December 2026
+
+- **The protocol copy** in docs/control-center/ is Control Center's bundle 1.62.0, byte for byte.
+- **Two readings become fields.** The `good_meetings` objective carries its forecast, and a reading more than 14 days old, or never taken, is the hold `reading_stale` with its age. Wherever a number is not measured the forecast says unknown. A report goes out at 1.62.0 only when it carries one of them, and neither goes out where Control Center does not serve it.
+- **Unchanged.** The number, its target and its dates. The batch (M2) and the money counts (M10) already matched the merged protocol and stay off until it serves them.
+- **Evidence.** tests/forecast.test.mjs, with three deliberate breaks in invariants/mutations.json. A live report carrying the field is still to be read.
+
 ## Answer kits, built and switched off (GET-GOING M6), 26 December 2026
 
 - **What it does when on.** src/stages/kits.mjs turns the best Mindmake answer kit into one strategy ask, never beside another one and never twice for the same kit, and builds the two messages answers-engine's venture contract asks for: the page meant to win a question, and the page that shipped, only once it was read back live. Both append, so no waiting question is lost.
