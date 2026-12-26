@@ -17,6 +17,15 @@
 - **What broke.** Control Center began to serve `records.money_counts`, one object among the lists. The planner walked every record as a list, so the live runs from 19:26 UTC read no context (`context_read_unavailable`). The shape was already in protocol 1.62.0.
 - **What changed.** A record that is not a list has no rows to plan from. tests/moneypath.test.mjs runs the daily run on it.
 
+## Answer kits, switched on (GET-GOING M6), 26 December 2026
+
+- **What it rests on.** The extension of 26 December 2026 to Krish's ruling of 13 November. A test fails if it is not in docs/RULINGS.md.
+- **What the daily run then does.** It may ask Krish about one page, the best kit's, and only when nothing else asks him to decide. After his yes it names that page to answers-engine as the one meant to win its question. Once its own read finds the page live, listed with the time it went live and open to search, it declares it shipped, once.
+- **Never about a page already there.** A new page that mindmake.co's list already shows is not asked about, dated or not. With the list unread, nothing is asked.
+- **What it does not do.** It writes no page and publishes nothing. A session writes the page in the mindmake repository, and he reads it before it merges there.
+- **The daily request keeps the question.** The run replaces its open request when its own plan changes, which would have dropped a declared question, so that question is now added after the planned ones. With 25 planned there is no room: the page is not declared and the run says so. No planned question is dropped for one.
+- **Evidence.** tests/kits.test.mjs, with synthetic pages. Nothing has been declared.
+
 
 ## A day's batch is ready to be proposed (GET-GOING M2), 26 December 2026
 

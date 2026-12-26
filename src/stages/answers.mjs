@@ -171,15 +171,22 @@ export function askFor(onFile, body, asked = null) {
  * that it carries nothing new. Where the detail is served or the request on file carries a digest, a line that asks
  * ends with the asked list's mark (`questionsMark`), and `reports`, this engine's recent reports, say which lists it
  * already asked for: an exact list asked for once whose digest still differs is not asked again, and the line that
- * says so carries the mark too, so it stays in the recent reports until the plan changes. Never throws.
+ * says so carries the mark too, so it stays in the recent reports until the plan changes. `extra` are the questions of
+ * his answer pages (src/stages/kits.mjs), and `state` is filled with what the open request then holds. Never throws.
  */
-export async function answersStep({ cc, standing, served, readable = true, detail = false, capabilities, mode, refreshOnly = false, context, canon, reports = null }) {
+export async function answersStep({ cc, standing, served, readable = true, detail = false, capabilities, mode, refreshOnly = false, context, canon, reports = null, extra = [], state = {} }) {
   if (!served) return [];
   if (!readable) return ['AI answers: Control Center could not read the standing this run, so answers-engine was not asked.'];
   const lines = [answersLine(standing)];
   if (refreshOnly || mode !== 'live' || capabilities?.features?.ai_answers !== true) return lines;
   const onFile = standing?.request ?? null;
-  const body = answersRequest({ context, canon });
+  const plan = answersRequest({ context, canon });
+  // The questions of answer pages he said yes to, or that are live, are added after the planned ones where there is room, so the
+  // request that replaces the one on file keeps them and never drops a planned question for one (docs/RULINGS.md, 26 December 2026).
+  const body = plan && extra.length ? { ...plan, questions: [...new Set([...plan.questions, ...extra])].slice(0, MAX_REQUEST_QUESTIONS) } : plan;
+  // What the open request holds, for the messages about pages: known in full only when it is exactly this list.
+  state.waiting = onFile ? (Number.isInteger(onFile.questions) && onFile.questions >= 0 ? onFile.questions : null) : 0;
+  state.held = body && typeof onFile?.digest === 'string' && questionsDigest(body.questions) === onFile.digest ? body.questions : [];
   const why = askFor(onFile, body, askedMarks(reports));
   if (!why) return body || onFile ? lines : [...lines, 'No planned question for Mindmake\'s places this run, so answers-engine was not asked yet.'];
   if (why !== 'first' && !canon?.offer) return [...lines, 'Mindmake\'s canon was not read this run, so the plan was not compared with the request on file and answers-engine was not asked again.'];
@@ -189,6 +196,7 @@ export async function answersStep({ cc, standing, served, readable = true, detai
   const marked = detail === true || (typeof onFile?.digest === 'string' && DIGEST.test(onFile.digest)) ? ` (${mark})` : '';
   try {
     const out = await cc.answers(detail === true ? { ...body, mode: 'replace' } : body);
+    state.waiting = body.questions.length; state.held = body.questions;
     const asked = plural(Number.isInteger(out?.questions) ? out.questions : body.questions.length, 'of Mindmake\'s planned question');
     return [...lines, why === 'more'
       ? `Asked answers-engine again to track ${asked} from its next research run, up from ${onFile.questions} on file${marked}.`

@@ -2312,6 +2312,56 @@
       ]
     },
     {
+      "id": "kit-target-without-yes",
+      "what": "A page is named as a target without his yes",
+      "file": "src/stages/kits.mjs",
+      "find": "yes.has(kitAskId(k.kit_id)) && !live.has(k.question)",
+      "replace": "!live.has(k.question)",
+      "tests": [
+        "tests/kits.test.mjs"
+      ]
+    },
+    {
+      "id": "kit-hidden-page-live",
+      "what": "A page kept out of search is read as live",
+      "file": "src/stages/kits.mjs",
+      "find": "? 0 : res.status",
+      "replace": "? 200 : res.status",
+      "tests": [
+        "tests/kits.test.mjs"
+      ]
+    },
+    {
+      "id": "kit-told-every-run",
+      "what": "The same declaration is sent every run",
+      "file": "src/stages/kits.mjs",
+      "find": "if (said.has(mark)) {",
+      "replace": "if (false) {",
+      "tests": [
+        "tests/kits.test.mjs"
+      ]
+    },
+    {
+      "id": "kit-unread-history-tells",
+      "what": "A declaration is sent with the engine's own reports unread",
+      "file": "src/stages/kits.mjs",
+      "find": "if (!Array.isArray(reports)) return",
+      "replace": "if (!Array.isArray(reports)) reports = []; if (false) return",
+      "tests": [
+        "tests/kits.test.mjs"
+      ]
+    },
+    {
+      "id": "kit-question-dropped",
+      "what": "The daily request drops a declared page's question",
+      "file": "src/stages/answers.mjs",
+      "find": "const body = plan && extra.length ?",
+      "replace": "const body = false ?",
+      "tests": [
+        "tests/kits.test.mjs"
+      ]
+    },
+    {
       "id": "key-mark-ignored-in-traffic",
       "what": "The traffic line uses key events Control Center marked unusable",
       "file": "src/stages/traffic.mjs",
@@ -2349,6 +2399,16 @@
       "replace": "of rows ?? []) {",
       "tests": [
         "tests/moneypath.test.mjs"
+      ]
+    },
+    {
+      "id": "kit-asks-about-listed-page",
+      "what": "He is asked about a page mindmake.co already lists",
+      "file": "src/stages/kits.mjs",
+      "find": "(asked.has(k.question) || places.has(kitPage(k)))",
+      "replace": "false",
+      "tests": [
+        "tests/kits.test.mjs"
       ]
     },
     {

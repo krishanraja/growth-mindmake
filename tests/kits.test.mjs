@@ -1,10 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
-import { kitAsk, kitAskId, shippedMessage, targetMessage, SHIPPED_MAX } from '../src/stages/kits.mjs';
-import { violations } from './support/engine-protocol-service.mjs';
+import { readFile } from 'node:fs/promises';
+import { kitAsk, kitAskId, kitPage, kitPages, kitPagesStep, readAnswerPages, shippedMessage, targetMessage, PAGES_LIST, SHIPPED_MAX } from '../src/stages/kits.mjs';
+import { answersRequest, questionsDigest } from '../src/stages/answers.mjs';
+import { runDispatch } from '../src/dispatch.mjs';
+import { directiveFixture, violations } from './support/engine-protocol-service.mjs';
+import { capsContext } from './support/caps-scenario.mjs';
+import { canon as section12Canon, AT } from './support/section12.mjs';
 
-// GET-GOING M6: answer kits, built and switched off. Synthetic only: invented questions and pages.
+// GET-GOING M6: answer kits. Synthetic only: invented questions and pages.
 const schema = JSON.parse(await readFile(new URL('../docs/control-center/engine-report.schema.json', import.meta.url), 'utf8'));
 const kit = (kit_id, priority, over = {}) => ({
   kit_id, question: `Which invented question is ${kit_id}?`, title: `Invented page ${kit_id}`, priority,
@@ -68,11 +72,119 @@ test('the page he means to win with is named before it is live, the same way', (
   assert.equal(targetMessage(Array.from({ length: 30 }, (_, i) => ({ ...page, url: `https://mindmake.co/p${i}` })), { waiting: 0 }).body.targets.length, SHIPPED_MAX);
 });
 
-test('no run reads it until his ruling of 13 November is extended', async () => {
-  const dirs = ['../src/', '../src/stages/', '../scripts/'];
-  for (const dir of dirs) for (const f of await readdir(new URL(dir, import.meta.url))) {
-    if (!f.endsWith('.mjs') || f === 'kits.mjs') continue;
-    assert.ok(!(await readFile(new URL(dir + f, import.meta.url), 'utf8')).includes('kits.mjs'), `${f} imports the answer kits stage`);
-  }
-  assert.match(await readFile(new URL('../docs/RULINGS.md', import.meta.url), 'utf8'), /No stage reads them yet/);
+test('no run may read it unless his ruling of 13 November is extended on main', async () => {
+  const rulings = await readFile(new URL('../docs/RULINGS.md', import.meta.url), 'utf8');
+  assert.ok(rulings.includes('**Extended on 26 December 2026'), 'this change merges only after the ruling does');
+});
+
+const tp = (id, score, icp_trigger) => ({ id, product_slug: 'mindmake', icp_trigger, coverage_status: 'open', cost_efficiency_score: score, channel: 'geo' });
+const many = n => Array.from({ length: n }, (_, i) => tp(`m${i}`, 50 - i, Array.from({ length: 4 }, (_, j) => `what does buyer group ${i} ask about AI readiness, part ${'abcd'[j]}`).join(' / ')));
+const B = kit('b', 5, { query_id: 'q-b' }), URL_B = 'https://mindmake.co/answers/b', SHIPPED = '2026-10-20T09:00:00Z';
+const listed = (over = {}) => ({ question: B.question, url: URL_B, shipped_at: SHIPPED, ...over });
+const yes = { proposal_id: kitAskId('b'), decision: 'approved', stage: 'plan', amended: false, decided_at: '2026-10-19T09:00:00Z' };
+
+test('the public list is read as a stranger reads it, and only a live page a kit asked for is opened', async () => {
+  const read = async (pages, page = {}) => {
+    const opened = [];
+    const fetcher = async (url, opts) => {
+      opened.push(url); assert.equal(opts.redirect, 'manual');
+      if (url === PAGES_LIST) return new Response(typeof pages === 'string' ? pages : JSON.stringify({ version: 1, pages }), { status: 200 });
+      return new Response(page.html ?? '<html><title>x</title></html>', { status: page.status ?? 200, headers: page.headers ?? {} });
+    };
+    return { out: await readAnswerPages({ wanted: [B.question], at: AT, fetcher }), opened };
+  };
+  const good = await read([listed(), listed({ question: 'Another question nobody asked?', url: 'https://mindmake.co/answers/z' }), listed({ shipped_at: null, url: 'https://mindmake.co/answers/y' })]);
+  assert.deepEqual(good.opened, [PAGES_LIST, URL_B]);
+  assert.deepEqual(good.out, [{ question: B.question, url: URL_B, shipped_at: SHIPPED, read_status: 200, read_at: AT }, { question: B.question, url: 'https://mindmake.co/answers/y', shipped_at: null, read_status: null, read_at: AT }], 'one not yet dated is returned and never opened');
+  for (const page of [{ status: 404 }, { status: 301 }, { html: '<meta name="robots" content="noindex, follow">' }, { html: "<meta content='none' name='robots'/>" }, { headers: { 'x-robots-tag': 'noindex' } }]) assert.notEqual((await read([listed()], page)).out[0].read_status, 200, JSON.stringify(page));
+  assert.equal((await read('not json')).out, null);
+  assert.equal(await readAnswerPages({ wanted: [B.question], at: AT, fetcher: async () => { throw new Error('down'); } }), null);
+  assert.deepEqual((await read([listed({ url: 'https://rival.example/b' })])).opened, [PAGES_LIST], 'no address but ours is ever opened');
+});
+
+test('a page is a target only on his yes, and shipped only on this run\'s own read', async () => {
+  const go = (decisions, page, over = {}) => kitPages({ standing: standing([B]), decisions, at: AT, readPages: async () => (page === undefined ? [] : page), ...over });
+  const live = [{ ...listed(), read_status: 200, read_at: AT }];
+  assert.deepEqual(await go([]), { extra: [], targets: [], shipped: [], written: [], listRead: true });
+  assert.deepEqual(await go([yes]), { extra: [B.question], targets: [{ question: B.question, url: URL_B }], shipped: [], written: [], listRead: true });
+  for (const d of [{ ...yes, decision: 'declined' }, { ...yes, amended: true }]) assert.deepEqual((await go([d])).targets, []);
+  const shipped = await go([yes], live);
+  assert.deepEqual([shipped.targets, shipped.shipped.map(p => p.query_id), shipped.extra], [[], ['q-b'], [B.question]]);
+  assert.deepEqual((await go([yes], [{ ...live[0], read_status: 404 }])).shipped, [], 'a merge alone is never declared');
+  assert.equal((await go(null, null)).listRead, false);
+  assert.equal(kitPage(kit('x', 1, { target: { kind: 'new_page', url: null, host: 'rival.example', suggested_path: '/a' } })), null);
+  assert.equal(kitPage(kit('x', 1, { target: { kind: 'new_page', url: null, host: 'mindmake.co', suggested_path: '//rival.example/a' } })), null);
+});
+
+test('answers-engine is told once, never on an unread history, and a failure is tried again', async () => {
+  const pages = { targets: [], shipped: [{ ...listed(), query_id: 'q-b', read_status: 200, read_at: AT }], extra: [B.question], listRead: true };
+  const go = async (reports, { fail = false, request = { waiting: 25, held: [B.question] } } = {}) => { const sent = []; const lines = await kitPagesStep({ cc: { answers: async b => { if (fail) throw new Error('down'); sent.push(b); } }, pages, request, reports, at: AT }); return { sent, lines }; };
+  const first = await go([]);
+  assert.deepEqual(first.sent, [{ mode: 'append', questions: [B.question], shipped: [{ query_id: 'q-b', url: URL_B, shipped_at: SHIPPED }] }], 'a full request that already holds the question has room for it');
+  assert.equal(/invented|answers\/b/.test(first.lines.join(' ')), false, 'counts only, never a word or an address');
+  const again = await go([{ activity: first.lines.map(line => ({ line })) }]);
+  assert.deepEqual([again.sent, again.lines[0].includes('already told')], [[], true]);
+  assert.deepEqual((await go([{ activity: again.lines }])).sent, [], 'the mark carries on from run to run');
+  const failed = await go([], { fail: true });
+  assert.equal((await go([{ activity: failed.lines }])).sent.length, 1);
+  assert.deepEqual((await go(null)).sent, []);
+  assert.deepEqual((await go([], { request: { waiting: 25, held: [] } })).sent, []);
+});
+
+test('the daily run asks him about one kit, then declares the page it finds live, and keeps its question in the request it replaces', async () => {
+  const policy = JSON.parse(await readFile(new URL('../config/policy.json', import.meta.url), 'utf8'));
+  const context = { ...capsContext(), records: { ...capsContext().records, touchpoints: many(3) } };
+  const plan = answersRequest({ context, canon: section12Canon }).questions;
+  assert.ok(plan.length < 25);
+  const run = async ({ places = null, decisions = [], live = [], recent = [], detail = true, kind = 'daily' } = {}) => {
+    const posted = [], reports = []; let read = 0;
+    const cc = { recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0', features: { ai_answers: true, ai_answers_detail: detail }, ai_answers: { rule: 'r', standing: { product_slug: 'mindmake', tracked: true, latest: null, misses: [], moves: [], history: [], kits: [B], request: { id: 'x', state: 'open', questions: plan.length, requested_at: '2026-10-19T10:00:00Z', served_at: null, digest: questionsDigest(plan) } } } }),
+      capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true, ai_answers: true } }),
+      context: async () => ({ ok: true, context: places ? { ...context, records: { ...context.records, touchpoints: many(places) } } : context }), answers: async body => { posted.push(body); return { ok: true, request_id: 'r', questions: body.questions.length }; },
+      decisions: async () => decisions, postReport: async r => { reports.push(r); return { replayed: false }; }, readReport: async () => { if (!reports.length) throw Object.assign(new Error('none'), { status: 404 }); const r = reports.at(-1); return { report: r, payload_sha256: r.payload_sha256 }; } };
+    const result = await runDispatch({ cc, source: async () => { throw Error('Retired source must not run'); }, policy, registry: {}, kind, attemptId: 'gma-answer-kits-1234', clock: () => AT, pagesReader: async () => { read++; return live; },
+      canonReader: async () => section12Canon, wordFiles: async () => [], recordReader: async () => null, historyReader: async () => recent });
+    assert.equal(result.status, 'succeeded', JSON.stringify(result));
+    return { posted, read, result, report: reports[0], lines: reports[0].activity.map(a => a.line) };
+  };
+  const off = await run({ detail: false });
+  assert.deepEqual([off.read, off.result.answer_kits], [0, undefined], 'nothing is read or asked where the kits are not served');
+  const first = await run();
+  assert.equal(first.result.answer_kits.kits, 1);
+  assert.equal(first.report.proposals.filter(p => p.proposal_id === kitAskId('b')).length, first.result.answer_kits.asked);
+  assert.ok(first.report.proposals.filter(p => p.wall === 'strategy').length <= 1 || first.result.answer_kits.asked === 0, 'never beside another strategy ask');
+  assert.equal(first.posted.some(b => b.shipped || b.targets), false, 'nothing is named before his yes');
+  const target = await run({ decisions: [yes] });
+  assert.deepEqual(target.posted.map(b => b.mode), ['replace', 'append']);
+  assert.ok(target.posted[0].questions.includes(B.question) && target.posted[0].questions.length <= 25);
+  assert.deepEqual(target.posted[1].targets, [{ question: B.question, url: URL_B }]);
+  assert.deepEqual(target.posted[0].questions, [...plan, B.question], 'added after the planned ones, never in their place');
+  const crowded = await run({ decisions: [yes], places: 30 });
+  assert.equal(crowded.posted.some(b => b.targets || b.questions.includes(B.question)), false, 'a full request keeps its own questions');
+  assert.ok(crowded.lines.some(l => l.startsWith('Answer pages: ') && l.includes('request full')), 'and the run says so');
+  const page = [{ ...listed(), read_status: 200, read_at: AT }];
+  const shipped = await run({ decisions: [yes], live: page });
+  assert.deepEqual(shipped.posted.at(-1).shipped, [{ query_id: 'q-b', url: URL_B, shipped_at: SHIPPED }]);
+  assert.equal(shipped.posted.some(b => b.targets), false);
+  const later = await run({ decisions: [yes], live: page, recent: [{ activity: shipped.report.activity }] });
+  assert.equal(later.posted.some(b => b.shipped), false, 'declared once');
+  assert.equal(JSON.stringify([shipped.lines, shipped.result]).includes('invented question'), false, "never a kit's words in a line or the printed outcome");
+  const merge = await run({ decisions: [yes], live: page, kind: 'merge-1' });
+  assert.deepEqual([merge.read, merge.posted.length], [0, 0], 'a source refresh tells nobody anything');
+});
+
+test('he is never asked about a new page that mindmake.co already lists, dated or not, nor when the list is unread', async () => {
+  const N = kit('n', 5, { target: { kind: 'new_page', url: null, host: 'mindmake.co', suggested_path: '/answers/n' } });
+  const asked = async (page, k = N) => {
+    const pages = await kitPages({ standing: standing([k]), decisions: [], at: AT, readPages: async () => page });
+    return kitAsk({ standing: standing([k]), decisions: [], live: pages.written, expiresAt: '2026-11-02T00:00:00Z' }).outcome;
+  };
+  const undated = { url: 'https://mindmake.co/answers/n', shipped_at: null, read_status: null, read_at: AT };
+  assert.equal((await asked([])).asked, 1);
+  assert.equal((await asked([{ ...undated, question: N.question }])).asked, 0);
+  assert.equal((await asked([{ ...undated, question: 'Other words at the same address?' }])).asked, 0);
+  assert.equal((await asked(null)).reason, 'pages_unread');
+  const U = kit('n', 5, { target: { kind: 'update_page', url: 'https://mindmake.co/answers/n', host: 'mindmake.co', suggested_path: null } });
+  assert.equal((await asked([{ ...undated, question: 'Other words at the same address?' }], U)).asked, 1, 'a page to update is there already, so he is still asked');
+  assert.equal(kitAsk({ standing: standing([N]), decisions: [], live: null, expiresAt: '2026-11-02T00:00:00Z' }).proposal, null);
 });
