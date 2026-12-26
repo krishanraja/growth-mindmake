@@ -103,3 +103,10 @@ test('visits from his LinkedIn posts and the free Maven workshops count among th
   const [, sent] = trafficLines({ web: readWeb(block(rows)) });
   assert.match(sent, /^What the engine's placements sent mindmake.co in those 7 days: 9 sessions, 45% of the site's \(6 growth-linkedin, 3 growth-webinar\)/);
 });
+
+test('key events that match page views are given no figure in the traffic line', () => {
+  const rows = [row(27, 'google / organic', 3)];
+  const line = daily => trafficLines({ web: readWeb(block(rows, { daily })) })[0];
+  assert.match(line([{ date: '2026-10-27', pageviews: 9, key_events: 9 }]), /key events not usable, because they come close to its page views and so are not finished briefs/);
+  assert.match(line([{ date: '2026-10-27', pageviews: 90, key_events: 1 }]), /\d+ key events \(/);
+});

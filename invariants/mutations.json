@@ -2210,6 +2210,106 @@
       "tests": [
         "tests/forecast.test.mjs"
       ]
+    },
+    {
+      "id": "tracking-false-briefs-pass",
+      "what": "Key events that match page views read as finished briefs",
+      "file": "src/stages/tracking.mjs",
+      "find": "if (usable === false) out.push(",
+      "replace": "if (false) out.push(",
+      "tests": [
+        "tests/tracking.test.mjs"
+      ]
+    },
+    {
+      "id": "traffic-false-briefs-counted",
+      "what": "The traffic line gives a figure for key events that match page views",
+      "file": "src/stages/traffic.mjs",
+      "find": "web.keys_usable === false ?",
+      "replace": "false ?",
+      "tests": [
+        "tests/traffic.test.mjs"
+      ]
+    },
+    {
+      "id": "batch-without-its-switch",
+      "what": "A batch is proposed while Control Center does not serve batches",
+      "file": "src/stages/batch.mjs",
+      "find": "return f.batch_actions === true && ",
+      "replace": "return ",
+      "tests": [
+        "tests/batch.test.mjs"
+      ]
+    },
+    {
+      "id": "batch-and-listed-alone",
+      "what": "An email in a batch keeps its own listing too, so it could leave twice",
+      "file": "src/stages/batch.mjs",
+      "find": "!inFresh.has(",
+      "replace": "!new Set().has(",
+      "tests": [
+        "tests/batch.test.mjs"
+      ]
+    },
+    {
+      "id": "batch-second-same-day",
+      "what": "A box gets a second batch the same day",
+      "file": "src/stages/batch.mjs",
+      "find": "filter(k => !taken.has(k))",
+      "replace": "filter(() => true)",
+      "tests": [
+        "tests/batch.test.mjs"
+      ]
+    },
+    {
+      "id": "batch-asks-again",
+      "what": "Someone in a batch he answered is asked about again",
+      "file": "src/stages/batch.mjs",
+      "find": "for (const who of whoIn(readBatch(r.proposal))) used.add(who);",
+      "replace": "",
+      "tests": [
+        "tests/batch.test.mjs"
+      ]
+    },
+    {
+      "id": "batch-history-guessed",
+      "what": "An unread history is taken as no earlier batch",
+      "file": "src/stages/batch.mjs",
+      "find": "if (!Array.isArray(recent)) return alone('batch_history_unread');",
+      "replace": "if (!Array.isArray(recent)) recent = [];",
+      "tests": [
+        "tests/batch.test.mjs"
+      ]
+    },
+    {
+      "id": "batch-plan-other-words",
+      "what": "A yes to other words of the standing plan counts",
+      "file": "src/stages/batch.mjs",
+      "find": "d?.proposal_id === PLAN_ID && d.payload_sha256 === digest",
+      "replace": "d?.proposal_id === PLAN_ID",
+      "tests": [
+        "tests/batch.test.mjs"
+      ]
+    },
+    {
+      "id": "batch-done-sent-again",
+      "what": "A batch marked done is started again",
+      "file": "src/stages/batch.mjs",
+      "find": "finished ? { executeAction: id => cc.actionReceipt(id) } : cc",
+      "replace": "cc",
+      "tests": [
+        "tests/batch.test.mjs"
+      ]
+    },
+    {
+      "id": "decisions-one-page",
+      "what": "Only the oldest hundred decisions are read",
+      "file": "src/control-center.mjs",
+      "find": "if (value.decisions.length < DECISIONS_PAGE) return",
+      "replace": "if (true) return",
+      "tests": [
+        "tests/batch.test.mjs"
+      ]
     }
   ]
 }

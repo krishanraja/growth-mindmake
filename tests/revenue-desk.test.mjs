@@ -61,6 +61,8 @@ test('the throughput check, the stall hook and the revival read point at real co
   const t = adapter.throughput;
   await assertExport(t.actual.file, t.actual.export);
   assert.ok((await read(t.assumed.file)).includes(t.assumed.phrase), 'docs/STRATEGY.md still states the assumed sends figure');
+  await assertExport(t.measured.file, t.measured.export);
+  assert.ok((await read(t.assumed.file)).includes(t.measured.file), 'docs/STRATEGY.md names the measured count that replaces the assumption');
   for (const name of adapter.stall_rule.hook.exports) await assertExport(adapter.stall_rule.hook.file, name);
   await assertExport(adapter.stall_rule.revival.file, adapter.stall_rule.revival.export);
   assert.ok(rulings.includes(`## ${adapter.stall_rule.revival.ruling}`));

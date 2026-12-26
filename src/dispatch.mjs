@@ -36,7 +36,7 @@ import { pilotsShadow, pilotRows, pilotHolds, pilotLine, isWarmProposal, othersT
 import { warmFrame } from './stages/openings.mjs';
 import { morningQa, morningHolds, morningLengthLine, engineVocabulary } from './stages/morning.mjs';
 import { replyTimesCount } from './stages/replies.mjs';
-import { batchable, batchCounts } from './stages/batch.mjs';
+import { batchable, batchCounts, batchNamed, takesBatches, proposeBatches, carryOutBatches, BATCH_VERSION, PLAN_SINCE } from './stages/batch.mjs';
 import { moneyCounts, moneyLine } from './stages/moneypath.mjs';
 import { forecast, forecastLine, forecastField, readingAge, readingDays, staleHold, takesForecast, FORECAST_VERSION } from './stages/forecast.mjs';
 import { SENDS_LINE, sendCounts, sendsLine, backlogOf, backlogReadings, backlogStop } from './stages/sends.mjs';
@@ -518,7 +518,7 @@ export function assetsHold(a, { allowed = false } = {}) {
 export const ACTIVITY_MAX = 40, HOLDS_MAX = 40;
 // The lines a full report must still carry: the gap line, the AI answers and kits, the switch's lines and the crew's
 // (later runs count proof runs from the crew's lines). Audit gm-2, 14 November 2026: the cap had cut the AI-answer lines.
-export const KEPT_LINE = /^(?:Gap: |Sends this (?:London )?week: |Forecast: |Money path: |Market watch: |Source refresh\. |Meeting coverage |AI answers|AI-answer kits|Switch (?:readiness|route): |Crew (?:lints|checks), |Cold lane: |Recovery plays?:? |Consensus map: |Sentiment counts )/;
+export const KEPT_LINE = /^(?:Gap: |Sends this (?:London )?week: |Forecast: |Money path: |Market watch: |Day batches: |Source refresh\. |Meeting coverage |AI answers|AI-answer kits|Switch (?:readiness|route): |Crew (?:lints|checks), |Cold lane: |Recovery plays?:? |Consensus map: |Sentiment counts )/;
 // The ported standards' one line each, in shadow beside Control Center's own verdicts (plan section 12).
 export const STANDARD_LINE = /^(?:Guest standard|Visibility standard|Room scoring|Pilot machine|Outreach briefs|Ingest gate|Focus playbooks|Suppression|Places and questions), in shadow: |^(?:guestsShadow|visibilityShadow|roomsShadow|pilotsShadow|briefsShadow|qualifyShadow|playsShadow|suppressionShadow|placesShadow): /;
 
@@ -574,8 +574,8 @@ export function buildReport({ run_id, mode, observed_at, source, status, objecti
   if (preps) version = laterVersion(version, CALL_PREP_VERSION);
   // 1.39.0: a cold email action (its `cold.source_line`) is refused in an older report, so one raises the report to it (GET-GOING 1.3).
   if (Array.isArray(proposals) && proposals.some(isColdProposal)) version = laterVersion(version, COLD_VERSION);
-  // 1.62.0: a forecast on an objective, or an old reading's hold, is refused in an older report, so either raises the report to it.
-  if (objectives.some(o => o.forecast) || holds.some(h => h.reason === 'reading_stale')) version = laterVersion(version, FORECAST_VERSION);
+  // 1.62.0: a forecast on an objective, an old reading's hold or a day's batch is refused in an older report, so any of them raises the report to it.
+  if (objectives.some(o => o.forecast) || holds.some(h => h.reason === 'reading_stale') || proposals.some(p => batchNamed(p.proposal_id))) version = laterVersion(version, BATCH_VERSION);
   const body = {
     schema_version: version, engine_id: ENGINE_ID, product_slug: PRODUCT_SLUG, run_id, mode, observed_at, source, status,
     objectives, activity: fitActivity(activity).map(line => ({ line: cut(line, 500), evidence_url: null })),
@@ -1122,7 +1122,9 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     const holds = [], activity = [], events = [];
     if (refreshOnly) activity.push('Source refresh. This run uses existing evidence and leaves approvals and new research for the regular dispatch.');
     // His decisions, read once before planning: the Monday ask's answer and the approved plans both come from here.
-    let decisionsRead = null;
+    let decisionsRead = null, batchRead;
+    // Every answer since batches began, read once and only where they are served: his yes to the standing plan may be older than thirty days.
+    const batchDecisions = async () => { if (batchRead === undefined) { try { batchRead = await cc.decisions(PLAN_SINCE); } catch { batchRead = null; } } return batchRead; };
     try { decisionsRead = await cc.decisions(new Date(Date.parse(started_at) - 30 * DAY).toISOString()); }
     catch (e) { holds.push({ reason: 'decisions_unavailable', detail: `Krish's decisions could not be read before planning (${failureClass(e)}); no answer is assumed.` }); }
     // Video notes in his AI clone (docs/briefs/2026-10-22-heygen-outbound.md; N10, N21). Founder visibility for the clone was
@@ -1239,7 +1241,12 @@ export async function runDispatch({ cc, source, context = null, policy, registry
       }
       phase = 'execute_action';
       let unsentNamed = 0;
-      for (const decision of decisions.filter(d => d.decision === 'approved' && d.stage === 'go_live')) {
+      // A day's batch has a receipt for every email in it, so it is carried out by its own step, and only where Control Center serves batches.
+      if (takesBatches(capabilities)) {
+        const sent = await carryOutBatches({ cc, decisions: await batchDecisions(), at });
+        outcome.sends += sent.verified; activity.push(...sent.lines); holds.push(...sent.holds); events.push(...sent.events);
+      }
+      for (const decision of decisions.filter(d => d.decision === 'approved' && d.stage === 'go_live' && !batchNamed(d.proposal_id))) {
         try {
           let receipt;
           try { receipt = await cc.actionReceipt(decision.proposal_id); }
@@ -1523,8 +1530,8 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     if (market) activity.push(market);
     // GET-GOING M4a, off: whether a reply could offer times today, counted in the printed outcome only. No reply is written.
     if (suppliedContext) outcome.reply_times = replyTimesCount({ context: suppliedContext, capabilities, at });
-    // GET-GOING M2, in shadow: what one approval of the day's exact batch would cover, counted in the printed outcome only. Every email keeps its own approval.
-    const batched = suppliedContext ? batchable({ proposals: mapped.proposals, context: suppliedContext, networkRoutes: capabilities?.features?.network_routes === true }) : null;
+    // GET-GOING M2, until Control Center serves batches: what one approval of the day's exact batch would cover, counted in the printed outcome only.
+    const batched = suppliedContext && !takesBatches(capabilities) ? batchable({ proposals: mapped.proposals, context: suppliedContext, networkRoutes: capabilities?.features?.network_routes === true }) : null;
     if (batched) outcome.day_batch = batchCounts(batched);
     const approved = directive.decisions_since.filter(d => d.decision === 'approved');
     const decisionsLine = proposals => {
@@ -1588,6 +1595,13 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     // The lane line comes next, so the 40 lines a report keeps always carry it for the runs after this one.
     // What this report showed, for the runs after it to rotate past (rows.mjs, shownLine).
     const shownNow = rowsRun ? shownLine(mapped.proposals.filter(p => /^gm[wp]-/.test(p.proposal_id))) : null;
+    // GET-GOING M2 (Ruling, Krish, 2026-12-26): each box's emails for the day go to him as one exact batch, after every check on them, only where Control Center serves batches.
+    const beforeBatch = mapped.proposals;
+    if (suppliedContext && takesBatches(capabilities)) {
+      const day = await proposeBatches({ cc, proposals: mapped.proposals, context: suppliedContext, capabilities, decisions: await batchDecisions(), recent, run_id, today, at, expiresAt: new Date(Date.parse(londonMidnight(addDays(today, 1))) + 18 * 3600000).toISOString(), finish: finishProposal, withdrawnRoom: 40 - withdrawn.length });
+      mapped.proposals = day.proposals; withdrawn = [...withdrawn, ...day.withdrawn]; holds.push(...day.holds); if (day.line) activity.push(day.line);
+      outcome.day_batch = day.outcome;
+    }
     // 1.20.0: what this run did with Krish's instruction leads, by its id and digest only, never his words.
     const told = instructionWork({ read: directive.instruction, held, rowsRan: !!rowsRun, proposals: mapped.proposals, seen: instructionSeen(recent, directive.instruction.id), last: lastAck(recent, directive.instruction.id), receivedAt: started_at, at: observed_at });
     // This repository's own state files, read once: the age of the number's last reading leads the report while last week's count is missing.
@@ -1610,7 +1624,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     }
     if (told) outcome.instruction = told.outcome;
     // GET-GOING 1.3: the cold lane's line, from what this report carries after every cut, so a later run the same New York day counts its slots.
-    if (rowsRun?.cold) activity.push(coldLine({ counts: rowsRun.cold.counts, before: rowsRun.cold.before, posted: mapped.proposals.filter(isColdProposal) }));
+    if (rowsRun?.cold) activity.push(coldLine({ counts: rowsRun.cold.counts, before: rowsRun.cold.before, posted: beforeBatch.filter(isColdProposal) }));
     activity.push('Preparation used the existing daily dispatch. External actions require exact approval, a supported connector and independently verified receipts. Native drafts and human edits remain with their owners.');
     const report = buildReport({
       run_id, mode, observed_at, status: !snapshot && !strategic ? 'degraded' : holds.some(h => !STANDING_HOLDS.has(h.reason)) ? 'held' : 'ready',

@@ -1,5 +1,20 @@
 # Release state
 
+## A day's batch is ready to be proposed (GET-GOING M2), 26 December 2026
+
+- **Built and tested; not switched on.** The daily run can now put a day's pitches from Jonny's box, or its cold emails, on Krish's list as one batch, and carry out the one he approves, one receipt an email. It does neither until Control Center serves `features.batch_actions`, with `features.network_routes` and `features.withdrawn`, at protocol 1.62.0. Merging this changes nothing a live report carries today.
+- **An email leaves once.** An email in a batch is taken off its own listing in the same report, because Control Center drafts those. One box has one batch a day; later runs carry it unchanged; a declined, sent or unreadable batch is never asked about again by another route.
+- **Who is never in one.** Anyone inside his network, or whom Control Center cannot place; anyone an earlier batch or a draft names; anyone another email in the same report is for.
+- **One standing plan, approved once.** The day batches are switched on, he is asked once for the plan every batch sits under: what a batch may hold, at most 10 pitches and 3 cold emails a day, and that each day still needs its own yes. With no yes to those exact words there is no batch, and each email keeps its usual route.
+- **Every decision is read.** Control Center answers at most 100 decisions at once, the oldest first. The engine now reads page after page, so his newest yes is never the one left out. This changes every run, not only batches.
+- **Checked** with synthetic data only, end to end through the daily run. No batch has been proposed to Krish and none has been sent.
+
+## Key events that match page views are refused (tracking check), 26 December 2026
+
+- **What was wrong.** A rule in the Google Analytics property makes a `brief_submit` from every page view, so the key event count is not a count of finished briefs. The site's own code is right. Deleting the rule is Krish's, and is on his list.
+- **What changed.** Where key events come close to page views, the tracking check fails and says the count is not usable, and the traffic line gives no figure for them. With no page views to compare, they are unknown. Half of page views is the line, a choice and not a benchmark.
+- **The forecast** reads no figure from Analytics, before or after this.
+
 ## The notes to a commenter and to an AI trainer open on Krish's own line (GET-GOING M7), 26 December 2026
 
 - **Reworded.** Both `SIGNAL_WORDS` entries (src/stages/signals.mjs) open on the building line, then give the comment as the reason. The AI trainer's note (src/stages/rows.mjs) opens on what he is working on. Both passed krish-voice's email check on 26 December 2026 with no hard fail.
