@@ -37,6 +37,7 @@ import { warmFrame } from './stages/openings.mjs';
 import { morningQa, morningHolds, morningLengthLine, engineVocabulary } from './stages/morning.mjs';
 import { replyTimesCount } from './stages/replies.mjs';
 import { batchable, batchCounts, batchNamed, takesBatches, proposeBatches, carryOutBatches, BATCH_VERSION, PLAN_SINCE } from './stages/batch.mjs';
+import { kitAsk, kitPages, kitPagesStep, readAnswerPages } from './stages/kits.mjs';
 import { moneyCounts, moneyLine } from './stages/moneypath.mjs';
 import { forecast, forecastLine, forecastField, readingAge, readingDays, staleHold, takesForecast, FORECAST_VERSION } from './stages/forecast.mjs';
 import { SENDS_LINE, sendCounts, sendsLine, backlogOf, backlogReadings, backlogStop } from './stages/sends.mjs';
@@ -518,7 +519,7 @@ export function assetsHold(a, { allowed = false } = {}) {
 export const ACTIVITY_MAX = 40, HOLDS_MAX = 40;
 // The lines a full report must still carry: the gap line, the AI answers and kits, the switch's lines and the crew's
 // (later runs count proof runs from the crew's lines). Audit gm-2, 14 November 2026: the cap had cut the AI-answer lines.
-export const KEPT_LINE = /^(?:Gap: |Sends this (?:London )?week: |Forecast: |Money path: |Market watch: |Day batches: |Source refresh\. |Meeting coverage |AI answers|AI-answer kits|Switch (?:readiness|route): |Crew (?:lints|checks), |Cold lane: |Recovery plays?:? |Consensus map: |Sentiment counts )/;
+export const KEPT_LINE = /^(?:Gap: |Sends this (?:London )?week: |Forecast: |Money path: |Market watch: |Day batches: |Answer pages: |Source refresh\. |Meeting coverage |AI answers|AI-answer kits|Switch (?:readiness|route): |Crew (?:lints|checks), |Cold lane: |Recovery plays?:? |Consensus map: |Sentiment counts )/;
 // The ported standards' one line each, in shadow beside Control Center's own verdicts (plan section 12).
 export const STANDARD_LINE = /^(?:Guest standard|Visibility standard|Room scoring|Pilot machine|Outreach briefs|Ingest gate|Focus playbooks|Suppression|Places and questions), in shadow: |^(?:guestsShadow|visibilityShadow|roomsShadow|pilotsShadow|briefsShadow|qualifyShadow|playsShadow|suppressionShadow|placesShadow): /;
 
@@ -1054,7 +1055,7 @@ export async function readSpecFile(week) {
   catch (e) { if (e?.code === 'ENOENT') return null; throw e; }
 }
 
-export async function runDispatch({ cc, source, context = null, policy, registry, mode = 'live', kind = 'dispatch', githubActor, attemptId, revision = 'unrecorded', wakeDirectiveId = null, clock = () => new Date().toISOString(), canonReader = readCanon, wordFiles = engineFiles, recordReader = readRecord, ladder = LADDER, specReader = readSpecFile, northStarSha = NORTH_STAR_SHA, proofReader = readProofRuns, historyReader = readHistory, northStarText = NORTH_STAR_TEXT, stateReader = readStateFiles, complianceReader = readGate, coldGateOf = coldGateFor, morningCheck = morningQa, coldEligibility = undefined }) {
+export async function runDispatch({ cc, source, context = null, policy, registry, mode = 'live', kind = 'dispatch', githubActor, attemptId, revision = 'unrecorded', wakeDirectiveId = null, clock = () => new Date().toISOString(), pagesReader = readAnswerPages, canonReader = readCanon, wordFiles = engineFiles, recordReader = readRecord, ladder = LADDER, specReader = readSpecFile, northStarSha = NORTH_STAR_SHA, proofReader = readProofRuns, historyReader = readHistory, northStarText = NORTH_STAR_TEXT, stateReader = readStateFiles, complianceReader = readGate, coldGateOf = coldGateFor, morningCheck = morningQa, coldEligibility = undefined }) {
   if (!['live','synthetic'].includes(mode) || !/^[a-z][a-z0-9-]{0,40}$/.test(kind) || !/^gma-[A-Za-z0-9-]{8,80}$/.test(attemptId)) throw new Error('Invalid dispatch options');
   // operate.yml calls a source push merge-N. Auto-merge starts the same
   // refresh as manual-N under the Actions bot. Both must keep the live
@@ -1123,8 +1124,8 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     if (refreshOnly) activity.push('Source refresh. This run uses existing evidence and leaves approvals and new research for the regular dispatch.');
     // His decisions, read once before planning: the Monday ask's answer and the approved plans both come from here.
     let decisionsRead = null, batchRead;
-    // Every answer since batches began, read once and only where they are served: his yes to the standing plan may be older than thirty days.
-    const batchDecisions = async () => { if (batchRead === undefined) { try { batchRead = await cc.decisions(PLAN_SINCE); } catch { batchRead = null; } } return batchRead; };
+    // Every answer since 26 December 2026, read once and only where a stage needs it: his yes to a standing plan or an answer page may be older than thirty days.
+    const sinceDecisions = async () => { if (batchRead === undefined) { try { batchRead = await cc.decisions(PLAN_SINCE); } catch { batchRead = null; } } return batchRead; };
     try { decisionsRead = await cc.decisions(new Date(Date.parse(started_at) - 30 * DAY).toISOString()); }
     catch (e) { holds.push({ reason: 'decisions_unavailable', detail: `Krish's decisions could not be read before planning (${failureClass(e)}); no answer is assumed.` }); }
     // Video notes in his AI clone (docs/briefs/2026-10-22-heygen-outbound.md; N10, N21). Founder visibility for the clone was
@@ -1243,7 +1244,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
       let unsentNamed = 0;
       // A day's batch has a receipt for every email in it, so it is carried out by its own step, and only where Control Center serves batches.
       if (takesBatches(capabilities)) {
-        const sent = await carryOutBatches({ cc, decisions: await batchDecisions(), at });
+        const sent = await carryOutBatches({ cc, decisions: await sinceDecisions(), at });
         outcome.sends += sent.verified; activity.push(...sent.lines); holds.push(...sent.holds); events.push(...sent.events);
       }
       for (const decision of decisions.filter(d => d.decision === 'approved' && d.stage === 'go_live' && !batchNamed(d.proposal_id))) {
@@ -1569,7 +1570,12 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     }
     // 1.22.0: Mindmake's AI answers are answers-engine's: one line, and the weekly plan's questions to AEO when none are on file.
     // The recent reports say which exact lists it already asked for (their digest marks), so a digest that never meets never asks every day.
-    activity.push(...await answersStep({ cc, refreshOnly, standing: directive.ai_answers, served: directive.ai_answers_served, readable: directive.ai_answers_readable, detail: directive.ai_answers_detail, capabilities, mode, context: suppliedContext, canon: rowsRun?.canon ?? null, reports: recent }));
+    // GET-GOING M6: the pages answers-engine's kits asked for. Which he said yes to, and which this run's own read finds live, told to it once each.
+    const kitsOn = !refreshOnly && mode === 'live' && directive.ai_answers_served && directive.ai_answers_readable && directive.ai_answers_detail === true && capabilities?.features?.ai_answers === true;
+    const kitDecisions = kitsOn ? await sinceDecisions() : null, request = {};
+    const pages = kitsOn ? await kitPages({ standing: directive.ai_answers, decisions: kitDecisions, at, readPages: pagesReader }) : null;
+    activity.push(...await answersStep({ cc, refreshOnly, standing: directive.ai_answers, served: directive.ai_answers_served, readable: directive.ai_answers_readable, detail: directive.ai_answers_detail, capabilities, mode, context: suppliedContext, canon: rowsRun?.canon ?? null, reports: recent, extra: pages?.extra ?? [], state: request }));
+    if (pages && Number.isInteger(request.waiting)) activity.push(...await kitPagesStep({ cc, pages, request, reports: recent, at }));
     // 1.26.0, features.ai_answers_detail (Ruling, Krish, 2026-11-13): AEO's win kits, read and kept in memory only; their off-site places are prepared targets (src/stages/offsite.mjs), and the report carries counts.
     if (directive.ai_answers_served && directive.ai_answers_readable) {
       try { const line = weeklyKitsLine(weeklyAnswerKits({ standing: directive.ai_answers, detail: directive.ai_answers_detail })); if (line) activity.push(line); }
@@ -1598,9 +1604,15 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     // GET-GOING M2 (Ruling, Krish, 2026-12-26): each box's emails for the day go to him as one exact batch, after every check on them, only where Control Center serves batches.
     const beforeBatch = mapped.proposals;
     if (suppliedContext && takesBatches(capabilities)) {
-      const day = await proposeBatches({ cc, proposals: mapped.proposals, context: suppliedContext, capabilities, decisions: await batchDecisions(), recent, run_id, today, at, expiresAt: new Date(Date.parse(londonMidnight(addDays(today, 1))) + 18 * 3600000).toISOString(), finish: finishProposal, withdrawnRoom: 40 - withdrawn.length });
+      const day = await proposeBatches({ cc, proposals: mapped.proposals, context: suppliedContext, capabilities, decisions: await sinceDecisions(), recent, run_id, today, at, expiresAt: new Date(Date.parse(londonMidnight(addDays(today, 1))) + 18 * 3600000).toISOString(), finish: finishProposal, withdrawnRoom: 40 - withdrawn.length });
       mapped.proposals = day.proposals; withdrawn = [...withdrawn, ...day.withdrawn]; holds.push(...day.holds); if (day.line) activity.push(day.line);
       outcome.day_batch = day.outcome;
+    }
+    // GET-GOING M6: the best answer kit as one strategy ask, only when nothing else asks him to decide today.
+    if (kitsOn) {
+      const kit = kitAsk({ standing: directive.ai_answers, decisions: kitDecisions, proposals: mapped.proposals, live: pages.shipped.map(p => p.question), expiresAt: londonMidnight(addDays(thisWeek.start, 7)) });
+      if (kit.proposal && mapped.proposals.length < 40) mapped.proposals = [...mapped.proposals, finishProposal(kit.proposal)];
+      outcome.answer_kits = kit.outcome;
     }
     // 1.20.0: what this run did with Krish's instruction leads, by its id and digest only, never his words.
     const told = instructionWork({ read: directive.instruction, held, rowsRan: !!rowsRun, proposals: mapped.proposals, seen: instructionSeen(recent, directive.instruction.id), last: lastAck(recent, directive.instruction.id), receivedAt: started_at, at: observed_at });

@@ -1,5 +1,14 @@
 # Release state
 
+## Answer kits, switched on (GET-GOING M6), 26 December 2026
+
+- **What it rests on.** The extension of 26 December 2026 to Krish's ruling of 13 November. A test fails if it is not in docs/RULINGS.md.
+- **What the daily run then does.** It may ask Krish about one page, the best kit's, and only when nothing else asks him to decide. After his yes it names that page to answers-engine as the one meant to win its question. Once its own read finds the page live, listed with the time it went live and open to search, it declares it shipped, once.
+- **What it does not do.** It writes no page and publishes nothing. A session writes the page in the mindmake repository, and he reads it before it merges there.
+- **The daily request keeps the question.** The run replaces its open request when its own plan changes, which would have dropped a declared question, so that question is now added after the planned ones. With 25 planned there is no room: the page is not declared and the run says so. No planned question is dropped for one.
+- **Evidence.** tests/kits.test.mjs, with synthetic pages. Nothing has been declared.
+
+
 ## A day's batch is ready to be proposed (GET-GOING M2), 26 December 2026
 
 - **Built and tested; not switched on.** The daily run can now put a day's pitches from Jonny's box, or its cold emails, on Krish's list as one batch, and carry out the one he approves, one receipt an email. It does neither until Control Center serves `features.batch_actions`, with `features.network_routes` and `features.withdrawn`, at protocol 1.62.0. Merging this changes nothing a live report carries today.
