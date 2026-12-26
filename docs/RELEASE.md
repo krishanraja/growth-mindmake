@@ -1,5 +1,12 @@
 # Release state
 
+## Reply to book, built and off (GET-GOING 1.9, M4a), 26 December 2026
+
+- **Built and tested; writes nothing.** src/stages/replies.mjs reads the served `free_times` and picks two or three 30-minute times a day or more away, one a day, in the person's working hours where their time zone is known and in London time where it is not, and always names the zone. A calendar only part read offers no time.
+- **The words** passed krish-voice's email check on 26 December 2026. Krish has not read them.
+- **Waits on Control Center:** what kind of reply came in, and an action that answers in the same thread. Neither shape is published (protocol 1.62.0 has neither), so none is guessed.
+- **Evidence.** tests/replies.test.mjs and five declared mutations.
+
 ## The market watch (GET-GOING M9), 26 December 2026
 
 - **Built and tested, not yet read in a live report.** One line of counts from the AI assistants' stored answers Control Center already serves (`records.geo_probes`): answers, buyer questions, how many cited Mindmake, how many other sites they pointed to and how many of those are new in 14 days. No site is named anywhere.

@@ -2070,6 +2070,56 @@
       "tests": [
         "tests/market.test.mjs"
       ]
+    },
+    {
+      "id": "reply-part-calendar",
+      "what": "times are offered from a calendar only part read",
+      "file": "src/stages/replies.mjs",
+      "find": "  if (cover?.complete !== true) return",
+      "replace": "  if (false) return",
+      "tests": [
+        "tests/replies.test.mjs"
+      ]
+    },
+    {
+      "id": "reply-outside-hours",
+      "what": "a time outside their working hours is offered",
+      "file": "src/stages/replies.mjs",
+      "find": " || l.minutes < hours.from * 60",
+      "replace": "",
+      "tests": [
+        "tests/replies.test.mjs"
+      ]
+    },
+    {
+      "id": "reply-weekend",
+      "what": "a weekend is offered",
+      "file": "src/stages/replies.mjs",
+      "find": "l.weekend || ",
+      "replace": "",
+      "tests": [
+        "tests/replies.test.mjs"
+      ]
+    },
+    {
+      "id": "reply-no-notice",
+      "what": "a time with no notice is offered",
+      "file": "src/stages/replies.mjs",
+      "find": "Math.max(w.start, from)",
+      "replace": "w.start",
+      "tests": [
+        "tests/replies.test.mjs"
+      ]
+    },
+    {
+      "id": "reply-one-time",
+      "what": "a reply offers one time and no choice",
+      "file": "src/stages/replies.mjs",
+      "find": "out.length < FEWEST ? []",
+      "replace": "out.length < 1 ? []",
+      "tests": [
+        "tests/replies.test.mjs"
+      ]
     }
   ]
 }

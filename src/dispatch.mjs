@@ -35,6 +35,7 @@ import { offsiteRows, offsiteLine } from './stages/offsite.mjs';
 import { pilotsShadow, pilotRows, pilotHolds, pilotLine, isWarmProposal, othersThisRun, readDeals, dealsLine } from './stages/pilots.mjs';
 import { warmFrame } from './stages/openings.mjs';
 import { morningQa, morningHolds, morningLengthLine, engineVocabulary } from './stages/morning.mjs';
+import { replyTimesCount } from './stages/replies.mjs';
 import { batchable, batchCounts } from './stages/batch.mjs';
 import { moneyCounts, moneyLine } from './stages/moneypath.mjs';
 import { forecast, forecastLine, readingAge } from './stages/forecast.mjs';
@@ -1516,6 +1517,8 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     // GET-GOING M9: where AI assistants send his buyers, counted from the stored answers served; no site is named.
     const market = suppliedContext ? marketLine(marketWatch({ context: suppliedContext, canon: rowsRun?.canon ?? null, at })) : null;
     if (market) activity.push(market);
+    // GET-GOING M4a, off: whether a reply could offer times today, counted in the printed outcome only. No reply is written.
+    if (suppliedContext) outcome.reply_times = replyTimesCount({ context: suppliedContext, capabilities, at });
     // GET-GOING M2, in shadow: what one approval of the day's exact batch would cover, counted in the printed outcome only. Every email keeps its own approval.
     const batched = suppliedContext ? batchable({ proposals: mapped.proposals, context: suppliedContext, networkRoutes: capabilities?.features?.network_routes === true }) : null;
     if (batched) outcome.day_batch = batchCounts(batched);
