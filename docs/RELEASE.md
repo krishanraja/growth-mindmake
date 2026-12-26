@@ -1,5 +1,12 @@
 # Release state
 
+## One approval for a day's exact batch (GET-GOING M2), 26 December 2026
+
+- **Built and tested in shadow; not switched on.** src/stages/batch.mjs builds one go-live a box and day, in the shape of Control Center's `growth-batch-actions/1` (protocol 1.62.0, krishanraja/control-center#1240), carrying each whole email and its digest under a plan he approved, and reads an approved one's receipts back. The daily run calls neither. It only counts what a batch would hold, in its printed outcome.
+- **Never in a batch:** anyone Control Center says is inside Krish's network or cannot place, guest invites, show-notes notes, and anything from his own box that is not a cold email.
+- **Evidence.** tests/batch.test.mjs, against the protocol stand-in, which now serves the prepare-action and execute routes and the batch's own: three emails give three receipts, a replay sends nothing, changed words are a new message, a person now in his network is refused, one failure leaves the others standing. Seven declared mutations.
+- **Waits on:** Krish merging the reworded sending rules, and Control Center switching on `features.batch_actions`. Then the run proposes the batch, under which approved plan being a choice still to make: the contract asks for one, and a pitch has none today.
+
 ## The forecast from real counts (GET-GOING M5), 26 December 2026
 
 - **Built and tested, not yet read in a live report.** The sends line now also says what this week's step on the ladder needs, by lane and box (src/stages/forecast.mjs). It reads only sends from the last 56 days that are at least 7 days old, and Krish's verdicts on held meetings. Under 20 such sends or 5 verdicts it says "not measured yet". While last week's count is missing, the report's first line gives the age of the number's last measured reading and why.

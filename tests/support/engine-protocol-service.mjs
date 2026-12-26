@@ -117,9 +117,17 @@ export function directiveFixture(changes = {}) {
  * `research`, when given, serves the research desk with Control Center's own rules (api/_growthResearch.ts): 1 to 10
  * requests a call, a request id twice in one call refused whole (400), an id stored before with other words refused
  * whole (409), a stored id replayed as stored, and a new one answered by `research(request, now)` and stored.
+ *
+ * `actions`, when given, serves the exact approved actions of 1.3.0 (docs/control-center/ENGINE-PROTOCOL.md, "Exact
+ * approved actions"): `plans` maps a plan id to the action prepare-action builds, `approved` a proposal id to
+ * `{ payload_sha256, outcome }`. The journal claims a proposal once, so a second execute reads the first one's receipt and
+ * sends nothing. `outcome` is `verified` (the default), `submitted` (a reconcile then verifies it) or `unknown` (never resent).
+ * `sends` counts what the provider was given. `batches` maps a proposal id to an approved `growth-batch-actions/1` proposal
+ * (1.62.0, "One approval for a day's emails"): each email is claimed once by its action id across every batch, a contact id in
+ * `inside` is held as `network_is_krish`, and `outcomes` gives an action id another state than `verified`.
  */
-export async function startProtocolService({ token = STAND_IN_TOKEN, directive = directiveFixture(), decisions = [], activatedOn = '2026-10-18', active = true, recorded = true, credits = false, foundRoutes = null, activation = null, engineState = false, research = null, divergent = null, now = '2026-10-27T09:00:00.000Z' } = {}) {
-  const reports = new Map(), attempts = new Map(), requests = [], faults = [], researchStore = new Map();
+export async function startProtocolService({ token = STAND_IN_TOKEN, directive = directiveFixture(), decisions = [], activatedOn = '2026-10-18', active = true, recorded = true, credits = false, foundRoutes = null, activation = null, engineState = false, research = null, divergent = null, actions = null, now = '2026-10-27T09:00:00.000Z' } = {}) {
+  const reports = new Map(), attempts = new Map(), requests = [], faults = [], researchStore = new Map(), journal = new Map(), sends = [];
   const base = '/api/growth/engines/mindmake/';
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://stand-in.test');
@@ -133,7 +141,7 @@ export async function startProtocolService({ token = STAND_IN_TOKEN, directive =
     const i = faults.findIndex(f => f.method === req.method && f.route === route);
     if (i >= 0) { const [f] = faults.splice(i, 1); if (f.drop) { req.socket.destroy(); return; } reply(f.status, f.body ?? { error: 'synthetic_fault' }); return; }
     if (route === null) { reply(404, { error: 'not_found' }); return; }
-    if (req.method === 'GET' && route === 'capabilities') { reply(200, { schema_version: foundRoutes ? '1.18.0' : credits ? '1.16.0' : '1.2.0', schema_versions: ['1.0.0', '1.1.0', '1.2.0', ...(credits ? ['1.16.0'] : []), ...(foundRoutes ? ['1.18.0'] : []), ...(engineState ? ['1.20.0'] : [])], engine_id: 'growth-mindmake', product_slug: 'mindmake', idempotency: true, activation: { state: activation ?? (active ? 'active' : 'inactive'), activated_on: activatedOn }, features: { ...(credits ? { credits: true } : {}), ...(foundRoutes ? { found_routes: true } : {}), ...(divergent ? { divergent: true } : {}) } }); return; }
+    if (req.method === 'GET' && route === 'capabilities') { reply(200, { schema_version: foundRoutes ? '1.18.0' : credits ? '1.16.0' : '1.2.0', schema_versions: ['1.0.0', '1.1.0', '1.2.0', ...(credits ? ['1.16.0'] : []), ...(foundRoutes ? ['1.18.0'] : []), ...(engineState ? ['1.20.0'] : [])], engine_id: 'growth-mindmake', product_slug: 'mindmake', idempotency: true, activation: { state: activation ?? (active ? 'active' : 'inactive'), activated_on: activatedOn }, features: { ...(credits ? { credits: true } : {}), ...(foundRoutes ? { found_routes: true } : {}), ...(divergent ? { divergent: true } : {}), ...(actions ? { exact_actions: true } : {}) } }); return; }
     if (req.method === 'GET' && route === 'directive') { reply(200, directive); return; }
     if (req.method === 'GET' && route === 'decisions') { reply(200, { ok: true, decisions }); return; }
     if (route === 'attempts' && req.method === 'POST') {
@@ -173,6 +181,35 @@ export async function startProtocolService({ token = STAND_IN_TOKEN, directive =
     }
     // features.divergent: the fixture answers each consult as { status, value }, as Control Center's divergent route would.
     if (route === 'divergent' && req.method === 'POST' && divergent) { const { status = 200, value } = divergent(body) ?? {}; reply(status, value ?? { ok: true }); return; }
+    if (actions && route?.startsWith('prepare-action/') && req.method === 'GET') {
+      const plan = decodeURIComponent(route.slice(15)), action = actions.plans?.[plan];
+      if (!action) { reply(404, { error: 'plan_not_found' }); return; }
+      reply(200, { ok: true, prepared: { parent_proposal_id: plan, action, payload_sha256: createHash('sha256').update(canonical(action)).digest('hex') } }); return;
+    }
+    if (actions && route?.startsWith('execute/')) {
+      const batch = actions.batches?.[decodeURIComponent(route.slice(8))];
+      if (batch) {
+        const b = JSON.parse(batch.exact_payload);
+        const receipts = b.actions.map(({ action_id, payload_sha256, action }) => {
+          if (req.method === 'POST' && !journal.has(action_id)) {
+            const refused = (actions.inside ?? []).includes(action.recipient_contact_id), state = refused ? 'held' : actions.outcomes?.[action_id] ?? 'verified';
+            if (!refused) sends.push(action_id);
+            journal.set(action_id, { state, hold: refused ? 'network_is_krish' : null, provider_id: state === 'verified' ? `synthetic-message-${sends.length}` : null });
+          }
+          return { action_id, payload_sha256, hold: null, provider_id: null, submitted_at: null, verified_at: null, ...(journal.get(action_id) ?? { state: 'waiting' }) };
+        });
+        reply(200, { ok: receipts.every(x => ['verified', 'held'].includes(x.state)), batch: { proposal_id: batch.proposal_id, payload_sha256: batch.payload_sha256, mailbox: b.mailbox, day: b.day }, receipts }); return;
+      }
+      const id = decodeURIComponent(route.slice(8)), known = journal.get(id), said = r => reply(200, { ok: true, receipt: r });
+      if (req.method === 'GET') { if (known) said(known); else reply(404, { error: 'not_found' }); return; }
+      if (body?.reconcile === true) { if (!known) { reply(404, { error: 'not_found' }); return; } if (known.state === 'submitted') known.state = 'verified'; said(known); return; }
+      if (known) { said(known); return; }
+      const approved = actions.approved?.[id];
+      if (!approved) { reply(409, { error: 'not_approved' }); return; }
+      const state = approved.outcome ?? 'verified';
+      const receipt = { state, provider_id: state === 'unknown' ? null : `synthetic-message-${sends.length + 1}`, payload_sha256: approved.payload_sha256 };
+      journal.set(id, receipt); sends.push(id); said(receipt); return;
+    }
     if (route === 'research' && req.method === 'POST' && research) {
       const list = body?.requests;
       if (!Array.isArray(list) || list.length < 1 || list.length > 10) { reply(400, { error: 'research takes 1 to 10 requests' }); return; }
@@ -192,7 +229,7 @@ export async function startProtocolService({ token = STAND_IN_TOKEN, directive =
   await once(server, 'listening');
   const localOrigin = `http://127.0.0.1:${server.address().port}`;
   return {
-    origin: 'https://controlcenter.example.test', localOrigin, token, reports, attempts, requests, researchStore,
+    origin: 'https://controlcenter.example.test', localOrigin, token, reports, attempts, requests, researchStore, sends,
     fault(method, route, status, body) { faults.push({ method, route, status, body }); },
     drop(method, route) { faults.push({ method, route, drop: true }); },
     fetcher(input, init) { const u = new URL(input); return fetch(new URL(u.pathname + u.search, localOrigin), init); },
