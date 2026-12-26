@@ -35,6 +35,7 @@ import { offsiteRows, offsiteLine } from './stages/offsite.mjs';
 import { pilotsShadow, pilotRows, pilotHolds, pilotLine, isWarmProposal, othersThisRun, readDeals, dealsLine } from './stages/pilots.mjs';
 import { warmFrame } from './stages/openings.mjs';
 import { morningQa, morningHolds, morningLengthLine, engineVocabulary } from './stages/morning.mjs';
+import { batchable, batchCounts } from './stages/batch.mjs';
 import { forecast, forecastLine, readingAge } from './stages/forecast.mjs';
 import { SENDS_LINE, sendCounts, sendsLine, backlogOf, backlogReadings, backlogStop } from './stages/sends.mjs';
 import { tapsWait, readWait, readReason, draftsWait, canonHoldDetail, canonWait, placeWaits, WAIT_PREFIXES } from './stages/waits.mjs';
@@ -1508,6 +1509,9 @@ export async function runDispatch({ cc, source, context = null, policy, registry
       const spend = mapped.proposals.reduce((sum, p) => sum + (typeof p.amount_usd === 'number' ? p.amount_usd : 0), 0);
       activity.push(`Constraints, in shadow: ${walled} walled proposal${walled === 1 ? '' : 's'}${c.max_actions !== null ? ` against max_actions ${c.max_actions}` : ''}, ${spend} USD proposed${c.spend_cap_usd !== null ? ` against a spend cap of ${c.spend_cap_usd}` : ''}. Nothing is held by them yet.`);
     } else activity.push('Constraints: the directive carried none this run, so none are assumed.');
+    // GET-GOING M2, in shadow: what one approval of the day's exact batch would cover, counted in the printed outcome only. Every email keeps its own approval.
+    const batched = suppliedContext ? batchable({ proposals: mapped.proposals, context: suppliedContext, networkRoutes: capabilities?.features?.network_routes === true }) : null;
+    if (batched) outcome.day_batch = batchCounts(batched);
     const approved = directive.decisions_since.filter(d => d.decision === 'approved');
     const decisionsLine = proposals => {
       const current = new Map(proposals.map(p => [p.proposal_id, p.payload_sha256]));
