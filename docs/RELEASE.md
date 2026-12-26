@@ -1,5 +1,10 @@
 # Release state
 
+## The context is read again (money counts), 26 December 2026
+
+- **What broke.** Control Center began to serve `records.money_counts`, one object among the lists. The planner walked every record as a list, so the live runs from 19:26 UTC read no context (`context_read_unavailable`). The shape was already in protocol 1.62.0.
+- **What changed.** A record that is not a list has no rows to plan from. tests/moneypath.test.mjs runs the daily run on it.
+
 ## Answer kits, switched on (GET-GOING M6), 26 December 2026
 
 - **What it rests on.** The extension of 26 December 2026 to Krish's ruling of 13 November. A test fails if it is not in docs/RULINGS.md.

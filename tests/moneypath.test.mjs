@@ -33,3 +33,20 @@ test('a record carrying anything beyond the counts is not read, and a direction 
   assert.equal(moneyCounts(served({ ...missing, reason: 'A Person paid 59' }), ON).module_sales.reason, 'not_measured');
   assert.equal(moneyCounts(served(measured(1, 4, 'up')), ON).module_sales.direction, 'down');
 });
+
+test('a context that carries the money counts beside its lists is still planned from', async () => {
+  const { runDispatch } = await import('../src/dispatch.mjs');
+  const { capsContext } = await import('./support/caps-scenario.mjs');
+  const { canon, AT } = await import('./support/section12.mjs');
+  const { directiveFixture } = await import('./support/engine-protocol-service.mjs');
+  const { readFile } = await import('node:fs/promises');
+  const policy = JSON.parse(await readFile(new URL('../config/policy.json', import.meta.url), 'utf8'));
+  const base = capsContext(), reports = [];
+  const cc = { recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0' }),
+    capabilities: async () => ({ activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: ['1.6.0', '1.7.0', '1.8.0', '1.9.0'], features: { context: true, rows: true, money_counts: true } }),
+    context: async () => ({ ok: true, context: { ...base, records: { ...base.records, ...served(measured(2, 1, 'up')).records } } }),
+    decisions: async () => [], postReport: async r => { reports.push(r); return { replayed: false }; }, readReport: async () => reports.at(-1) };
+  const out = await runDispatch({ cc, source: async () => { throw Error('Retired source must not run'); }, policy, registry: {}, attemptId: 'gma-money-context-1234', clock: () => AT, canonReader: async () => canon, wordFiles: async () => [], recordReader: async () => null });
+  assert.equal(reports[0].holds.some(h => h.reason === 'context_read_unavailable'), false, JSON.stringify(out.report?.read_failures));
+  assert.ok(reports[0].activity.some(a => a.line.startsWith('Money path: ')), 'and the counts reach the report');
+});

@@ -2390,6 +2390,16 @@
       "tests": [
         "tests/tracking.test.mjs"
       ]
+    },
+    {
+      "id": "money-counts-break-context",
+      "what": "A record that is not a list stops the whole context from being planned from",
+      "file": "src/strategy.mjs",
+      "find": "of Array.isArray(rows) ? rows : []) {",
+      "replace": "of rows ?? []) {",
+      "tests": [
+        "tests/moneypath.test.mjs"
+      ]
     }
   ]
 }
