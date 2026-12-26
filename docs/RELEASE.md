@@ -1,5 +1,11 @@
 # Release state
 
+## The module sales count is read as served, 26 December 2026
+
+- **What was wrong.** The final 1.62.0 text gives each count its own `as_of`. The reader refused any field it did not know, so the money line said "not known (misshapen)" for a count that was measured.
+- **What changed.** That date is accepted, and the line says "in the last four finished weeks", which is what the count now covers. Any other extra field is still refused. Retainers stay not known, because no system records one.
+
+
 ## The protocol copy, final 1.62.0 text, 26 December 2026
 
 - docs/control-center/ is Control Center's bundle 1.62.0 at its merged text, byte for byte (bundle_sha256 3f32d6b8). The version did not change; the text did.
