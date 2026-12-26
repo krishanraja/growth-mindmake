@@ -110,3 +110,11 @@ test('key events that match page views are given no figure in the traffic line',
   assert.match(line([{ date: '2026-10-27', pageviews: 9, key_events: 9 }]), /key events not usable, because they come close to its page views and so are not finished briefs/);
   assert.match(line([{ date: '2026-10-27', pageviews: 90, key_events: 1 }]), /\d+ key events \(/);
 });
+
+test("days Control Center marks as unusable give no key event figure, though the rows still carry one", () => {
+  const rows = [row(27, 'google / organic', 30, 30), row(20, 'google / organic', 20, 20)];
+  const line = mark => trafficLines({ web: readWeb(block(rows, { daily: [{ date: day(27), pageviews: 30, key_events: null }], ...(mark === undefined ? {} : { key_events_unusable: mark }) })) })[0];
+  for (const before of [null, 'soon', day(27)]) assert.match(line({ reason: 'pages', before }), /key events not usable/, String(before));
+  assert.match(line({ reason: 'pages', before: '2026-01-01' }), /30 key events \(/, 'both weeks fall after the mark');
+  assert.match(line(undefined), /30 key events \(/);
+});
