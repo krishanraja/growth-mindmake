@@ -103,11 +103,11 @@ Emails in Krish's box to a likely buyer who commented on a public post about AI.
 
 - **Bar.** The person is his buyer, the card names the post, and Krish's own line comes first with their comment second (Krish, 10 December).
 - **Good.** The cold note's wording: "A comment of yours on a public LinkedIn post about AI is why you came to mind", placed after his own line (`SIGNAL_LINE` in `src/stages/cold.mjs`).
-- **Bad.** The note this part still writes. It opens "Saw your comment under ...", which Krish ruled out on 10 December. The cold note was rewritten that day and this one was missed.
-- **Check.** Blocks the merge: `npm test` runs `tests/rows.test.mjs` and `tests/sentiment-counts.test.mjs` on who is chosen, the one link and the card. It misses the opening: `tests/rows.test.mjs` expects the old words. Control Center's voice check, run live, is the only thing that can hold them.
+- **Bad.** The note this part wrote until 26 December, when it was reworded. It opened "Saw your comment under ...", which Krish ruled out on 10 December. The cold note was rewritten that day and this one was missed.
+- **Check.** Blocks the merge: `npm test` runs `tests/rows.test.mjs` and `tests/sentiment-counts.test.mjs` on who is chosen, the one link and the card. `tests/openers.test.mjs` holds both openings to his own line first.
 - **Judge.** Krish, by sending or pressing No.
 - **Last result.** Never measured in this repository. How many were held is read live in the daily report, under `voice_refused`.
-- **Raise it.** Rewrite both entries in `SIGNAL_WORDS` to open on `BUILDING_LINE`, and add them to `tests/openers.test.mjs`. Show Krish the new note before it merges, because it changes words he sends.
+- **Raise it.** Run the Reader Check on the reworded note before the first one goes.
 - **Stop when.** Ten sent notes bring no answer. Then give their places to introductions.
 
 ### What AI assistants say about Mindmake
@@ -169,6 +169,5 @@ The build steps and their checks are in [GET-GOING.md](GET-GOING.md). [OWNERS.md
 - **Replies.** No note has a measured reply rate. Krish and Jonny: send what is waiting.
 - **Last week's count.** Krish: rate each held meeting in Control Center.
 - **The 40 openings.** The next session collects them privately from drafts he passed or refused, with invented twins here. It costs him one reading of about 40 lines.
-- **The two openings with no check.** The written catch-up is checked since 26 December. The note to a commenter and the note to an AI trainer still open on the person: a draft pull request rewrites them and adds each to `tests/openers.test.mjs`. Krish sees the new words first, because they go out in his name. The cost is one short read.
 - **Evidence figures.** [EVIDENCE.md](EVIDENCE.md) asks for a re-check every 30 days and was last checked on 17 November. The next session.
 - **Built and not reaching anyone.** The cold email lane, the personal asks waiting on a signed week spec, the list of people who answered his own posts, and LinkedIn posts. Speaker forms are ready, and none has been submitted yet. Leave them until sending moves.

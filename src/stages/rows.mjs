@@ -1357,8 +1357,8 @@ export const WORDS = {
   partner: [
     (p, canon) => {
       if (p.kind === 'ai_trainer') return { subject: p.company ? `What ${possessive(p.company)} learners do after the course` : 'What your learners do after the course', lines: [
-        `${p.company ? `At ${p.company} you train people to use AI, and the part` : 'The part of AI training'} that stalls is what happens once the course ends, when nobody decides ${p.decision}.`,
-        `Mindmake builds what comes after, one leader at a time (${lower1(canon.brain).replace(/[.!?]+$/, '')}); no rush at all, but would a short call to see if the two fit be useful?`,
+        `I'm working on what happens once an AI course ends, when nobody decides ${p.decision}.`,
+        `${p.company ? `I thought of ${p.company} because you train people to use AI, and` : 'You train people to use AI, and'} Mindmake builds what comes after, one leader at a time (${lower1(canon.brain).replace(/[.!?]+$/, '')}); no rush at all, but would a short call to see if the two fit be useful?`,
       ] };
       // Their portfolio by its own names where the record gives them, and one decision no other partner in the run gets.
       // Someone who backs no founders (an operator, a chief executive) is offered the session for their own leaders.

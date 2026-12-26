@@ -215,7 +215,7 @@ test('signal rows: their own words open the note, one ask, one link, canon of to
   const a = JSON.parse(p.exact_payload);
   assert.equal(p.row, 'reach_out');
   assert.equal(a.subject, "Your comment on Pat Writer's post");
-  assert.match(a.body, /^Hi Kim,\n\nSaw your comment under Pat Writer's post: "My board asked/);
+  assert.match(a.body, /^Hi Kim,\n\nI'm building Mindmake, AI that works the way a leader thinks\.\n\nI'm writing because of your comment under Pat Writer's post: "My board asked/);
   assert.match(a.body, /answer a few questions, keep the brief, then a free consultation\. https:\/\/mindmake\.example\/\?start=1/);
   assert.equal((a.body.match(/https:\/\//g) ?? []).length, 1, 'one link');
   assert.equal(p.serves, GOALS[0]);
