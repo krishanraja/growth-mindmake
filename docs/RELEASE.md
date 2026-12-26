@@ -1,5 +1,11 @@
 # Release state
 
+## The protocol copy, final 1.62.0 text, 26 December 2026
+
+- docs/control-center/ is Control Center's bundle 1.62.0 at its merged text, byte for byte (bundle_sha256 3f32d6b8). The version did not change; the text did.
+- No behaviour changes here: the marked key events and the money counts it describes were already followed (above and below).
+
+
 ## The context is read again (money counts), 26 December 2026
 
 - **What broke.** Control Center began to serve `records.money_counts`, one object among the lists. The planner walked every record as a list, so the live runs from 19:26 UTC read no context (`context_read_unavailable`). The shape was already in protocol 1.62.0.
