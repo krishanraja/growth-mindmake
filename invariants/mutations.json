@@ -2170,6 +2170,16 @@
       "tests": [
         "tests/kits.test.mjs"
       ]
+    },
+    {
+      "id": "kits-append",
+      "what": "A declared page would throw away the questions already waiting.",
+      "file": "src/stages/kits.mjs",
+      "find": "body: { mode: 'append', questions,",
+      "replace": "body: { mode: 'replace', questions,",
+      "tests": [
+        "tests/kits.test.mjs"
+      ]
     }
   ]
 }

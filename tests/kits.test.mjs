@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
-import { kitAsk, kitAskId, shippedPages, SHIPPED_MAX } from '../src/stages/kits.mjs';
+import { kitAsk, kitAskId, shippedMessage, targetMessage, SHIPPED_MAX } from '../src/stages/kits.mjs';
 import { violations } from './support/engine-protocol-service.mjs';
 
 // GET-GOING M6: answer kits, built and switched off. Synthetic only: invented questions and pages.
@@ -46,16 +46,26 @@ test('only a Mindmake kit whose answer is a page of ours is asked about', () => 
   assert.match(ask({ standing: standing([kit('u', 1, { target: { kind: 'update_page', url: 'https://mindmake.co/x' } })]) }).proposal.title, /^Update one Mindmake page/);
 });
 
-test('a page is declared shipped only once it was read back live', () => {
-  const at = '2026-12-26T12:00:00Z', page = { question: 'Which invented question is b?', url: 'https://mindmake.co/answers/b', shipped_at: '2026-12-20T00:00:00Z', read_status: 200, read_at: '2026-12-21T00:00:00Z' };
-  assert.deepEqual(shippedPages([page], { at }), { shipped: [{ question: page.question, url: page.url, shipped_at: page.shipped_at }], refused: 0 });
-  for (const bad of [{ read_status: 404 }, { read_status: null }, { read_at: '2026-12-19T00:00:00Z' }, { read_at: '2026-12-27T00:00:00Z' }, { shipped_at: null }, { question: ' ' },
+test('a page is declared shipped only once a stranger read it live, by its query id, and never replacing what waits', () => {
+  const at = '2026-12-26T12:00:00Z', page = { query_id: 'q-b', question: 'Which invented question is b?', url: 'https://mindmake.co/answers/b', shipped_at: '2026-12-20T09:00:00Z', read_status: 200, read_at: '2026-12-21T00:00:00Z' };
+  const say = (pages, waiting = 3) => shippedMessage(pages, { at, waiting });
+  assert.deepEqual(say([page]).body, { mode: 'append', questions: [page.question], shipped: [{ query_id: 'q-b', url: page.url, shipped_at: page.shipped_at }] });
+  assert.deepEqual(say([{ ...page, query_id: null }]).body.shipped, [{ question: page.question, url: page.url, shipped_at: page.shipped_at }]);
+  for (const bad of [{ read_status: 404 }, { read_status: 301 }, { read_at: '2026-12-19T00:00:00Z' }, { read_at: '2026-12-27T00:00:00Z' }, { shipped_at: null }, { shipped_at: '2026-12-20' }, { question: ' ' },
     { url: 'https://rival.example/b' }, { url: 'http://mindmake.co/b' }, { url: 'https://mindmake.co.rival.example/b' }, { url: 'https://user:pw@mindmake.co/b' }, { url: 'https://mindmake.co/b?x=1' }]) {
-    assert.deepEqual(shippedPages([{ ...page, ...bad }], { at }), { shipped: [], refused: 1 }, JSON.stringify(bad));
+    assert.deepEqual(say([{ ...page, ...bad }]), { body: null, refused: 1, reason: 'nothing_to_say' }, JSON.stringify(bad));
   }
-  assert.equal(shippedPages([page, page], { at }).shipped.length, 1);
-  assert.equal(shippedPages(Array.from({ length: 30 }, (_, i) => ({ ...page, url: `https://mindmake.co/p${i}` })), { at }).shipped.length, SHIPPED_MAX);
-  assert.deepEqual(shippedPages(null, { at }), { shipped: [], refused: 0 });
+  assert.equal(say([page, page]).body.shipped.length, 1);
+  assert.equal(say([page], 25).reason, 'request_full', 'a full request has no room, so nothing is sent');
+  assert.equal(say([page], null).reason, 'request_unread', 'an unread request is never taken as empty');
+  assert.equal(say(null).body, null);
+});
+
+test('the page he means to win with is named before it is live, the same way', () => {
+  const page = { question: 'Which invented question is b?', url: 'https://mindmake.co/answers/b' };
+  assert.deepEqual(targetMessage([page], { waiting: 0 }).body, { mode: 'append', questions: [page.question], targets: [page] });
+  assert.equal(targetMessage([{ ...page, url: 'https://rival.example/' }], { waiting: 0 }).body, null);
+  assert.equal(targetMessage(Array.from({ length: 30 }, (_, i) => ({ ...page, url: `https://mindmake.co/p${i}` })), { waiting: 0 }).body.targets.length, SHIPPED_MAX);
 });
 
 test('no run reads it until his ruling of 13 November is extended', async () => {

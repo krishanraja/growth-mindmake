@@ -29,7 +29,7 @@ const cut = (s, n) => (s.length <= n ? s : `${s.slice(0, n - 3).trimEnd()}...`);
 /** The kit's page plan as text, its lists cut to the longest that fits, so a long kit is never refused whole. Pure. */
 function pagePlan(kit) {
   for (let n = 20; n >= 0; n--) {
-    const text = JSON.stringify({ kit_id: kit.kit_id, question: kit.question, page: { kind: kit.target.kind, url: kit.target.url, suggested_path: kit.target.suggested_path }, title: kit.title, rules: kit.capsule.rules.slice(0, n), must_cover: (kit.capsule.must_cover ?? []).slice(0, n), sections: kit.h2s.slice(0, n), evidence: kit.evidence.slice(0, n) }, null, 2);
+    const text = JSON.stringify({ kit_id: kit.kit_id, query_id: kit.query_id, question: kit.question, page: { kind: kit.target.kind, url: kit.target.url, suggested_path: kit.target.suggested_path }, title: kit.title, rules: kit.capsule.rules.slice(0, n), must_cover: (kit.capsule.must_cover ?? []).slice(0, n), sections: kit.h2s.slice(0, n), evidence: kit.evidence.slice(0, n) }, null, 2);
     if (text.length <= PAYLOAD_MAX) return text;
   }
   return null;
@@ -74,19 +74,45 @@ function ourPage(url) {
 }
 
 /**
- * The `shipped` list for `POST answers`: `{ question, url, shipped_at }`, one a page, the newest first. A page counts as
- * shipped only when it was read back live (`read_status` 200) at or after the day it shipped, so an approval or a merge
- * alone is never declared. `refused` counts the rest. Pure.
+ * The two messages answers-engine's venture contract asks for (its docs/VENTURE-CONTRACT.md), both for `POST answers`:
+ * `targetMessage` before a page is live, `shippedMessage` once it is. Always `append`, because the default throws away the
+ * questions already waiting; `questions` carries the kit's own words, whole; and the question is named by its `query_id`
+ * where there is one. { body, refused, reason }: no body without room for every question in the open request. Pure.
  */
-export function shippedPages(pages, { at }) {
-  const now = time(at), rows = [], seen = new Set();
-  let refused = 0;
+const QUESTIONS_MAX = 25;
+const asked = p => (typeof p?.question === 'string' && p.question.trim() && p.question.length <= 300 ? p.question : null);
+function append(rows, field, refused, waiting) {
+  if (!rows.length) return { body: null, refused, reason: 'nothing_to_say' };
+  if (!Number.isInteger(waiting) || waiting < 0) return { body: null, refused, reason: 'request_unread' };
+  const questions = [...new Set(rows.map(r => r.question))];
+  if (waiting + questions.length > QUESTIONS_MAX) return { body: null, refused, reason: 'request_full' };
+  return { body: { mode: 'append', questions, [field]: rows.map(r => r.row) }, refused, reason: null };
+}
+
+/** `waiting` is how many questions the open request holds: 0 with none open, null when it could not be read. */
+export function targetMessage(pages, { waiting }) {
+  const rows = []; let refused = 0;
+  for (const p of Array.isArray(pages) ? pages : []) {
+    const question = asked(p), url = ourPage(p?.url);
+    if (!question || !url || rows.length >= SHIPPED_MAX) refused++; else rows.push({ question, row: { question, url } });
+  }
+  return append(rows, 'targets', refused, waiting);
+}
+
+/**
+ * A page counts as shipped only when a stranger's read found it live (`read_status` 200, no redirect) at or after the moment it
+ * went live, within 30 days, so an approval or a merge alone is never declared. `shipped_at` is a full date and time: a bare
+ * day is a guess and is refused. One entry a page, the newest first.
+ */
+export function shippedMessage(pages, { at, waiting }) {
+  const now = time(at), rows = [], seen = new Set(); let refused = 0;
   const sorted = (Array.isArray(pages) ? pages : []).slice().sort((a, b) => (time(b?.shipped_at) ?? -Infinity) - (time(a?.shipped_at) ?? -Infinity));
   for (const p of sorted) {
-    const url = ourPage(p?.url), shipped = time(p?.shipped_at), read = time(p?.read_at), question = typeof p?.question === 'string' ? p.question.trim() : '';
+    const question = asked(p), url = ourPage(p?.url), shipped = /T\d{2}:\d{2}/.test(String(p?.shipped_at)) ? time(p.shipped_at) : null, read = time(p?.read_at);
     const proved = p?.read_status === 200 && shipped !== null && read !== null && now !== null && read >= shipped && read <= now && now - read <= 30 * DAY;
-    if (!url || !question || question.length > 300 || !proved || seen.has(url)) { refused++; continue; }
-    seen.add(url); rows.push({ question, url, shipped_at: p.shipped_at });
+    if (!question || !url || !proved || seen.has(url) || rows.length >= SHIPPED_MAX) { refused++; continue; }
+    seen.add(url);
+    rows.push({ question, row: { ...(typeof p.query_id === 'string' && p.query_id ? { query_id: p.query_id } : { question }), url, shipped_at: p.shipped_at } });
   }
-  return { shipped: rows.slice(0, SHIPPED_MAX), refused: refused + Math.max(0, rows.length - SHIPPED_MAX) };
+  return append(rows, 'shipped', refused, waiting);
 }
