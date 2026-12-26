@@ -43,8 +43,20 @@ test('every ruling section moved to docs/RULINGS.md verbatim, and AGENTS.md keep
   assert.equal(sections(agents).filter(s => RULING.test(s.heading)).length, 0);
 });
 
-test('the standing rules every session needs stay in AGENTS.md word for word, the north-star block included', () => {
+/** The one sentence of a standing section a later ruling of his reworded, and that ruling: undone here, so any other change still fails. */
+const REWORDED = [{
+  heading: 'Current release boundary', ruling: "One approval for a day's exact batch (Ruling, Krish, 2026-12-26)",
+  was: 'Every actual external action requires its own exact approval and independent receipt;',
+  now: "Every actual external action requires exact approval, its own or its day's exact batch's, and its own independent receipt;"
+}];
+
+test('the standing rules every session needs stay in AGENTS.md word for word, the north-star block included, but for a rewording a ruling of his made', () => {
   const kept = new Map(sections(agents).map(s => [s.heading, s.body]));
+  for (const r of REWORDED) {
+    assert.ok(sections(rulings).some(s => s.heading === r.ruling), `"${r.heading}" was reworded by a ruling docs/RULINGS.md does not hold`);
+    assert.equal(kept.get(r.heading)?.split(r.now).length, 2, `"${r.heading}" no longer carries the words that ruling gave it`);
+    kept.set(r.heading, kept.get(r.heading).replace(r.now, r.was));
+  }
   for (const s of fixture.standing_sections) assert.equal(sha(kept.get(s.heading) ?? ''), s.sha256, `"${s.heading}" changed or went`);
   assert.match(agents, /<!-- north-star:start -->\n## North Star: read it first, every session\n[\s\S]*?<!-- north-star:end -->/);
 });

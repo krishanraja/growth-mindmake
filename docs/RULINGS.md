@@ -441,3 +441,14 @@ On 25 December 2026 Krish wrote: "It's not about targets. It's about the idea th
 - Nothing true is left out or softened. A passed date is still written as missed. No reading, date, reason, target or level (U1 to U5) changes, and no smaller target is suggested.
 - The names code reads keep their names: the `Gap: ` and `Recovery plays: ` report lines a later run finds, the `gmu-` id, the fields and the close events. The names shown beside U1 to U5 are the harness contract's, never a list kept here.
 - No wall moves.
+
+## One approval for a day's exact batch (Ruling, Krish, 2026-12-26)
+
+On 26 December 2026 a planning session asked Krish, among other choices, whether one approval may release a whole day's emails. He chose the option "Yes, except my network." The words are the option's, which he picked; the terms below are how the session that asked him recorded what it covers, and he makes them the rule by merging this section.
+
+- One approval of a day's exact batch may release every email in it, each with its own independent receipt. The batch names each email by its exact words, so a message whose words change after his yes is not covered and comes back to him.
+- It covers two kinds only: podcast and stage pitches from Jonny's box, and cold emails. Every other external action keeps its own exact approval.
+- Nobody inside his network is ever in a batch, and neither is anyone Control Center cannot place, a show's own booking address included ("Anyone inside his network is emailed only by him", 28 October 2026, stands).
+- What it replaces, for those two kinds only: "Krish approves the exact finished external action" ("Approved execution", 22 October 2026) is met by his yes to the exact batch, and a cold email in an approved batch may be sent by the shared executor where "he sends from Gmail" ("The full-funnel engine", 13 November 2026) left the press to him. Those sections keep their words, as his record.
+- He approves a batch as written or declines it; it is never amended. A plan approval, a prepared draft or a network tier is still never send authority.
+- Nothing is sent as a batch until Control Center serves `features.batch_actions` and this engine proposes one (docs/GET-GOING.md M2). Volume caps, the cold lane's law and footer, and every wall but this one stay where they are.

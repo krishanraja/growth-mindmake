@@ -72,6 +72,7 @@ Each is in docs/RULINGS.md word for word, with his quotes; a line here says what
 - Codex uses the newest models, in a stated order (Ruling, Krish, 2026-11-20): Codex's own model list is the truth and is re-read at every dispatch; heavy work pins `gpt-6.2-astra`, and docs/codex/TASK-CARD.md orders the rest.
 - Maven is free workshops for lead generation only (Ruling, Krish, 2026-11-18): each lesson closes on the media channel or the lead magnet.
 - The insight desk (Rulings, Krish, 2026-11-24): the ai-harness `insight-desk` skill, a thin adapter here; an idea is a plan, never a send.
+- One approval for a day's exact batch (Ruling, Krish, 2026-12-26): moves the approval wall for Jonny's pitches and cold emails only: one yes may release a day's exact batch of either, a receipt each, never his network.
 - Plain words about the number (Rulings, Krish, 2026-12-25): the gap, then the next step; a new plan is "a new route to the number"; never a grading word; no target, fact or wall moves.
 
 ## Consult divergent-thinker at will
@@ -82,7 +83,7 @@ Each is in docs/RULINGS.md word for word, with his quotes; a line here says what
 
 Krish authorised implementation across growth-mindmake and Control Center on 22 October 2026. Extend the shared protocol and the existing daily `cc-growth-directive` dispatch. docs/CONTROL-CENTER-BRIEF.md supersedes the historical producer-only handoff.
 
-The dispatch may read scoped cross-channel context and complete outcomes, prepare campaigns on native identities, journal attempts and reports, read decisions, prepare exact actions from approved plans and invoke the shared approved executor. No separate scheduler or CRM. Production release retains its named-target approval gate. Every actual external action requires its own exact approval and independent receipt; unsupported actions remain blocked. Authentication does not expand authority.
+The dispatch may read scoped cross-channel context and complete outcomes, prepare campaigns on native identities, journal attempts and reports, read decisions, prepare exact actions from approved plans and invoke the shared approved executor. No separate scheduler or CRM. Production release retains its named-target approval gate. Every actual external action requires exact approval, its own or its day's exact batch's, and its own independent receipt; unsupported actions remain blocked. Authentication does not expand authority.
 
 Docs/RELEASE.md owns the completion record. Keep built, tested, merged, deployed and activated distinct, and keep a live run separate from a live outcome. Never call the whole system live because this repository passes its tests.
 
