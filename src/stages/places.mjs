@@ -253,3 +253,50 @@ export function placesShadow({ context, canon = null, at, ccDomains = null }) {
     : "Places and questions, in shadow: Control Center's probes are not served this run, so none are compared.";
   return { verdicts, line: label + questions + named, source_revision: Array.isArray(canon?.files) ? canon.files : [] };
 }
+
+/** The market watch compares this many days with the same number before; Control Center serves 30 days of probes, newest 500. */
+export const MARKET_DAYS = 14;
+export const PROBES_SERVED = 500;
+
+/**
+ * The market watch (docs/GET-GOING.md M9): where AI assistants send his
+ * buyers, counted from the stored answers Control Center already serves.
+ * How many answers in the last 14 days, how many cited Mindmake, how many
+ * other sites they pointed to, and how many of those no answer pointed to in
+ * the 14 days before. A site is counted and never named, here or in a log.
+ * Null where nothing is served to count; `new_sites` is null when the days
+ * before hold no answer or the served list was cut. Pure.
+ */
+export function marketWatch({ context, canon = null, at }) {
+  const probes = context?.records?.geo_probes, now = Date.parse(at), domains = canonDomains(canon);
+  if (!Array.isArray(probes) || !probes.length || !Number.isFinite(now) || !domains.length) return null;
+  const mine = h => domains.some(d => h === d || h.endsWith(`.${d}`));
+  const read = (from, to) => {
+    const sites = new Set(), questions = new Set();
+    let answers = 0, cited = 0;
+    for (const p of probes) {
+      const t = Date.parse(p?.run_at ?? '');
+      if (p?.product_slug !== PRODUCT || (p.subject_kind != null && p.subject_kind !== 'venture') || !(t > from && t <= to)) continue;
+      answers++; questions.add(norm(p.question));
+      if (p.we_cited === true) cited++;
+      for (const c of Array.isArray(p.competitors_cited) ? p.competitors_cited : []) {
+        const h = hostOf(c) ?? hostOf(`https://${c}`);
+        if (h && h.includes('.') && !mine(h)) sites.add(h);
+      }
+    }
+    return { answers, cited, sites, questions: questions.size };
+  };
+  const last = read(now - MARKET_DAYS * DAY, now), before = read(now - 2 * MARKET_DAYS * DAY, now - MARKET_DAYS * DAY);
+  const known = before.answers > 0 && probes.length < PROBES_SERVED;
+  return { answers: last.answers, questions: last.questions, cited: last.cited, sites: last.sites.size, new_sites: known ? [...last.sites].filter(h => !before.sites.has(h)).length : null };
+}
+
+/** The start of its activity line. */
+export const MARKET_LINE = /^Market watch: /;
+/** The market watch in one line of counts, or null where nothing is served. Pure. */
+export function marketLine(m) {
+  if (!m) return null;
+  const n = (x, one) => `${x} ${one}${x === 1 ? '' : 's'}`;
+  if (!m.answers) return `Market watch: no AI assistant's answer to a buyer question is on record in the last ${MARKET_DAYS} days, so nothing is counted.`;
+  return `Market watch: in the last ${MARKET_DAYS} days AI assistants gave ${n(m.answers, 'answer')} to ${n(m.questions, 'buyer question')}. ${m.cited} cited Mindmake, and between them they pointed to ${n(m.sites, 'other site')}, ${m.new_sites === null ? 'how many of them new not known' : `${m.new_sites} of them not seen in the ${MARKET_DAYS} days before`}. Counts only, no site named.`;
+}

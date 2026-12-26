@@ -2030,6 +2030,46 @@
       "tests": [
         "tests/moneypath.test.mjs"
       ]
+    },
+    {
+      "id": "market-names-sites",
+      "what": "the market line names a site",
+      "file": "src/stages/places.mjs",
+      "find": "new_sites: known ? [...last.sites]",
+      "replace": "named: [...last.sites], new_sites: known ? [...last.sites]",
+      "tests": [
+        "tests/market.test.mjs"
+      ]
+    },
+    {
+      "id": "market-own-site",
+      "what": "Mindmake's own site is counted as another",
+      "file": "src/stages/places.mjs",
+      "find": "h.includes('.') && !mine(h)",
+      "replace": "h.includes('.')",
+      "tests": [
+        "tests/market.test.mjs"
+      ]
+    },
+    {
+      "id": "market-cut-list-new",
+      "what": "a site is called new when the served list was cut",
+      "file": "src/stages/places.mjs",
+      "find": "before.answers > 0 && probes.length < PROBES_SERVED",
+      "replace": "before.answers > 0",
+      "tests": [
+        "tests/market.test.mjs"
+      ]
+    },
+    {
+      "id": "market-other-venture",
+      "what": "another venture's answers are counted",
+      "file": "src/stages/places.mjs",
+      "find": "p?.product_slug !== PRODUCT || (p.subject_kind",
+      "replace": "(p.subject_kind",
+      "tests": [
+        "tests/market.test.mjs"
+      ]
     }
   ]
 }

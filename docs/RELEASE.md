@@ -1,5 +1,11 @@
 # Release state
 
+## The market watch (GET-GOING M9), 26 December 2026
+
+- **Built and tested, not yet read in a live report.** One line of counts from the AI assistants' stored answers Control Center already serves (`records.geo_probes`): answers, buyer questions, how many cited Mindmake, how many other sites they pointed to and how many of those are new in 14 days. No site is named anywhere.
+- **Not done:** the optional weekly desk question, because no stage would read its answer.
+- **Evidence.** tests/market.test.mjs and four declared mutations.
+
 ## Module sales and retainers, read (GET-GOING M10), 26 December 2026
 
 - **Built and tested; reads nothing yet.** src/stages/moneypath.mjs reads `records.money_counts` in the shape of protocol 1.62.0 (krishanraja/control-center#1240) and says it in one line of the private report, once Control Center serves `features.money_counts`. Until then no line appears and both steps of the money path stay blind.

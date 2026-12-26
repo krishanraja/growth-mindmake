@@ -46,7 +46,7 @@ import { briefsShadow } from './stages/pitches.mjs';
 import { qualifyShadow } from './stages/qualify.mjs';
 import { playsShadow } from './stages/plays.mjs';
 import { suppressionShadow, suppressionFields } from './stages/suppression.mjs';
-import { placesShadow } from './stages/places.mjs';
+import { placesShadow, marketWatch, marketLine } from './stages/places.mjs';
 import { aiAnswersReadable, answersStep, readAiAnswers } from './stages/answers.mjs';
 import { weeklyAnswerKits, weeklyKitsLine } from './weekly-review.mjs';
 import { gapOf, gapLine, leadLines, intensify } from './stages/intensity.mjs';
@@ -517,7 +517,7 @@ export function assetsHold(a, { allowed = false } = {}) {
 export const ACTIVITY_MAX = 40, HOLDS_MAX = 40;
 // The lines a full report must still carry: the gap line, the AI answers and kits, the switch's lines and the crew's
 // (later runs count proof runs from the crew's lines). Audit gm-2, 14 November 2026: the cap had cut the AI-answer lines.
-export const KEPT_LINE = /^(?:Gap: |Sends this (?:London )?week: |Forecast: |Money path: |Source refresh\. |Meeting coverage |AI answers|AI-answer kits|Switch (?:readiness|route): |Crew (?:lints|checks), |Cold lane: |Recovery plays?:? |Consensus map: |Sentiment counts )/;
+export const KEPT_LINE = /^(?:Gap: |Sends this (?:London )?week: |Forecast: |Money path: |Market watch: |Source refresh\. |Meeting coverage |AI answers|AI-answer kits|Switch (?:readiness|route): |Crew (?:lints|checks), |Cold lane: |Recovery plays?:? |Consensus map: |Sentiment counts )/;
 // The ported standards' one line each, in shadow beside Control Center's own verdicts (plan section 12).
 export const STANDARD_LINE = /^(?:Guest standard|Visibility standard|Room scoring|Pilot machine|Outreach briefs|Ingest gate|Focus playbooks|Suppression|Places and questions), in shadow: |^(?:guestsShadow|visibilityShadow|roomsShadow|pilotsShadow|briefsShadow|qualifyShadow|playsShadow|suppressionShadow|placesShadow): /;
 
@@ -1513,6 +1513,9 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     // GET-GOING M10: module sales and retainers, counts only, once Control Center serves them.
     const moneyNow = moneyLine(moneyCounts(suppliedContext, capabilities));
     if (moneyNow) activity.push(moneyNow);
+    // GET-GOING M9: where AI assistants send his buyers, counted from the stored answers served; no site is named.
+    const market = suppliedContext ? marketLine(marketWatch({ context: suppliedContext, canon: rowsRun?.canon ?? null, at })) : null;
+    if (market) activity.push(market);
     // GET-GOING M2, in shadow: what one approval of the day's exact batch would cover, counted in the printed outcome only. Every email keeps its own approval.
     const batched = suppliedContext ? batchable({ proposals: mapped.proposals, context: suppliedContext, networkRoutes: capabilities?.features?.network_routes === true }) : null;
     if (batched) outcome.day_batch = batchCounts(batched);
