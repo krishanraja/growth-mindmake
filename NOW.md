@@ -40,9 +40,9 @@ Building. The [meeting report update](docs/RELEASE.md) is on main. See [how to r
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-26): Control Center switches on `features.batch_actions`; the first live report after that is read for one batch, and the step is ticked only on its receipts.
+- Next (2026-12-26): Control Center switches on `features.batch_actions`; then one live batch is read back.
 - Waiting on Jonny: sending or binning those drafts.
-- Waiting on Krish: signing the current week's spec on their list, which also names the drafts and the canon review; whether sourcing gets a seat in the research round; deleting the Analytics rule that makes a false `brief_submit` from every page view; adding dimensions `brief_route` and `brief_step`.
+- Waiting on Krish: signing the current week's spec on their list, which also names the drafts and the canon review; whether sourcing gets a seat in the research round; deleting the Analytics rule that counts page views as `brief_submit`; adding dimensions `brief_route` and `brief_step`.
 - North Star check (2026-12-26): holds.
 
 ### Existing integration gates to retain
