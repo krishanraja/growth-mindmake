@@ -1,5 +1,11 @@
 # Release state
 
+## The context is read again (money counts), 26 December 2026
+
+- **What broke.** Control Center began to serve `records.money_counts`, one object among the lists. The planner walked every record as a list, so the live runs from 19:26 UTC read no context (`context_read_unavailable`). The shape was already in protocol 1.62.0.
+- **What changed.** A record that is not a list has no rows to plan from. tests/moneypath.test.mjs runs the daily run on it.
+
+
 ## A day's batch is ready to be proposed (GET-GOING M2), 26 December 2026
 
 - **Built and tested; not switched on.** The daily run can now put a day's pitches from Jonny's box, or its cold emails, on Krish's list as one batch, and carry out the one he approves, one receipt an email. It does neither until Control Center serves `features.batch_actions`, with `features.network_routes` and `features.withdrawn`, at protocol 1.62.0. Merging this changes nothing a live report carries today.

@@ -46,7 +46,8 @@ export function strategicPlan(context, { at, capacity = 5, allocation = null } =
     held.push({reason:'existing_replies_first',detail:`${unresolvedReplies.length} existing replies need their current request read on the native Advisory record before fresh acquisition preparation.`});
     capacity = 0;
   }
-  for (const [lane, rows] of Object.entries(context.records)) for (const row of rows ?? []) {
+  // Not every record is a list of rows: `money_counts` is one object (1.62.0).
+  for (const [lane, rows] of Object.entries(context.records)) for (const row of Array.isArray(rows) ? rows : []) {
     const raw = row.growth_context?.campaign;
     const c = raw ? {...raw,reply_waiting:raw.reply_waiting || row.state==='replied'} : null;
     if (!c) continue;
