@@ -59,22 +59,20 @@
     {
       "id": "module_sale",
       "step": "A brain module bought",
-      "read": { "file": "src/stages/moneypath.mjs", "export": "moneyCounts", "field": "module_sales.current", "unserved": "null: Control Center does not serve features.money_counts yet, so the step stays blind and is never estimated" },
-      "blind_reason": "Blind until served: no count of module sales reaches this engine. Control Center pulls the Stripe accounts into its revenue tables but serves no module count in this engine's context; Control Center reads and reports, so the count is Control Center's to serve, never estimated here.",
-      "connect": "Krish: confirm the brain-module checkout on mindmake.co bills through one of the Stripe accounts Control Center syncs, then have Control Center serve this engine a read-only weekly count of brain-module checkouts paid (free-code redemptions counted apart, no names, no amounts) in its context under its own feature flag. This engine then reads it as counts only; money stays the word private.",
+      "read": { "file": "src/stages/moneypath.mjs", "export": "moneyCounts", "field": "module_sales.current", "unserved": "null with a reason where Control Center does not serve features.money_counts or could not measure the count: the step is blind that run and never estimated" },
       "better": "up",
-      "bands": { "warning": null, "breach": null, "calibrate_from": "none until a read exists" },
+      "bands": { "warning": null, "breach": null, "calibrate_from": "the weekly counts, once enough weeks are recorded" },
       "alarm_action": "Restore the reading: ask Control Center, the owner of the sale record, for a counts-only read. Never estimate it."
     },
     {
       "id": "retainer",
       "step": "A retainer agreed",
-      "read": { "file": "src/stages/moneypath.mjs", "export": "moneyCounts", "field": "retainers.current", "unserved": "null: Control Center does not serve features.money_counts yet, so the step stays blind and is never estimated" },
-      "blind_reason": "Blind until served: Control Center serves this engine its open Pipeline deals and the parked or lost ones (records.deals, records.stale_deals), never a won deal or a retainer, so no retainer can be counted here.",
-      "connect": "Krish: say where a retainer is recorded (a won Pipeline deal, or a recurring Stripe subscription), then have Control Center serve this engine a read-only weekly count of retainers agreed from that record (no names, no amounts). Until then the step stays blind.",
+      "read": { "file": "src/stages/moneypath.mjs", "export": "moneyCounts", "field": "retainers.current", "unserved": "null with a reason where Control Center does not serve features.money_counts or could not measure the count: the step is blind that run and never estimated" },
+      "blind_reason": "Blind: Control Center serves the field (features.money_counts, since 26 December 2026) but answers that it is not known, because no system records a retainer.",
+      "connect": "Krish: say where a retainer is recorded (a won Pipeline deal, or a recurring Stripe subscription). Control Center then counts it from that record, with no names and no amounts, and this engine already reads the field.",
       "better": "up",
       "bands": { "warning": null, "breach": null, "calibrate_from": "none until a read exists" },
-      "alarm_action": "Restore the reading: ask Control Center for a counts-only read of retainers agreed. Never estimate it."
+      "alarm_action": "Restore the reading: ask Krish where a retainer is recorded, then Control Center to count it. Never estimate it."
     }
   ],
   "throughput": {

@@ -88,6 +88,7 @@
 
 ## Module sales and retainers, read (GET-GOING M10), 26 December 2026
 
+- **Read live the same evening.** Control Center now serves the counts: module sales are measured, and retainers are not known because no system records one. The next line says how it stood when built.
 - **Built and tested; reads nothing yet.** src/stages/moneypath.mjs reads `records.money_counts` in the shape of protocol 1.62.0 (krishanraja/control-center#1240) and says it in one line of the private report, once Control Center serves `features.money_counts`. Until then no line appears and both steps of the money path stay blind.
 - **Evidence.** tests/moneypath.test.mjs and three declared mutations. A count that was not measured is not known, never none, and a record carrying more than counts is not read.
 

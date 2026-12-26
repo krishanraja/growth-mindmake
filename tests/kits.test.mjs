@@ -25,6 +25,7 @@ test('the best kit becomes one strategy ask that Control Center would accept', (
   assert.equal(proposal.proposal_id, kitAskId('b'));
   assert.match(proposal.title, /^Write one Mindmake page to answer: Which invented question is b\?$/);
   assert.match(proposal.why, /Nothing is published without a separate yes\.$/);
+  assert.match(proposal.why, /a session in the mindmake repository is to write the page for you to read\. This engine does not start that session\./, 'his yes is never told that this engine writes the page');
   assert.deepEqual([proposal.wall, proposal.stage, proposal.kind], ['strategy', 'plan', 'advice']);
   assert.ok(!JSON.stringify(proposal).includes('rival.example'), 'no other company is named to him or anywhere');
   const accepted = p => violations(schema.properties.proposals.items, { ...p, payload_sha256: 'a'.repeat(64) }, '$', schema);

@@ -40,7 +40,7 @@ import { canonDomains, enginePlan } from './places.mjs';
  * each venture's own growth engine) arrive in the same standing, for Mindmake
  * and, in `portfolio[]`, for CTRL, Circle and Pulse. `kitsFor` reads them
  * loosely, best priority first; src/weekly-review.mjs `weeklyAnswerKits` shapes
- * the best of them in memory, and no stage reads them yet. This repository is
+ * the best of them in memory, and src/stages/kits.mjs reads them in the daily run. This repository is
  * public, so a kit's words stay in the run's memory and only counts leave it.
  */
 
