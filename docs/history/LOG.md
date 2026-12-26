@@ -2,6 +2,12 @@
 
 The dated records of this engine's sessions, newest first. NOW.md names this file as its history log; scripts/check-drift.mjs fails when it is missing. The completion record stays docs/RELEASE.md.
 
+## 2026-12-26: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-26, to keep the session pack under 36 KB; newest first.
+
+- The Mindmake part of the full plan is built as far as it can go without Krish or Control Center. Each daily report now says what this week's step needs from real sends and rated meetings, how old the number is, and which emails and meetings wait on Krish. One approval for a day's exact emails, a reply that offers free times, and a page ask from an answer kit are built and switched off. The money path and the call notes session are ready for what Control Center has still to serve. (2026-12-26)
+
 ## 2026-12-25: older NOW.md lines
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-25, to keep the session pack under 36 KB; newest first.

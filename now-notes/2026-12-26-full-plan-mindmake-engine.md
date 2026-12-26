@@ -1,3 +1,0 @@
-Status: The Mindmake part of the full plan is built as far as it can go without Krish or Control Center. Each daily report now says what this week's step needs from real sends and rated meetings, how old the number is, and which emails and meetings wait on Krish. One approval for a day's exact emails, a reply that offers free times, and a page ask from an answer kit are built and switched off. The money path and the call notes session are ready for what Control Center has still to serve.
-Next: Krish reads and merges the draft pull request that lets one approval cover a day's exact batch of emails (#217).
-North Star check (2026-12-26): holds.
