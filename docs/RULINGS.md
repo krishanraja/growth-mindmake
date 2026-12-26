@@ -244,6 +244,7 @@ As recorded (13 November, in AEO-Engine's brief to Control Center, docs/briefs/2
   - The best Mindmake kit whose answer is a page on mindmake.co may reach him as one strategy ask, in Control Center only, never beside another strategy ask and never twice for the same kit (src/stages/kits.mjs). His yes means the engine prepares the page's words for him to read. Publishing the page keeps its own yes.
   - This engine may tell answers-engine which page is meant to win a question, after that yes, and which page has shipped, only once it was read back live. Both are added to the questions already waiting, never in their place.
   - A kit's words still never go in this repository, a report line or a log.
+  - **Noted on 26 December 2026, after it merged.** Krish answered "yes to all" that day, which covered switching the answer pages on, and it merged as krishanraja/growth-mindmake#231, so this extension is a rule. One sentence above does not describe what happens: the engine prepares no page. A session in the mindmake repository writes it for him to read, and the ask he sees says so.
 
 ## AEO's off-site places are prepared up to the send (Ruling, Krish, 2026-12-15)
 
@@ -424,6 +425,15 @@ Asked how each growth engine should get a creative director, Krish chose the ai-
 - A sheet holds at most three ideas, never copy, at most one a week, in ignored `runtime/insight/`. The idea Krish approves may become the optional angle for the research desk's openings; without a sheet every ask is as before.
 - Approving an idea approves a plan behind `strategy`, never a send. Every draft keeps its own gate.
 - No outside source is credited for the method, as the 15 November ruling that nothing from outside is named already holds.
+- No wall moves.
+
+## His voice lives in krish-voice (Ruling, Krish, 2026-12-10)
+
+Copied from ai-harness docs/proposals/2026-12-10-voice-at-the-right-moment.md. Asked where his voice and a per-channel skill for LinkedIn, X and TikTok should live (option A was ai-harness `krish-voice`, one file per channel), Krish answered: "in A but make sure that everywhere that needs to access it has the right pointer to it at the right moment. As I want to get much stricter with how I sound across all sessions, Krish clone and ghostwriter in particular need to live and breathe off of my voice."
+
+"Ruling (Krish, 2026-12-10): his voice lives in ai-harness krish-voice; every place that writes or speaks in his name points there at the right moment, krish-clone and ghostwriter above all."
+
+- What it binds here is docs/GET-GOING.md 1.4: his LinkedIn posts read krish-voice and his approved taste first, and are held unless the linkedin voice check passes.
 - No wall moves.
 
 ## Never open on the person (Rulings, Krish, 2026-12-10)

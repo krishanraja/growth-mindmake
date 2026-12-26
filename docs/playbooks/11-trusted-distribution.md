@@ -563,10 +563,13 @@ them to me for action."
 - **What he gets.** A REACH OUT row whose note opens with what they said and
   names the post, then Mindmake in the canon's words and the canon's main ask
   with its one link. One message, one ask, no sequence, sent only by him.
-- **Who it reaches.** The canon limits outreach to his network, people
-  introduced to him, readers and people who heard him speak, and says adding
-  any other list "is Krish's decision". This is that decision, for people who
-  engaged in public on the subject, one at a time, each on his own press
+- **Who it reaches.** The canon ("Who it reaches", mindmake 01_CANON.md)
+  names his network, people introduced to him, readers, people who heard him
+  speak and, since his ruling of 13 November 2026, named and researched cold
+  prospects, each written to once with at most one follow-up. Buying or renting
+  a list waits for his yes, and scraped lists stay ruled out. This lane rests on
+  his earlier decision for people who engaged in public on the subject, one at
+  a time, each on his own press, and stays one message with no follow-up
   (Ruling, Krish, 2026-10-26). Control Center files someone it finds this way
   as a cold, engaged contact, and keeps an address its search did not check
   off the record.
