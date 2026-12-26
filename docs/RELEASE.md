@@ -1,5 +1,12 @@
 # Release state
 
+## The forecast from real counts (GET-GOING M5), 26 December 2026
+
+- **Built and tested, not yet read in a live report.** The sends line now also says what this week's step on the ladder needs, by lane and box (src/stages/forecast.mjs). It reads only sends from the last 56 days that are at least 7 days old, and Krish's verdicts on held meetings. Under 20 such sends or 5 verdicts it says "not measured yet". While last week's count is missing, the report's first line gives the age of the number's last measured reading and why.
+- **Set here, open to calibration:** the 20 sends, the 5 verdicts, the 7 days and the 56 days are this change's own choices, not rulings.
+- **Evidence.** tests/forecast.test.mjs and six declared mutations.
+- **Not claimed:** a live forecast, or any change to docs/STRATEGY.md's arithmetic, which waits for Krish. The shared `forecast` field on an objective waits for Control Center's contract and is not sent.
+
 ## Meetings waiting for a verdict (GET-GOING M3), 26 December 2026
 
 - **Built and tested, not yet read in a live report.** The report's first line says how many held meetings are more than a day old with no verdict from Krish, and the age of the oldest (src/stages/meetings.mjs `lateVerdicts`). A list that is not whole gives "at least"; an unread list says nothing here, and the coverage line says why.

@@ -35,7 +35,8 @@ import { offsiteRows, offsiteLine } from './stages/offsite.mjs';
 import { pilotsShadow, pilotRows, pilotHolds, pilotLine, isWarmProposal, othersThisRun, readDeals, dealsLine } from './stages/pilots.mjs';
 import { warmFrame } from './stages/openings.mjs';
 import { morningQa, morningHolds, morningLengthLine, engineVocabulary } from './stages/morning.mjs';
-import { sendCounts, sendsLine, backlogOf, backlogReadings, backlogStop } from './stages/sends.mjs';
+import { forecast, forecastLine, readingAge } from './stages/forecast.mjs';
+import { SENDS_LINE, sendCounts, sendsLine, backlogOf, backlogReadings, backlogStop } from './stages/sends.mjs';
 import { tapsWait, readWait, readReason, draftsWait, canonHoldDetail, canonWait, placeWaits, WAIT_PREFIXES } from './stages/waits.mjs';
 import { callPreps, callPrepLine, takesCallPrep, callPrepField, callPrepAnswer, CALL_PREP_VERSION, CALL_PREP_MAX } from './stages/callprep.mjs';
 import { takesCompanyRead, companyReadRequests, companyReadLine } from './stages/company.mjs';
@@ -514,7 +515,7 @@ export function assetsHold(a, { allowed = false } = {}) {
 export const ACTIVITY_MAX = 40, HOLDS_MAX = 40;
 // The lines a full report must still carry: the gap line, the AI answers and kits, the switch's lines and the crew's
 // (later runs count proof runs from the crew's lines). Audit gm-2, 14 November 2026: the cap had cut the AI-answer lines.
-export const KEPT_LINE = /^(?:Gap: |Source refresh\. |Meeting coverage |AI answers|AI-answer kits|Switch (?:readiness|route): |Crew (?:lints|checks), |Cold lane: |Recovery plays?:? |Consensus map: |Sentiment counts )/;
+export const KEPT_LINE = /^(?:Gap: |Sends this (?:London )?week: |Forecast: |Source refresh\. |Meeting coverage |AI answers|AI-answer kits|Switch (?:readiness|route): |Crew (?:lints|checks), |Cold lane: |Recovery plays?:? |Consensus map: |Sentiment counts )/;
 // The ported standards' one line each, in shadow beside Control Center's own verdicts (plan section 12).
 export const STANDARD_LINE = /^(?:Guest standard|Visibility standard|Room scoring|Pilot machine|Outreach briefs|Ingest gate|Focus playbooks|Suppression|Places and questions), in shadow: |^(?:guestsShadow|visibilityShadow|roomsShadow|pilotsShadow|briefsShadow|qualifyShadow|playsShadow|suppressionShadow|placesShadow): /;
 
@@ -1423,6 +1424,14 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     // The batch is read but the rows phase never ran (features.rows at the rows version not served): say so, never a silent lane.
     if (askBatch && !rowsRun) holds.push({ reason: 'lane_a_needs_rows', detail: `The week spec he signed turns Lane A on and a batch is filed, but Control Center does not serve the rows phase the asks run in (features.rows at protocol ${ROWS_VERSION}), so no ask was proposed.` });
     if (won) activity.push(winsLine(won));
+    // GET-GOING M5: what this week's step needs, from this engine's own sends and his verdicts, never from an assumed rate.
+    // It shares the sends line, whose sends it is read from, because a report holds 40 lines.
+    if (suppliedContext) {
+      const sendsAt = activity.findIndex(l => SENDS_LINE.test(l));
+      const outlook = forecast({ drafts: suppliedContext.records?.drafts, verdicts: taps?.complete ? taps.meetings : null, target: thisTarget, at, outcomes: capabilities?.features?.mail_outcomes === true });
+      if (sendsAt >= 0) activity[sendsAt] = `${activity[sendsAt]} ${forecastLine(outlook, 499 - activity[sendsAt].length)}`;
+      else activity.push(forecastLine(outlook));
+    }
     // GET-GOING 1.11: Lane A's outcomes, counts only, whenever the lane is on or has drafts on record: drafted, sent, replied, session agreed, paid by ref.
     const askDrafts = Array.isArray(suppliedContext?.records?.drafts) && suppliedContext.records.drafts.some(d => d?.job === ASK_LANE);
     if (suppliedContext && (caps.asks?.on || askDrafts)) {
@@ -1563,12 +1572,14 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     const shownNow = rowsRun ? shownLine(mapped.proposals.filter(p => /^gm[wp]-/.test(p.proposal_id))) : null;
     // 1.20.0: what this run did with Krish's instruction leads, by its id and digest only, never his words.
     const told = instructionWork({ read: directive.instruction, held, rowsRan: !!rowsRun, proposals: mapped.proposals, seen: instructionSeen(recent, directive.instruction.id), last: lastAck(recent, directive.instruction.id), receivedAt: started_at, at: observed_at });
-    activity.unshift(...(told ? [told.activity] : []), ...leadLines(gapNow, [...verdictReading(lateVerdicts(taps, at)), ...backlogReadings(backlog)]), ...(lanesNow ? [lanesNow] : []), ...(shownNow ? [shownNow] : []));
-    // The engine's state (1.20.0), from this repository's own files and this run's numbers, never invented; only where the directive says features.engine_state.
+    // This repository's own state files, read once: the age of the number's last reading leads the report while last week's count is missing.
+    let files = {};
+    try { files = await stateReader(); } catch { files = {}; }
+    const age = readingAge({ now: files?.now, today, missing: goodObjective.availability === 'measured' ? null : goodMissing ?? 'unread' });
+    activity.unshift(...(told ? [told.activity] : []), ...leadLines(gapNow, [...age, ...verdictReading(lateVerdicts(taps, at)), ...backlogReadings(backlog)]), ...(lanesNow ? [lanesNow] : []), ...(shownNow ? [shownNow] : []));
+    // The engine's state (1.20.0), from the same files and this run's numbers, never invented; only where the directive says features.engine_state.
     let stateNow = null;
     if (takesEngineState(directive, REPORT_SCHEMA, capabilities)) {
-      let files = {};
-      try { files = await stateReader(); } catch { files = {}; }
       stateNow = engineState({
         priorities: priorities({ gap, ladder, booked, targets: visibilityTargets(policy), raised: intense.raised.length, starved, starvedRuns: STARVED_RUNS }),
         obsessions: obsessions(northStarText),

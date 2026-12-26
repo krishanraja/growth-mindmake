@@ -1870,6 +1870,66 @@
       "tests": [
         "tests/meeting-coverage.test.mjs"
       ]
+    },
+    {
+      "id": "forecast-floor-ignored",
+      "what": "a rate is stated from too few sends",
+      "file": "src/stages/forecast.mjs",
+      "find": "of >= floor ? hit / of : null",
+      "replace": "of > 0 ? hit / of : null",
+      "tests": [
+        "tests/forecast.test.mjs"
+      ]
+    },
+    {
+      "id": "forecast-fresh-counted",
+      "what": "a send too fresh to have been answered lowers the rate",
+      "file": "src/stages/forecast.mjs",
+      "find": "if (now - sent < SETTLE_DAYS * DAY || now - sent > WINDOW_DAYS * DAY) continue;",
+      "replace": "if (now - sent > WINDOW_DAYS * DAY) continue;",
+      "tests": [
+        "tests/forecast.test.mjs"
+      ]
+    },
+    {
+      "id": "forecast-unserved-counted",
+      "what": "drafts whose outcomes are not served count as unanswered",
+      "file": "src/stages/forecast.mjs",
+      "find": "const booked_rate = outcomes ? rate(",
+      "replace": "const booked_rate = true ? rate(",
+      "tests": [
+        "tests/forecast.test.mjs"
+      ]
+    },
+    {
+      "id": "forecast-need-rounded-down",
+      "what": "the need is rounded down, under what the step takes",
+      "file": "src/stages/forecast.mjs",
+      "find": "Math.ceil(step /",
+      "replace": "Math.floor(step /",
+      "tests": [
+        "tests/forecast.test.mjs"
+      ]
+    },
+    {
+      "id": "forecast-verdicts-ignored",
+      "what": "every booked call is taken as a good meeting",
+      "file": "src/stages/forecast.mjs",
+      "find": "answered ? rate(answered.filter(m => m.good).length, answered.length, VERDICTS_FLOOR) : null",
+      "replace": "1",
+      "tests": [
+        "tests/forecast.test.mjs"
+      ]
+    },
+    {
+      "id": "reading-age-hidden",
+      "what": "an old reading does not say its age",
+      "file": "src/stages/forecast.mjs",
+      "find": "  if (missing === null) return [];",
+      "replace": "  if (missing !== undefined) return [];",
+      "tests": [
+        "tests/forecast.test.mjs"
+      ]
     }
   ]
 }
