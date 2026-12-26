@@ -1,5 +1,10 @@
 # Release state
 
+## A written catch-up that opens on the person is refused (GET-GOING M7), 26 December 2026
+
+- **Built and tested.** `validCatchUp` (src/stages/openings.mjs) refuses a catch-up whose first sentence is about the person, as Krish ruled on 10 December, and holds it as `opens_on_them`. No fixed words change.
+- **Evidence.** tests/openers.test.mjs and one declared mutation.
+
 ## Reply to book, built and off (GET-GOING 1.9, M4a), 26 December 2026
 
 - **Built and tested; writes nothing.** src/stages/replies.mjs reads the served `free_times` and picks two or three 30-minute times a day or more away, one a day, in the person's working hours where their time zone is known and in London time where it is not, and always names the zone. A calendar only part read offers no time.

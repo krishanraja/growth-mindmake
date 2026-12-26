@@ -2120,6 +2120,16 @@
       "tests": [
         "tests/replies.test.mjs"
       ]
+    },
+    {
+      "id": "catchup-opens-on-them",
+      "what": "a written catch-up opens on the person",
+      "file": "src/stages/openings.mjs",
+      "find": "  if (OPENS_ON_THEM.test(parts[0].trim())) return { ok: false, reason: 'opens_on_them' };\n",
+      "replace": "",
+      "tests": [
+        "tests/openers.test.mjs"
+      ]
     }
   ]
 }
