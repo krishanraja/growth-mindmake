@@ -77,6 +77,7 @@
 - **Built and tested; writes nothing.** src/stages/replies.mjs reads the served `free_times` and picks two or three 30-minute times a day or more away, one a day, in the person's working hours where their time zone is known and in London time where it is not, and always names the zone. A calendar only part read offers no time.
 - **The words** passed krish-voice's email check on 26 December 2026. Krish has not read them.
 - **Waits on Control Center:** what kind of reply came in, and an action that answers in the same thread. Neither shape is published (protocol 1.62.0 has neither), so none is guessed.
+- **Overtaken the same day.** Control Center is to write these answers, so this code waits to be removed, not connected (docs/GET-GOING.md M4a).
 - **Evidence.** tests/replies.test.mjs and five declared mutations.
 
 ## The market watch (GET-GOING M9), 26 December 2026
