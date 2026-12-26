@@ -395,6 +395,26 @@ export function countGood(meetings, { start, end }, londonDate) {
   return { total, by_path, held: inWeek.length, unanswered: inWeek.filter(x => x.good === null).length, attributed, pending, unknown, undated, late };
 }
 
+/**
+ * The held meetings still waiting for his verdict more than a day after they
+ * were held (GET-GOING M3), anywhere in the read: { waiting, oldest_days,
+ * floor }. A read that is not whole gives a floor. Null when the meetings are
+ * not served or the clock does not parse: unknown, never zero. Pure.
+ */
+export function lateVerdicts(read, at) {
+  const now = instant(at);
+  if (read?.state !== 'served' || !Number.isFinite(now)) return null;
+  const ages = read.meetings.filter(m => m.good === null).map(m => now - instant(m.held_at)).filter(age => age > DAY_MS);
+  return { waiting: ages.length, oldest_days: ages.length ? Math.floor(Math.max(...ages) / DAY_MS) : null, floor: !read.complete };
+}
+
+/** The same as one of the gap line's readings, or none when it is unknown (the coverage line says why). Counts only. */
+export function verdictReading(late) {
+  if (!late) return [];
+  const { waiting: n, oldest_days: days, floor } = late;
+  return [`${floor ? 'at least ' : ''}${n} held meeting${n === 1 ? '' : 's'} over a day old with no verdict from him${n ? `, the oldest ${days} day${days === 1 ? '' : 's'}` : ''}`];
+}
+
 /** Private activity only. A whole week can sit inside an incomplete 28-day read. */
 export function coverageLine(read, count, weekOf, full = read) {
   const answered = count.held - count.unanswered;
