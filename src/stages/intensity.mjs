@@ -83,6 +83,25 @@ export function gapLine(gap, reason = null) {
   return `Gap: good meetings ${now} of ${say(gap.target)} this week, ${gap.urgency === null ? 'urgency unknown' : `U${gap.urgency}`}, short by ${say(gap.short)}${why}${held}.`;
 }
 
+/** Where the gap line's own words end and the readings behind it begin. The golden reports compare the line without them. */
+export const BEHIND = ' Behind it: ';
+/** The line that carries the readings the first line had no room for. */
+export const BEHIND_LINE = /^Behind the gap: /;
+const LINE_MAX = 500;
+/**
+ * The report's first line: the gap, then the readings behind it (GET-GOING M1), whole ones only and in the order given. A
+ * reading that does not fit in a report line goes whole to a second line, so none is cut or dropped. The asks on his list
+ * carry the gap line alone: a reading that moves every day would change the words he answered. Pure.
+ */
+export function leadLines(gapNow, readings = []) {
+  const first = [], rest = [];
+  for (const r of readings.filter(x => typeof x === 'string' && x)) {
+    const fits = !rest.length && `${gapNow}${BEHIND}${[...first, r].join('; ')}.`.length <= LINE_MAX;
+    (fits ? first : rest).push(r);
+  }
+  return [first.length ? `${gapNow}${BEHIND}${first.join('; ')}.` : gapNow, ...(rest.length ? [`Behind the gap: ${rest.join('; ')}.`] : [])];
+}
+
 /** The policy's intensity block, checked: the keys it raises are bound volume caps whose safer move is down. Else null, and nothing rises. Pure. */
 export function intensityPolicy(policy) {
   const i = policy?.intensity;

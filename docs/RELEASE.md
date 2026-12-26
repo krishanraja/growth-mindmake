@@ -1,5 +1,12 @@
 # Release state
 
+## The backlog behind the gap (GET-GOING M1), 26 December 2026
+
+- **Built and tested, not yet read in a live report.** The report's first line now says, after the gap, for his box and for Jonny's: the drafts waiting, the age of the oldest, the days since the last send and the drafts binned unsent this week (src/stages/sends.mjs `backlogOf`, src/stages/intensity.mjs `leadLines`). Unknown is said as unknown. The asks on Krish's list keep the gap line alone, so their words and digests do not move.
+- **Built and off.** A box over its bound gets no new draft (`backlogStop`, held as `backlog_over_bound`, or `backlog_unread` when the record is not served). Both bounds in config/policy.json are null, so it holds nothing until Krish sets one.
+- **Evidence.** tests/sends.test.mjs and tests/intensity.test.mjs; six declared mutations; every golden report still matches with the new readings set aside, with none re-recorded.
+- **Not claimed:** a live report carrying the readings, a draft sent, or a bound set.
+
 ## Meeting coverage and source refresh, 23 December 2026
 
 [Current status](../NOW.md) · [How to read the report](OPERATIONS.md#meeting-coverage) · [Responsibilities](OWNERS.md) · [Documentation baseline](https://github.com/krishanraja/growth-mindmake/pull/203)

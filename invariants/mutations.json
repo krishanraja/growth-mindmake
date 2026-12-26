@@ -1780,6 +1780,66 @@
       "find": "why: `${cut(lead, WHY_MAX - ROUTE_ANSWERS.length - 1)} ${ROUTE_ANSWERS}`,",
       "replace": "why: cut(`${lead} ${ROUTE_ANSWERS}`, WHY_MAX),",
       "tests": ["tests/divergent.test.mjs"]
+    },
+    {
+      "id": "backlog-oldest-newest",
+      "what": "the age of the newest waiting draft is given as the oldest",
+      "file": "src/stages/sends.mjs",
+      "find": "days(now, Math.min(...made))",
+      "replace": "days(now, Math.max(...made))",
+      "tests": [
+        "tests/sends.test.mjs"
+      ]
+    },
+    {
+      "id": "backlog-binned-unserved-zero",
+      "what": "binned drafts read as a count where mail outcomes are not served",
+      "file": "src/stages/sends.mjs",
+      "find": "binned: outcomes ? binned.length : null",
+      "replace": "binned: binned.length",
+      "tests": [
+        "tests/sends.test.mjs"
+      ]
+    },
+    {
+      "id": "backlog-bound-ignored",
+      "what": "a box over its bound still takes new drafts",
+      "file": "src/stages/sends.mjs",
+      "find": "      held.add(p.proposal_id); stopped += 1;",
+      "replace": "      stopped += 1;",
+      "tests": [
+        "tests/sends.test.mjs"
+      ]
+    },
+    {
+      "id": "backlog-redraft-stopped",
+      "what": "a waiting draft written again is held as if it were new",
+      "file": "src/stages/sends.mjs",
+      "find": " || again.has(p.proposal_id)",
+      "replace": "",
+      "tests": [
+        "tests/sends.test.mjs"
+      ]
+    },
+    {
+      "id": "backlog-unread-empty",
+      "what": "a bound box whose record was not served is read as empty",
+      "file": "src/stages/sends.mjs",
+      "find": "Math.max(0, bound - waiting.length) : 0",
+      "replace": "Math.max(0, bound - waiting.length) : bound",
+      "tests": [
+        "tests/sends.test.mjs"
+      ]
+    },
+    {
+      "id": "lead-reading-dropped",
+      "what": "a reading that does not fit the first line is dropped",
+      "file": "src/stages/intensity.mjs",
+      "find": "(fits ? first : rest).push(r);",
+      "replace": "if (fits) first.push(r);",
+      "tests": [
+        "tests/sends.test.mjs"
+      ]
     }
   ]
 }
