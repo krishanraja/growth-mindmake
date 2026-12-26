@@ -97,7 +97,7 @@ test('the printed outcome gives each missing objective a code, never a sentence'
   assert.equal(missingCode('founder_hours', { outcomes: true }), 'not_recorded_yet');
 });
 
-async function dispatch({ coverage = { complete: true, reason: null }, meetings = [], drafts = [], decisions = [], work_context = null, directive = directiveFixture(), divergent = null }) {
+async function dispatch({ coverage = { complete: true, reason: null }, meetings = [], drafts = [], decisions = [], work_context = null, directive = directiveFixture(), divergent = null, stateReader = async () => ({ getGoing: '', now: '' }) }) {
   const reports = [];
   const cc = {
     recordAttempt: async () => ({ ok: true }), directive: async () => directive,
@@ -107,7 +107,7 @@ async function dispatch({ coverage = { complete: true, reason: null }, meetings 
     postReport: async r => { reports.push(r); return { accepted: true, run_id: r.run_id, payload_sha256: r.payload_sha256, replayed: false }; },
     readReport: async () => { const r = reports.at(-1); if (!r) throw Object.assign(new Error('none'), { status: 404 }); return { accepted: true, run_id: r.run_id, payload_sha256: r.payload_sha256, report: r }; }
   };
-  const result = await runDispatch({ cc, source: async () => ({ hold: { reason: 'none', detail: 'none' } }), policy, registry, mode: 'synthetic', attemptId: 'gma-synthetic-12345678', clock: () => NOW });
+  const result = await runDispatch({ cc, source: async () => ({ hold: { reason: 'none', detail: 'none' } }), policy, registry, mode: 'synthetic', attemptId: 'gma-synthetic-12345678', clock: () => NOW, stateReader });
   return { result, report: reports[0] };
 }
 

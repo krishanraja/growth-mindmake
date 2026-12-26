@@ -80,6 +80,7 @@
   "throughput": {
     "actual": { "file": "src/stages/sends.mjs", "export": "sendCounts", "field": "sent across both boxes over the London week's days", "waiting_field": "waiting" },
     "assumed": { "file": "docs/STRATEGY.md", "phrase": "sends a day between his box and Jonny's", "label": "a working assumption, not a forecast" },
+    "measured": { "file": "src/stages/forecast.mjs", "export": "forecast", "field": "need", "unserved": "null with a reason: not measured yet, never the assumed figure" },
     "first_check": "Before any other constraint, compare drafts actually sent per day with the assumed figure in docs/STRATEGY.md. If drafts sit unsent, the 14-day play is to send the drafts already waiting, proposed as a plan; Krish sends."
   },
   "stall_rule": {
