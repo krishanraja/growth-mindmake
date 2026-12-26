@@ -6,6 +6,12 @@ The dated records of this engine's sessions, newest first. NOW.md names this fil
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-26, to keep the session pack under 36 KB; newest first.
 
+- Krish approved the rule that lets one approval cover a day's exact batch of emails (#217). The daily run can now propose such a batch and carry out the one he approves. It does neither until Control Center switches batches on, and it refuses anyone inside his network or whom Control Center cannot place. (2026-12-26)
+
+## 2026-12-26: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-26, to keep the session pack under 36 KB; newest first.
+
 - The engine no longer reads mindmake.co's key event count as finished briefs when it comes close to the page view count. A rule in Google Analytics makes a false `brief_submit` from every page view. (2026-12-26)
 
 ## 2026-12-26: older NOW.md lines
