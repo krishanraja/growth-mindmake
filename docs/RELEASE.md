@@ -1,5 +1,10 @@
 # Release state
 
+## The call notes session's brief (GET-GOING 2.2, 2.4, M4b), 26 December 2026
+
+- **Written, not scheduled.** docs/CALLS-SESSION.md is the whole brief for a session that will read each held call's notes, take twelve facts and prepare the follow-up for Krish's press. No session exists, and the brief tells one to stop while Control Center has no `report_call` tool.
+- **Waits on Control Center:** that tool, and won deals in this engine's context.
+
 ## A written catch-up that opens on the person is refused (GET-GOING M7), 26 December 2026
 
 - **Built and tested.** `validCatchUp` (src/stages/openings.mjs) refuses a catch-up whose first sentence is about the person, as Krish ruled on 10 December, and holds it as `opens_on_them`. No fixed words change.
