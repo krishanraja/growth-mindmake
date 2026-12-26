@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { coldAction, SIGNAL_LINE } from '../src/stages/cold.mjs';
-import { warmNote, BUILDING_LINE } from '../src/stages/openings.mjs';
+import { warmNote, validCatchUp, BUILDING_LINE } from '../src/stages/openings.mjs';
 import { specificOf } from '../src/stages/rows.mjs';
 import { pitchWords, speakWords, inviteWords, krishInviteWords, krishPitchWords, krishSpeakWords } from '../src/stages/pitches.mjs';
 
@@ -45,6 +45,15 @@ test("a catch-up's fixed opening never opens on them", () => {
     const s = specificOf(c, o);
     if (s) assert.ok(!opensOnThem(s), s);
   }
+});
+
+test('a written catch-up that opens on them is refused, and the same words second are not', () => {
+  const given = { name: 'Robin Example', fact: 'Runs the Example Forum on AI in retail' };
+  const rest = "I'm reaching out because I'm building Mindmake. I thought of you because of the Example Forum. Would you be open to a quick chat?";
+  for (const first of ["Your work on the Example Forum came up, and it's been a while.", "You came to mind, and it's been a while.", "I saw the Example Forum is back, and it's been a while.", "Congratulations on the Example Forum, it's been a while.", "Noticed the Example Forum, and it's been a while."])
+    assert.equal(validCatchUp(`Hi Robin, ${first} ${rest}`, given).reason, 'opens_on_them', first);
+  const kept = validCatchUp(`Hi Robin, It's been a while. ${rest}`, given);
+  assert.ok(kept.ok && !opensOnThem(kept.sentence), kept.reason);
 });
 
 // The ruling covers every email this engine drafts, and the lanes above were the only ones read here until 24 December 2026.

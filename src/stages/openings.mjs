@@ -147,9 +147,11 @@ export function catchUpQuery({ first, fact, last = null, note = '', lean = '' })
 const MONTH_NAMES = 'January February March April May June July August September October November December';
 /** A sentence that tells someone their own career back to them (Krish, 2026-11-06: "Who would do that in real life?"). */
 const RECITES = /^(?:you|you've|you have|you're|your)\s+(?:went|moved|shifted|joined|left|lead|led|run|ran|built|founded|started|spent|took|bring|have been|been|are now|now)\b/i;
+/** A first sentence that opens on the person, by what they did, said or are (Rulings, Krish, 2026-12-10). The fact about them stands second. */
+const OPENS_ON_THEM = /^(?:you|your|you['’](?:ve|re)|congrat(?:s|ulations)|(?:i\s+)?(?:saw|noticed|spotted|read|heard|hear|see|loved|enjoyed|came\s+across)|i\s+hope)\b/i;
 
 /**
- * The model's catch-up, read by fixed rules: three to five sentences, at most
+ * The model's catch-up, read by fixed rules: never opens on the person, three to five sentences, at most
  * 85 words, says it has been a while, says why he is writing, says why he
  * thought of them, ends asking for a quick chat, no sentence that tells them
  * their career, no dash, link, praise or research word, and no name or number
@@ -168,6 +170,7 @@ export function validCatchUp(text, { name = '', fact = '', last = '' } = {}) {
   if (!/\bthought of you\b|\byou came to mind\b|\bmade me think of you\b/i.test(s)) return { ok: false, reason: 'no_why_you' };
   if (!/\b(?:reaching out|writing|getting in touch|the reason)\b/i.test(s)) return { ok: false, reason: 'no_why_now' };
   if (!/\b(?:quick|short)\s+(?:chat|call)\b[^.]*\?\s*$/i.test(s)) return { ok: false, reason: 'no_ask' };
+  if (OPENS_ON_THEM.test(parts[0].trim())) return { ok: false, reason: 'opens_on_them' };
   if (parts.some(x => RECITES.test(x.trim()))) return { ok: false, reason: 'recites_career' };
   if (PRAISE.test(s)) return { ok: false, reason: 'praise' };
   if (/\b(?:suggests|role unknown|named contact|already replied|suppress|card|score|record|research|profile|database|ICP|our data|venture)\b/i.test(s)) return { ok: false, reason: 'research_words' };
