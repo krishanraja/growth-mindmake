@@ -24,7 +24,7 @@ Apply the canonical personal harness and krish-principles, then strategy-brief, 
 
 ## Rulings
 
-Each is in docs/RULINGS.md word for word, with his quotes; a line here says what it binds and never replaces the record. A new ruling goes there and gets a line here in the same change.
+Each is in docs/RULINGS.md word for word, with his quotes; a line here says what it binds and never replaces the record. No line moves a wall unless it says so. A new ruling goes there and gets a line here in the same change.
 
 - Approved execution (Ruling, Krish, 2026-10-22): he approves the exact finished external action, and only then may the shared Control Center executor run a supported route and verify it; a network tier, plan approval or prepared draft is never send authority.
 - The five rows and signals (Rulings, Krish, 2026-10-26): this engine owns who to reach, the rank, the words, the channel and the learning, ranks by how far his name travels, reads Mindmake's canon live each run, and never sends a row action itself.
@@ -58,20 +58,20 @@ Each is in docs/RULINGS.md word for word, with his quotes; a line here says what
 - Codex starts only through codex_thread (Ruling, Krish, 2026-11-15): a Codex card runs through scripts/codex_thread.mjs (open, send, read), never the Codex plugin's server; a failure to start is reported in one line, never worked around.
 - Call prep reaches him on the meeting in Pipeline (Ruling, Krish, 2026-11-15): the engine writes it the day before each booked meeting, and it stays in shadow until Control Center serves `features.call_prep`.
 - The morning drafts' check: untraced claims hold, length only counts (Ruling, Krish, 2026-11-15): an untraced name, number or quotation holds an email for his box from the start; over 80 words is only counted until he has read a week of counts.
-- Nothing from outside is named (Ruling, Krish, 2026-11-15): the engine's code, rules and words are its own, and from 15 November no file, comment, test, commit or document names an outside source for them; no wall moves.
-- Cold email: one click or STOP deletes the address (Rulings, Krish, 2026-11-15): every cold email carries a one-click opt-out and a STOP reply that purge the address permanently, and waits until Control Center serves exactly the approved footer; the rest is in docs/RULINGS.md; no wall moves.
-- Warmer pitches and drafts (Rulings, Krish, 2026-11-16): Jonny's speaking pitches show www.krishraja.com and mindmake.co; every draft is sincere, helpful, laid-back, confident, personable and respectful, with real conviction; unsent Gmail drafts are redrafted under their own ids; no wall moves.
-- The lead generation plan of 16 November (Rulings, Krish, 2026-11-16): volume sized to his 20 minutes a day; meetings first; guest seats only; $59 kits a public-price carve-out; interest gets a tailored proposal for his review; each run reports what became of the drafts (docs/STRATEGY.md); no wall moves.
-- Who decides: the mission thesis (Rulings, Krish, 2026-11-17): the thesis is "AI makes strong judgement stronger and weak judgement weaker. Mindmake builds the strong kind.", argued with evidence from docs/EVIDENCE.md in every lead, opening, pitch and proposal; the first lead magnet is "Who decided?"; no wall moves.
+- Nothing from outside is named (Ruling, Krish, 2026-11-15): the engine's code, rules and words are its own, and from 15 November no file, comment, test, commit or document names an outside source for them.
+- Cold email: one click or STOP deletes the address (Rulings, Krish, 2026-11-15): every cold email carries a one-click opt-out and a STOP reply that purge the address permanently, and waits until Control Center serves exactly the approved footer.
+- Warmer pitches and drafts (Rulings, Krish, 2026-11-16): Jonny's speaking pitches show www.krishraja.com and mindmake.co; every draft is sincere, helpful, laid-back, confident, personable and respectful, with real conviction; unsent Gmail drafts are redrafted under their own ids.
+- The lead generation plan of 16 November (Rulings, Krish, 2026-11-16): volume sized to his 20 minutes a day; meetings first; guest seats only; $59 kits a public-price carve-out; interest gets a tailored proposal for his review; each run reports what became of the drafts (docs/STRATEGY.md).
+- Who decides: the mission thesis (Rulings, Krish, 2026-11-17): the thesis is "AI makes strong judgement stronger and weak judgement weaker. Mindmake builds the strong kind.", argued with evidence from docs/EVIDENCE.md in every lead, opening, pitch and proposal; the first lead magnet is "Who decided?".
 - "Who decided?" is locked (Rulings, Krish, 2026-11-18): the free offer.
-- The 2-minute AI upgrade toolkit (Rulings, Krish, 2026-11-19): the audit is "Measure your AI judgement"; the two lead magnets cross-offer and the page layout is as docs/RULINGS.md records it; no wall moves.
-- Parts of your AI brain (Ruling, Krish, 2026-11-17): the $59 kits are parts of a leader's AI brain, plainly named (docs/RULINGS.md); six operational parts are held back; never standalone tools; sold at mindmake.co/brain-modules, one alone a brain module; no wall moves.
-- His former employer is never named (Ruling, Krish, 2026-11-18): nothing in his name or Jonny's names it; a kept proof says "a national media group"; a draft naming it holds as `former_employer_named`; no wall moves.
-- Brain module checkout, codes and install (Rulings, Krish, 2026-11-20): the checkout, the two permanent MAKEMYMINDUP codes and the Claude Desktop install path, as docs/RULINGS.md records them; no wall moves.
-- The makeyourmindup codes are for the member's own address (Ruling, Krish, 2026-11-20): a free code works only for an address on the loaded Substack member list, paid or founding for MAKEMYMINDUP and founding for MAKEMYMINDUP-FOREVER, and MAKEMYMINDUP is one use per person; no wall moves.
-- Codex uses the newest models, in a stated order (Ruling, Krish, 2026-11-20): Codex's own model list is the truth and is re-read at every dispatch; heavy work pins `gpt-6.2-astra`, and docs/codex/TASK-CARD.md orders the rest; no wall moves.
+- The 2-minute AI upgrade toolkit (Rulings, Krish, 2026-11-19): the audit is "Measure your AI judgement"; the two lead magnets cross-offer on one page layout.
+- Parts of your AI brain (Ruling, Krish, 2026-11-17): the $59 kits are parts of a leader's AI brain, plainly named; six operational parts are held back; never standalone tools; sold at mindmake.co/brain-modules, one alone a brain module.
+- His former employer is never named (Ruling, Krish, 2026-11-18): nothing in his name or Jonny's names it; a kept proof says "a national media group"; a draft naming it holds as `former_employer_named`.
+- Brain module checkout, codes and install (Rulings, Krish, 2026-11-20): the checkout, the two permanent MAKEMYMINDUP codes and the Claude Desktop install path.
+- The makeyourmindup codes are for the member's own address (Ruling, Krish, 2026-11-20): a free code works only for an address on the loaded Substack member list, paid or founding for MAKEMYMINDUP and founding for MAKEMYMINDUP-FOREVER, and MAKEMYMINDUP is one use per person.
+- Codex uses the newest models, in a stated order (Ruling, Krish, 2026-11-20): Codex's own model list is the truth and is re-read at every dispatch; heavy work pins `gpt-6.2-astra`, and docs/codex/TASK-CARD.md orders the rest.
 - Maven is free workshops for lead generation only (Ruling, Krish, 2026-11-18): each lesson closes on the media channel or the lead magnet.
-- The insight desk (Rulings, Krish, 2026-11-24): the ai-harness `insight-desk` skill, a thin adapter here; an idea is a plan, never a send; no wall moves.
+- The insight desk (Rulings, Krish, 2026-11-24): the ai-harness `insight-desk` skill, a thin adapter here; an idea is a plan, never a send.
 - Plain words about the number (Rulings, Krish, 2026-12-25): the gap, then the next step; a new plan is "a new route to the number"; never a grading word; no target, fact or wall moves.
 
 ## Consult divergent-thinker at will
