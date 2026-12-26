@@ -38,7 +38,7 @@ import { morningQa, morningHolds, morningLengthLine, engineVocabulary } from './
 import { replyTimesCount } from './stages/replies.mjs';
 import { batchable, batchCounts } from './stages/batch.mjs';
 import { moneyCounts, moneyLine } from './stages/moneypath.mjs';
-import { forecast, forecastLine, readingAge } from './stages/forecast.mjs';
+import { forecast, forecastLine, forecastField, readingAge, readingDays, staleHold, takesForecast, FORECAST_VERSION } from './stages/forecast.mjs';
 import { SENDS_LINE, sendCounts, sendsLine, backlogOf, backlogReadings, backlogStop } from './stages/sends.mjs';
 import { tapsWait, readWait, readReason, draftsWait, canonHoldDetail, canonWait, placeWaits, WAIT_PREFIXES } from './stages/waits.mjs';
 import { callPreps, callPrepLine, takesCallPrep, callPrepField, callPrepAnswer, CALL_PREP_VERSION, CALL_PREP_MAX } from './stages/callprep.mjs';
@@ -574,10 +574,12 @@ export function buildReport({ run_id, mode, observed_at, source, status, objecti
   if (preps) version = laterVersion(version, CALL_PREP_VERSION);
   // 1.39.0: a cold email action (its `cold.source_line`) is refused in an older report, so one raises the report to it (GET-GOING 1.3).
   if (Array.isArray(proposals) && proposals.some(isColdProposal)) version = laterVersion(version, COLD_VERSION);
+  // 1.62.0: a forecast on an objective, or an old reading's hold, is refused in an older report, so either raises the report to it.
+  if (objectives.some(o => o.forecast) || holds.some(h => h.reason === 'reading_stale')) version = laterVersion(version, FORECAST_VERSION);
   const body = {
     schema_version: version, engine_id: ENGINE_ID, product_slug: PRODUCT_SLUG, run_id, mode, observed_at, source, status,
     objectives, activity: fitActivity(activity).map(line => ({ line: cut(line, 500), evidence_url: null })),
-    proposals, events, holds: fitHolds(holds).map(h => ({ reason: cut(h.reason, 200), detail: h.detail === null || h.detail === undefined ? null : cut(h.detail, 1000) })),
+    proposals, events, holds: fitHolds(holds).map(h => ({ reason: cut(h.reason, 200), detail: h.detail === null || h.detail === undefined ? null : cut(h.detail, 1000), ...(h.reason === 'reading_stale' ? { objective_key: h.objective_key, age_days: h.age_days } : {}) })),
     // 1.10.0: where each unanswered meeting came from, only when there is one to say.
     ...(origin_candidates?.length ? { origin_candidates } : {}),
     // 1.10.0: its own pending plans it takes back, only when there is one.
@@ -1427,11 +1429,13 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     // The batch is read but the rows phase never ran (features.rows at the rows version not served): say so, never a silent lane.
     if (askBatch && !rowsRun) holds.push({ reason: 'lane_a_needs_rows', detail: `The week spec he signed turns Lane A on and a batch is filed, but Control Center does not serve the rows phase the asks run in (features.rows at protocol ${ROWS_VERSION}), so no ask was proposed.` });
     if (won) activity.push(winsLine(won));
+    let outlookNow = null;
     // GET-GOING M5: what this week's step needs, from this engine's own sends and his verdicts, never from an assumed rate.
     // It shares the sends line, whose sends it is read from, because a report holds 40 lines.
     if (suppliedContext) {
       const sendsAt = activity.findIndex(l => SENDS_LINE.test(l));
       const outlook = forecast({ drafts: suppliedContext.records?.drafts, verdicts: taps?.complete ? taps.meetings : null, target: thisTarget, at, outcomes: capabilities?.features?.mail_outcomes === true });
+      if (takesForecast(capabilities, REPORT_SCHEMA, 'forecast')) outlookNow = forecastField({ outlook, count: thisWeekCount, from: thisWeek.start, to: addDays(thisWeek.end, -1) });
       if (sendsAt >= 0) activity[sendsAt] = `${activity[sendsAt]} ${forecastLine(outlook, 499 - activity[sendsAt].length)}`;
       else activity.push(forecastLine(outlook));
     }
@@ -1538,7 +1542,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     }
     const observed_at = clock();
     const objectives = [
-      goodObjective,
+      outlookNow ? { ...goodObjective, forecast: outlookNow } : goodObjective,
       ...bookingObjectives({ booked, thisWeek, at, midnight: londonMidnight, addDays, londonDate, timezone: TIMEZONE }),
       ...(outcomes ? outcomeScorecard(outcomes, observed_at) : objectiveReadings({ at: observed_at, activatedOn }))
     ].slice(0, 20);
@@ -1589,7 +1593,10 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     // This repository's own state files, read once: the age of the number's last reading leads the report while last week's count is missing.
     let files = {};
     try { files = await stateReader(); } catch { files = {}; }
-    const age = readingAge({ now: files?.now, today, missing: goodObjective.availability === 'measured' ? null : goodMissing ?? 'unread' });
+    const reading = { now: files?.now, today, missing: goodObjective.availability === 'measured' ? null : goodMissing ?? 'unread' };
+    const age = readingAge(reading), stale = takesForecast(capabilities, REPORT_SCHEMA, 'reading_stale') ? staleHold(readingDays(reading), goodObjective.key) : null;
+    // First, so a full report never drops it.
+    if (stale) holds.unshift(stale);
     activity.unshift(...(told ? [told.activity] : []), ...leadLines(gapNow, [...age, ...verdictReading(lateVerdicts(taps, at)), ...backlogReadings(backlog)]), ...(lanesNow ? [lanesNow] : []), ...(shownNow ? [shownNow] : []));
     // The engine's state (1.20.0), from the same files and this run's numbers, never invented; only where the directive says features.engine_state.
     let stateNow = null;

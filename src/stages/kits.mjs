@@ -9,6 +9,11 @@
  * and a test holds that. Switching it on is his ruling first, then one call in
  * src/dispatch.mjs.
  *
+ * The pages to declare will come from mindmake.co/.well-known/answers.json,
+ * each matched to a kit by its exact question, since the list carries no
+ * `query_id`. An entry with no `shipped_at` is skipped, and a page no kit
+ * asked for is never declared: none of the first 13 pages there was.
+ *
  * A kit's words may go to him in the private ask. They never go in a report
  * line, a log or a file: `kitAsk` hands back a count for those. Pure.
  */
