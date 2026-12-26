@@ -15,7 +15,7 @@
 
 This repository is public. Examples here are invented or fixed text from the code. Real people, addresses and drafts stay in Control Center.
 
-Two commands do most of the work on a pull request. `npm test` runs every test. `npm run mutate` breaks 187 rules one at a time and fails if any break goes unnoticed. [Auto-merge](../.github/workflows/auto-merge.yml) merges Krish's own pull requests and the Actions bot's as soon as every check is green, so a weak check lets a bad line reach him the next morning.
+Two commands do most of the work on a pull request. `npm test` runs every test. `npm run mutate` breaks each rule listed in `invariants/mutations.json`, one at a time, and fails if any break goes unnoticed. [Auto-merge](../.github/workflows/auto-merge.yml) merges Krish's own pull requests and the Actions bot's as soon as every check is green, so a weak check lets a bad line reach him the next morning.
 
 ## The parts
 
@@ -159,9 +159,9 @@ The build steps and their checks are in [GET-GOING.md](GET-GOING.md). [OWNERS.md
 | 19 December | Green runs while three lanes stood still | `tests/momentum.test.mjs` and the momentum line in every run |
 | 23 December | A meeting delivered twice could count twice | `tests/meeting-coverage.test.mjs` |
 | 24 December | Seven rules on a written sentence could be deleted with every test still green: praise, research words, a new number, a broken sentence, length, no reason to write, and hearsay | `tests/openings.test.mjs` and 29 new breaks in `npm run mutate` |
-| 24 December | A written catch-up that opens on the person passes this engine's own rules | no check yet |
-| 24 December | Every note to a public commenter opens "Saw your comment", ruled out on 10 December (`src/stages/signals.mjs`) | no check yet |
-| 24 December | A partner email to an AI trainer opens on what their company does (`src/stages/rows.mjs`) | no check yet |
+| 24 December | A written catch-up that opens on the person passes this engine's own rules | `tests/openers.test.mjs` and a break in `npm run mutate` |
+| 24 December | Every note to a public commenter opens "Saw your comment", ruled out on 10 December (`src/stages/signals.mjs`) | `tests/openers.test.mjs` |
+| 24 December | A partner email to an AI trainer opens on what their company does (`src/stages/rows.mjs`) | `tests/openers.test.mjs` |
 | 25 December | The ask for a new plan was titled a "recovery play", and a long idea could cut off the line saying nothing is sent | `tests/divergent.test.mjs` and five new breaks in `npm run mutate` |
 
 ## Open

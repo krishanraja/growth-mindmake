@@ -62,7 +62,7 @@ export function kitAsk({ standing, decisions, proposals = [], live = [], expires
   const proposal = {
     proposal_id: id,
     title: cut(`${update ? 'Update' : 'Write'} one Mindmake page to answer: ${kit.question}`, 160),
-    why: cut(`Buyers ask AI assistants this question, and the answers do not name Mindmake first. ${update ? 'A clearer page on mindmake.co' : 'One page on mindmake.co'} that answers it in its first sentence is the best-placed page to change that, by answers-engine's ranking. Yes means this engine prepares the page's words for you to read. Nothing is published without a separate yes.`, 1000),
+    why: cut(`Buyers ask AI assistants this question, and the answers do not name Mindmake first. ${update ? 'A clearer page on mindmake.co' : 'One page on mindmake.co'} that answers it in its first sentence is the best-placed page to change that, by answers-engine's ranking. Yes means a session in the mindmake repository is to write the page for you to read. This engine does not start that session. Nothing is published without a separate yes.`, 1000),
     kind: 'advice', wall: 'strategy', stage: 'plan', parent_proposal_id: null, objective_key: 'good_meetings',
     exact_payload: payload,
     close_condition: { event: 'answer_kit_answered', reference: `kit:${id.slice(KIT_PREFIX.length)}` },
