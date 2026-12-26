@@ -162,3 +162,14 @@ test('the dispatch reports the tracking line to Control Center, never as an obje
   assert.equal(JSON.stringify(reports[0]).includes('G-SYNTHETIC0'), false, 'nor in the report');
   assert.equal(readDirective(directiveFixture({ web_analytics })).tracking.health.verdict, 'tag_missing');
 });
+
+test('the key event check stays failed while Control Center marks the newest day, and then reads only the days after the mark', () => {
+  const rows = [row(28, 'google / organic', 10, 1), row(27, 'google / organic', 10, 10)];
+  const daily = [{ date: day(27), sessions: 10, pageviews: 40, key_events: null }, { date: day(28), sessions: 10, pageviews: 40, key_events: 1 }];
+  const key = before => audit({ rows, daily, key_events_unusable: { reason: 'pages', before } }).find(x => x.id === 'tracking.key_event');
+  assert.equal(key(null).state, 'fail');
+  assert.equal(key(day(29)).state, 'fail');
+  const after = key(day(28));
+  assert.equal(after.state, 'pass');
+  assert.match(after.evidence, /^1 key events across 10 sessions/, 'a marked day is left out, never counted and never zero');
+});

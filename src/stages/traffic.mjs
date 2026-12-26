@@ -59,6 +59,16 @@ export function keyEventsUsable(daily) {
 }
 
 /**
+ * Control Center's own mark that key events are not what they are named for (`key_events_unusable: { reason, before }`): a function
+ * that says whether a day's figure may be used. Every day may without the mark, none with no readable `before`, else those from it on. Pure.
+ */
+export function keyDayUsable(block) {
+  const mark = block?.key_events_unusable;
+  if (mark === undefined || mark === null) return () => true;
+  return typeof mark.before === 'string' && DAY.test(mark.before) ? date => date >= mark.before : () => false;
+}
+
+/**
  * The directive's web_analytics block for mindmake.co, or null when it is not
  * there. Only the source and landing rows are read; the measurement id is
  * never kept, so it can never be printed. Pure.
@@ -69,7 +79,9 @@ export function readWeb(block) {
   const rows = (Array.isArray(block.rows) ? block.rows : [])
     .filter(r => r && DAY.test(r.date) && ['source_medium', 'landing_page'].includes(r.dim_type) && typeof r.value === 'string' && Number.isFinite(r.sessions))
     .map(r => ({ date: r.date, dim_type: r.dim_type, value: r.value, sessions: r.sessions, key_events: Number.isFinite(r.key_events) ? r.key_events : 0 }));
-  return { through, rows, keys_usable: keyEventsUsable(block.daily), complete: block.coverage.complete === true, reason: typeof block.coverage.reason === 'string' ? block.coverage.reason.slice(0, 300) : null, consent_gated: block.consent_gated === true };
+  // The two weeks the line compares must both be usable; a day Control Center marked is never read as zero.
+  const keysUsable = through && !keyDayUsable(block)(shift(through, -13)) ? false : keyEventsUsable(block.daily);
+  return { through, rows, keys_usable: keysUsable, complete: block.coverage.complete === true, reason: typeof block.coverage.reason === 'string' ? block.coverage.reason.slice(0, 300) : null, consent_gated: block.consent_gated === true };
 }
 
 const shift = (day, n) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };

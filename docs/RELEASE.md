@@ -14,6 +14,7 @@
 - **What was wrong.** A rule in the Google Analytics property makes a `brief_submit` from every page view, so the key event count is not a count of finished briefs. The site's own code is right. Deleting the rule is Krish's, and is on his list.
 - **What changed.** Where key events come close to page views, the tracking check fails and says the count is not usable, and the traffic line gives no figure for them. With no page views to compare, they are unknown. Half of page views is the line, a choice and not a benchmark.
 - **The forecast** reads no figure from Analytics, before or after this.
+- **Control Center's own mark (same day).** It now serves `web_analytics.key_events_unusable` and leaves the marked days blank in the daily totals, which would have left this check nothing to compare while the rows still carried the false counts. Both readers now follow the mark: no marked day is counted, and none is read as zero.
 
 ## The notes to a commenter and to an AI trainer open on Krish's own line (GET-GOING M7), 26 December 2026
 
