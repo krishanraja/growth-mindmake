@@ -2025,7 +2025,7 @@
       "id": "money-extra-field",
       "what": "a record carrying more than counts is read",
       "file": "src/stages/moneypath.mjs",
-      "find": " || Object.keys(v).sort().join() !== FIELDS",
+      "find": " || !FIELDS.includes(Object.keys(v).sort().join())",
       "replace": "",
       "tests": [
         "tests/moneypath.test.mjs"
@@ -2409,6 +2409,16 @@
       "replace": "false",
       "tests": [
         "tests/kits.test.mjs"
+      ]
+    },
+    {
+      "id": "money-own-date-refused",
+      "what": "A count that carries its own date is not read",
+      "file": "src/stages/moneypath.mjs",
+      "find": ", 'as_of,availability,current,direction,previous,reason'];",
+      "replace": "];",
+      "tests": [
+        "tests/moneypath.test.mjs"
       ]
     }
   ]

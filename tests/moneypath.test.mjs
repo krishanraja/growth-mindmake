@@ -16,9 +16,9 @@ test('nothing is read or said until Control Center serves the counts', () => {
 });
 
 test('counts and direction are said in one kept line', () => {
-  assert.equal(line(measured(2, 1, 'up'), measured(1, 1, 'level')), 'Money path: 2 brain module sales in the last 28 days, up from 1 the 28 days before; 1 retainer running now, the same as 28 days ago. Counts only.');
+  assert.equal(line(measured(2, 1, 'up'), measured(1, 1, 'level')), 'Money path: 2 brain module sales in the last four finished weeks, up from 1 the four weeks before; 1 retainer running now, the same as 28 days ago. Counts only.');
   assert.ok(MONEY_LINE.test(line(measured(0, 3, 'down'))) && KEPT_LINE.test(line(measured(0, 3, 'down'))));
-  assert.match(line(measured(0, 3, 'down')), /0 brain module sales in the last 28 days, down from 3/, 'a measured zero is a zero');
+  assert.match(line(measured(0, 3, 'down')), /0 brain module sales in the last four finished weeks, down from 3/, 'a measured zero is a zero');
 });
 
 test('a count that was not measured is not known, never none', () => {
@@ -26,6 +26,11 @@ test('a count that was not measured is not known, never none', () => {
   assert.match(moneyLine(moneyCounts({ records: {} }, ON)), /not known \(misshapen\)/);
   for (const bad of [measured(-1, 0, 'down'), measured(1.5, 0, 'up'), measured(null, 0, 'down'), measured('2', 1, 'up')]) assert.equal(moneyCounts(served(bad), ON).module_sales.current, null);
   assert.equal(moneyCounts(served(measured(2, null, 'unknown')), ON).module_sales.direction, 'unknown');
+});
+
+test('the shape Control Center serves, each count with its own date, is read', () => {
+  const live = served({ ...measured(2, 1, 'up'), as_of: '2027-01-11T00:00:00.000Z' }, { ...missing, reason: 'no_record_of_retainers', as_of: null });
+  assert.equal(moneyLine(moneyCounts(live, ON)), 'Money path: 2 brain module sales in the last four finished weeks, up from 1 the four weeks before; retainers not known (no record of retainers). Counts only.');
 });
 
 test('a record carrying anything beyond the counts is not read, and a direction that disagrees is not repeated', () => {
