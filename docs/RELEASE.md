@@ -1,5 +1,13 @@
 # Release state
 
+## Three faults in the morning drafts, 27 December 2026
+
+- **An address from an old job.** Nothing compared the address on file with where the person works now. Control Center serves the website of each address, so one that is not their current company's own now leaves the route before any stage reads it (`withoutOldEmployer`). The run counts them as `address_elsewhere`. WhatsApp and X stay open, a missing company or website proves nothing, and an address they left themselves stays. It reads names, so a brand whose address is its parent's can be held wrongly.
+- **A newsletter written to as a fund.** The letters "VC" anywhere in a name counted as an investor. Now they must end the name, and a company the record calls a newsletter, a show, an agency or a community is never a fund (`fundOf`). Its owner is still "the founders you back" when the record says they invest.
+- **A newsroom decision for a company with no newsroom.** The topic came from the person's career, and a used-up list borrowed from every trade. A decision about one line of business now needs the company to be in it, and nothing is borrowed from another trade (`decisionTopic`, `pickUnused`).
+- **Not changed.** The sentence most of those drafts share waits for Krish's choice of words. No draft in his Gmail was touched.
+- **Evidence.** tests/suppression.test.mjs and tests/fresh.test.mjs, with three deliberate breaks. A live run is still to be read.
+
 ## New shows and stages keep their places in the research round, 27 December 2026
 
 - **What was wrong.** With the pool standing still, each run built two searches for new podcasts and stages and then cut both, because other requests filled its twenty places. Most of those only read a stored answer again. The day's searches were barely used. The last of these searches ran on 9 November 2026.

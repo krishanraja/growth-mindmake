@@ -177,6 +177,29 @@ test('a partner email names a fund only when it is one, and a catch-up uses the 
   assert.equal(specificOf({ who: 'Leads strategy at Example Co.' }, { why: ['Ask about the shift from running two agencies to leading commerce at Example Co.'] }), "I'd like to hear about the shift from running two agencies to leading commerce at Example Co.");
 });
 
+// Drafts of 27 December 2026: a newsletter was given a portfolio, and a security firm a newsroom to run.
+test('a newsletter has no portfolio, and a decision about a line of business goes only to a company in it', async () => {
+  const { backsFounders, decisionTopic, pickUnused, DECISIONS, INDUSTRY } = await import('../src/stages/rows.mjs');
+  const record = ['Early-stage investor and writer running The Example VC Letter (a large newsletter for founders).'];
+  assert.equal(fundOf('The Example VC Letter', record), '');
+  assert.equal(fundOf('The Example VC Letter', []), '', 'the letters VC inside a name are no fund');
+  assert.equal(fundOf('Example Capital', ['Writes the newsletter Example Capital.']), '', 'whatever its name says');
+  assert.equal(fundOf('Example VC', []), 'Example VC');
+  assert.equal(fundOf('Example Capital', ['Partner at Example Capital, a seed fund, who also writes a newsletter.']), 'Example Capital');
+  assert.equal(backsFounders('', record), true, 'they still back founders themselves');
+  assert.equal(decisionTopic('media', { company: 'Example Security', sector: 'cyber_vendor', texts: ['Leads growth at Example Security, with earlier roles in media.'] }), 'leadership');
+  assert.equal(decisionTopic('media', { company: 'Example League', texts: ['Runs Example League, a sports media venture.'] }), 'media');
+  assert.equal(decisionTopic('media', { company: 'Example Nine', sector: 'media' }), 'media');
+  assert.equal(decisionTopic('retail', { backer: true, company: 'Example Capital' }), 'venture', 'their founders, not their own shop');
+  assert.equal(decisionTopic('finance', { company: 'Example Security' }), 'finance', 'every business has a finance team');
+  assert.equal(decisionTopic(null, { company: 'Example Security' }), null);
+  // With its own lists used up, a topic never borrows another trade's decision.
+  const used = new Set(), given = [];
+  for (let d; (d = pickUnused(DECISIONS, 'finance', used));) given.push(d);
+  assert.ok(given.length > DECISIONS.finance.length + DECISIONS.leadership.length);
+  assert.deepEqual(given.filter(d => [...INDUSTRY].some(k => DECISIONS[k].includes(d))), []);
+});
+
 // Live read of 6 November, third pass: six of eight partner emails went to operators with no portfolio.
 test('an operator is offered a session for their own leaders, and the grammar holds', async () => {
   const { backsFounders, quotesClosed } = await import('../src/stages/rows.mjs');

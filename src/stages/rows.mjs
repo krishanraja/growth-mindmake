@@ -218,6 +218,46 @@ export function withoutBounced(context) {
   return { ...context, routes: next };
 }
 
+const letters = s => String(s ?? '').normalize('NFKD').replace(/\p{M}+/gu, '').toLowerCase().replace(/&/g, ' and ');
+/**
+ * True when a web address reads as this company's own, or as the person's own site: the company's name, its initials
+ * ("nrl" for a rugby league) or its shortened words ("commbank") in any part before the ending. Pure.
+ */
+export function domainIsTheirs(domain, company, name = '') {
+  const labels = letters(domain).split('.').slice(0, -1).map(l => l.replace(/[^a-z0-9]+/g, '')).filter(l => l.length >= 2 && !/^(?:com|co|org|net|gov|edu|ac)$/.test(l));
+  const words = letters(company).replace(/['\u2019]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
+  const main = words.filter(w => !['the', 'of', 'and', 'for', 'ltd', 'limited', 'inc', 'plc', 'llc', 'pty', 'group', 'company'].includes(w));
+  const joined = words.join(''), initials = [words, main].map(w => w.map(x => (/^\d/.test(x) ? x : x[0])).join('')).filter(i => i.length >= 2);
+  const surname = letters(name).split(/[^a-z]+/).filter(w => w.length >= 4).at(-1);
+  // The label made only of the opening letters of the company's words, in their order: "com" and "bank".
+  const built = (label, from = 0) => !label || main.slice(from).some((w, i) => [...w].some((_, n) => n >= 2 && label.startsWith(w.slice(0, n + 1)) && built(label.slice(n + 1), from + i + 1)));
+  return labels.some(l => l === joined || (l.length >= 3 && joined.includes(l)) || (main[0]?.length >= 3 && l.startsWith(main[0])) || (joined.length >= 6 && l.startsWith(joined.slice(0, 6))) || main.some(w => w.length >= 4 && l.includes(w)) || initials.some(i => l === i || (i.length >= 3 && (l.startsWith(i) || l.endsWith(i))))
+    || (l.length >= 4 && built(l)) || (surname && l.includes(surname)));
+}
+/**
+ * The context with an address at a former employer out of its person's route: Control Center serves the website of the
+ * address it holds (`contacts.company_domain`), and one that is not their current company's own is most likely an old job's.
+ * The route is marked `email_elsewhere`, so it is counted and never looked up again (Control Center files a found address
+ * only for a contact with none). Someone who left the address themselves (`brief_takers`) keeps it, and so does a record
+ * with no company or no website: nothing is concluded from a gap. Pure.
+ */
+export function withoutOldEmployer(context) {
+  const routes = context?.routes;
+  if (!routes || typeof routes !== 'object') return context;
+  const gave = briefTakers(context) ?? new Set(), next = { ...routes };
+  let changed = false;
+  const people = [context.network, context.quiet_ties, context.amplifier_candidates, (Array.isArray(context.records?.advisory) ? context.records.advisory : []).map(a => a?.person && { contact_id: a.contact_id, ...a.person })];
+  for (const p of people.flatMap(l => (Array.isArray(l) ? l : []))) {
+    const id = p?.contact_id, domain = p?.contacts?.company_domain, company = p?.current_company ?? p?.contacts?.company;
+    if (typeof id !== 'string' || !['verified', 'unchecked'].includes(next[id]?.email) || gave.has(`contact:${id.toLowerCase()}`)) continue;
+    if (typeof domain !== 'string' || !domain.includes('.') || typeof company !== 'string' || !company.trim()) continue;
+    if (domainIsTheirs(domain, company, p.contacts?.full_name)) continue;
+    next[id] = { ...next[id], email: 'none', email_elsewhere: true };
+    changed = true;
+  }
+  return changed ? { ...context, routes: next } : context;
+}
+
 /** A row's words are up for review once he calls them off this often inside the window (N06). */
 export const PITCH_OFF_REVIEW = Object.freeze({ min: 2, days: 28 });
 /**
@@ -1099,12 +1139,28 @@ export const DECISIONS = {
 };
 /** Kept for the cards: each topic's first decision. */
 export const DECISION = Object.freeze(Object.fromEntries(Object.entries(DECISIONS).map(([k, v]) => [k, v[0]])));
-/** The first option of a topic's list (then the leadership list, then any list) this run has not used, marked used; null when every one is. Pure apart from `used`. */
+/** Topics that are a line of business: their decisions and episodes fit nobody outside it ("which newsroom work"). */
+export const INDUSTRY = new Set(['advertising', 'venture', 'retail', 'media', 'education', 'health']);
+/** The first option of a topic's list (then the leadership list, then any list that fits every business) this run has not used, marked used; null when every one is. Pure apart from `used`. */
 export function pickUnused(table, topic, used) {
-  const order = [...(table[topic] ?? []), ...(table.leadership ?? []), ...Object.values(table).flat()];
+  const order = [...(table[topic] ?? []), ...(table.leadership ?? []), ...Object.entries(table).filter(([k]) => !INDUSTRY.has(k)).flatMap(([, v]) => v)];
   const hit = order.find(o => !used.has(o)) ?? null;
   if (hit) used.add(hit);
   return hit;
+}
+/**
+ * The topic a partner's decision is picked by. One about a line of business stays only where the company itself is in that
+ * business, by its name, its kind on record or what the record calls it ("Example League, a sports media venture"): a career
+ * in media does not make a security firm's leaders run a newsroom. Else founders for someone who backs them, leaders in general
+ * for everyone else. Pure.
+ */
+export function decisionTopic(topic, { backer = false, company = '', sector = null, texts = [] } = {}) {
+  if (!INDUSTRY.has(topic)) return topic;
+  const esc = company.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const called = company ? texts.filter(t => typeof t === 'string').map(t => new RegExp(String.raw`${esc}\s*(?:,\s*an?\s|\(|\sis\san?\s)([^.,;)]{0,80})`, 'iu').exec(t)?.[1]) : [];
+  const re = TOPICS.find(([k]) => k === topic)[1];
+  if ([company, String(sector ?? '').replace(/_/g, ' '), ...called].some(x => x && re.test(x))) return topic;
+  return backer ? 'venture' : 'leadership';
 }
 /** A title as it sits inside a sentence: "Chief Marketing Officer" keeps its capitals, a lower-case one stays as written. */
 const roleIn = title => { const t = clean(title).replace(/[.!?]+$/, ''); return t && t.length <= 60 && !/[|@,;]/.test(t) ? t : ''; };
@@ -1293,6 +1349,8 @@ const BACKED_BY_OTHERS = /\b[\p{L}\d]+-backed\b|\bbacked by\b|\bVC-funded\b/giu;
 export function backsFounders(fund, texts = []) {
   return Boolean(fund) || texts.some(t => typeof t === 'string' && BACKS_FOUNDERS.test(t.replace(BACKED_BY_OTHERS, ' ')));
 }
+/** What a company that writes, talks or advises is called: never a fund. */
+const NO_FUND = String.raw`(?:newsletter|substack|podcast|publication|magazine|blog|media (?:company|brand)|agency|consultancy|community)\b`;
 /**
  * The company a partner email may name as backing founders: an investing firm
  * by its own name ("Northwind Capital", "Fernbrook Ventures"), or one the
@@ -1301,8 +1359,11 @@ export function backsFounders(fund, texts = []) {
  */
 export function fundOf(company, texts = []) {
   if (!company) return '';
-  if (/\b(?:capital|ventures?|partners|fund|funds|vc|investments?|investors?|equity|holdings|angels?|accelerator|combinator|syndicate)\b/i.test(company)) return company;
   const esc = company.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // The record calls it something that holds no portfolio, whatever its name says: "The Example VC Letter (a newsletter)".
+  const called = new RegExp(String.raw`\b${esc}\s*(?:,\s*|\(|\sis\s)[^.,;)]{0,60}\b${NO_FUND}|\b${NO_FUND}[,:]?\s+(?:called\s+)?${esc}\b`, 'iu');
+  if (texts.some(t => typeof t === 'string' && called.test(t))) return '';
+  if (/\b(?:capital|ventures?|partners|fund|funds|investments?|investors?|equity|holdings|angels?|accelerator|combinator|syndicate)\b|\bvc$/i.test(company)) return company;
   const said = new RegExp(String.raw`\b${esc}(?:'s)?\s+(?:portfolio|invests|backs|has backed|funds|fund)\b|\b(?:portfolio of|invests? (?:through|via|with)|partner at)\s+${esc}\b`, 'iu');
   return texts.some(t => typeof t === 'string' && said.test(t)) ? company : '';
 }
@@ -1592,7 +1653,7 @@ export function amplifierRows({ context, weekGoals, canon, files, at, titleMax =
   // A row person with no address is looked up where Control Center records what is found for any contact (features.person_routes).
   const personLooks = [], found = [];
   const lookFor = (id, name, company, rank) => {
-    if (!personRoutes || ['verified', 'unchecked'].includes(routes[id]?.email) || !hasFullName(name)) return;
+    if (!personRoutes || routes[id]?.email_elsewhere || ['verified', 'unchecked'].includes(routes[id]?.email) || !hasFullName(name)) return;
     const base = `email:${id}`;
     const st = lookupState(base, research, { subject: { name }, lane: 'person' });
     if (st.state === 'found') { found.push({ subject_ref: `contact:${id}`, lane: 'person', kind: 'email', address: st.route.address, basis: st.route.basis, source_url: st.route.source_url, request_id: st.request_id }); return; }
@@ -1662,7 +1723,7 @@ export function amplifierRows({ context, weekGoals, canon, files, at, titleMax =
     const record = [c.who, c.hook, c.why_them].filter(x => typeof x === 'string');
     // The words are written after every candidate is ranked, best first, so a decision or an episode goes to the strongest email (below).
     const wordsFor = () => {
-      const decision = ['partner', 'introduce', 'teach'].includes(best.ask) ? pickUnused(DECISIONS, topic, usedDecisions) : null;
+      const decision = ['partner', 'introduce', 'teach'].includes(best.ask) ? pickUnused(DECISIONS, best.ask === 'partner' && best.kind !== 'ai_trainer' ? decisionTopic(topic, { backer: backsFounders(fundOf(company, record), record), company, sector, texts: record }) : topic, usedDecisions) : null;
       const episode = best.ask === 'appear' ? pickUnused(EPISODES, topic, usedEpisodes) : null;
       // Every option used this run: a further email would repeat one, so this one waits for a later run.
       if ((['partner', 'introduce', 'teach'].includes(best.ask) && !decision) || (best.ask === 'appear' && !episode)) return null;

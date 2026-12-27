@@ -2142,6 +2142,36 @@
       ]
     },
     {
+      "id": "address-at-an-old-job",
+      "what": "Someone would be written to at a company they left.",
+      "file": "src/stages/rows.mjs",
+      "find": "if (domainIsTheirs(domain, company, p.contacts?.full_name)) continue;",
+      "replace": "continue;",
+      "tests": [
+        "tests/suppression.test.mjs"
+      ]
+    },
+    {
+      "id": "newsletter-with-a-portfolio",
+      "what": "A newsletter would be written to as a fund with a portfolio.",
+      "file": "src/stages/rows.mjs",
+      "find": "if (texts.some(t => typeof t === 'string' && called.test(t))) return '';",
+      "replace": "",
+      "tests": [
+        "tests/fresh.test.mjs"
+      ]
+    },
+    {
+      "id": "another-trades-decision",
+      "what": "A security firm's leaders would be offered a session on running a newsroom.",
+      "file": "src/stages/rows.mjs",
+      "find": "if (!INDUSTRY.has(topic)) return topic;",
+      "replace": "return topic;",
+      "tests": [
+        "tests/fresh.test.mjs"
+      ]
+    },
+    {
       "id": "sourcing-loses-its-round",
       "what": "Other requests would fill the round and new shows and stages would never be searched for.",
       "file": "src/dispatch.mjs",
