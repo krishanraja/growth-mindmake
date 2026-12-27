@@ -154,6 +154,29 @@ test('suppressionShadow: counts and codes, the context unchanged', () => {
   assert.match(suppressionShadow({ context: {}, canon, at: AT }).line, /^Suppression, in shadow: 0 checks read from 0 answers;/);
 });
 
+test('an address at a company they no longer work for is out of the route, and nothing is concluded from a gap', async () => {
+  const { domainIsTheirs, withoutOldEmployer } = await import('../src/stages/rows.mjs');
+  for (const [domain, company, name] of [['northwind.test', 'Northwind Capital'], ['uk.northwind.test', 'Northwind'], ['nrc.test', 'Northwind Rowing Club'], ['norbank.com.test', 'Northwind Bank', 'x'], ['harbour-freight.test', 'Harbour & Freight'],
+    ['bq.test', 'BQ'], ['northwindinc.test', 'Northwind Automotive'], ['averysample.test', 'Example Council', 'Avery Sample'], ['cafenorte.test', 'Caf\u00e9 Norte']]) assert.equal(domainIsTheirs(domain, company, name), true, `${domain} ${company}`);
+  for (const [domain, company] of [['harbourads.test', 'Example Wrestling League'], ['nine.com.test', 'comparisons.com.test'], ['harbourads.test', 'Freelance']]) assert.equal(domainIsTheirs(domain, company, 'Avery Sample'), false, `${domain} ${company}`);
+  const id = n => `11111111-1111-4111-8111-00000000000${n}`;
+  const person = (n, company, domain) => ({ contact_id: id(n), current_company: company, contacts: { full_name: `Robin Example${n}`, company_domain: domain } });
+  const context = { network: [person(1, 'Example Wrestling League', 'harbourads.test'), person(2, 'Harbour Ads', 'harbourads.test')], quiet_ties: [person(3, 'Example Wrestling League', null)],
+    amplifier_candidates: [person(4, null, 'harbourads.test'), person(5, 'Example Council', 'harbourads.test')], routes: Object.fromEntries([1, 2, 3, 4, 5].map(n => [id(n), { email: 'verified', whatsapp: true }])),
+    records: { brief_takers: [{ contact_id: id(5) }], advisory: [] } };
+  const out = withoutOldEmployer(context);
+  assert.deepEqual([1, 2, 3, 4, 5].map(n => out.routes[id(n)].email), ['none', 'verified', 'verified', 'verified', 'verified'], 'the old job only: a gap proves nothing, and an address they gave themselves stays');
+  assert.deepEqual(out.routes[id(1)], { email: 'none', whatsapp: true, email_elsewhere: true }, 'their other routes stay');
+  assert.equal(context.routes[id(1)].email, 'verified', 'the context given is not changed');
+  assert.equal(withoutOldEmployer({ ...context, network: [], amplifier_candidates: [] }).routes[id(1)].email, 'verified');
+  assert.deepEqual(withoutOldEmployer({ records: {} }), { records: {} });
+  // Never looked up again: Control Center files a found address only for a contact with none.
+  const { amplifierRows } = await import('../src/stages/rows.mjs');
+  const tie = { ...person(1, 'Example Wrestling League', 'harbourads.test'), network_tier: '1_reciprocated', current_title: 'Chief Executive', mindmake_fit: 80, email_last: '2025-01-01', hook: 'Runs a wrestling league across three states.' };
+  const looks = route => amplifierRows({ context: { network: [tie], routes: { [id(1)]: route }, feedback: [], research: [] }, weekGoals: [], canon: {}, files: [], at: '2026-12-27T05:10:00Z', personRoutes: true }).lookups.length;
+  assert.deepEqual([looks({ email: 'none' }), looks({ email: 'none', email_elsewhere: true })], [1, 0]);
+});
+
 test('an opt-out puts the person in never, in every lane, and a bounced address leaves its route (I-03)', async () => {
   const { lessons, refusedBy, mailOutcomes, withoutBounced } = await import('../src/stages/rows.mjs');
   const a = id(31), b = id(32), c = id(33);

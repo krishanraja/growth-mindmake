@@ -13,7 +13,7 @@ import { plan } from './orchestrator.mjs';
 import { enginePlan } from './engine.mjs';
 import { validateStrategicRead, strategicPlan, outcomeScorecard } from './strategy.mjs';
 import { readVoice } from './stages/draft.mjs';
-import { amplifierRows, rankRows, pitchOffReviews, sharedBodies, brokenEmails, shownLine, shownHistory, ROWS, PER_ROW, TITLE_MAX, TITLE_MAX_BRIEF, withoutBounced } from './stages/rows.mjs';
+import { amplifierRows, rankRows, pitchOffReviews, sharedBodies, brokenEmails, shownLine, shownHistory, ROWS, PER_ROW, TITLE_MAX, TITLE_MAX_BRIEF, withoutBounced, withoutOldEmployer } from './stages/rows.mjs';
 import { signalRequests, signalRows, sentimentCounts, sentimentLine } from './stages/signals.mjs';
 import { ownPostRequests, ownPostLine, ownPostsProfile } from './stages/ownposts.mjs';
 import { circleRequests, circlePeople, circleFromNetwork, takesCircle, circleAnswer, CIRCLE_VERSION } from './stages/circle.mjs';
@@ -966,6 +966,8 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, ref
   counts.held = held.length;
   // The cold lane's holds by code, with counts: never a name or an address.
   if (cold) { holds.push(...coldHolds(cold.held)); counts.cold = { ...cold.counts, research_asked: counts.cold_asked ?? 0 }; }
+  const elsewhere = Object.values(ctx?.routes ?? {}).filter(r => r?.email_elsewhere).length;
+  if (elsewhere) holds.push({ reason: 'address_elsewhere', detail: `${elsewhere} ${elsewhere === 1 ? 'person was' : 'people were'} not emailed: the address on file is at another company than the one they work for now.` });
   for (const [reason, count] of tally(held)) holds.push({ reason: holdCode('row', reason), detail: `${count} possible row action${count === 1 ? '' : 's'} held: ${reason.replace(/_/g, ' ')}.` });
   holds.push(...pilotHolds(pilots.held));
   counts.pilots = { ...pilots.counts, asked: pilotAsked };
@@ -1157,7 +1159,8 @@ export async function runDispatch({ cc, source, context = null, policy, registry
       try {
         const supplied = validateStrategicRead(await cc.context(), 'context', clock());
         // A bounced address is out of every route before any stage reads it (ENGINE-PROTOCOL.md, the morning lane).
-        suppliedContext = withoutBounced(supplied);
+        // So is one at a company the person no longer works for.
+        suppliedContext = withoutOldEmployer(withoutBounced(supplied));
         strategicSource = { revision: supplied.source_revision ?? payloadDigest(supplied.records), captured_at: supplied.observed_at };
         liveWorkContext = supplied.work_context ?? null;
         strategic = strategicPlan(supplied, { at: clock(), capacity: policy.limits.recommendations_per_run, allocation: policy.acquisition });
