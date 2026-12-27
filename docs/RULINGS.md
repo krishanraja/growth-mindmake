@@ -345,6 +345,8 @@ He then chose, from the mission brief of 17 November 2026 (Drive, Growth strateg
 - His founding story is told publicly under his full name. This settles founder visibility for that story; every other use stays open.
 - docs/NORTH_STAR.md carries a "Why this matters" line above the number. The number itself is unchanged.
 - No wall moves: the story, the audit page and every send still wait for his yes on the exact words.
+- **What a partner email says Mindmake does (Ruling, Krish, 2026-12-27).** Shown three sentences, A, B and C, to replace the one most partner emails shared, he answered: "A". Sentence A is "AI makes strong judgement stronger and weak judgement weaker, so we'd start with how your leaders decide today, before anyone picks a tool."
+  - How it is built, in the building session's words: every partner email carries it (`judgementLine`, src/stages/rows.mjs). To someone who backs founders it says "your founders" for "your leaders". It runs on into the ask, as the old one did. An email to someone who trains people in AI never carried the old sentence and is unchanged.
 
 ## "Who decided?" is locked (Rulings, Krish, 2026-11-18)
 

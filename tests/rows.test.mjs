@@ -136,7 +136,8 @@ test('amplifier rows: the ask decides the row, the words are the canon of today,
     assert.deepEqual(p.source_revision, FILES);
     assert.equal(p.stage, null);
   }
-  assert.match(JSON.parse(by[id(1)].exact_payload).body, /running as a system you own/, 'Mindmake in the canon\'s own words');
+  assert.match(JSON.parse(by[id(1)].exact_payload).body, /\n\nAI makes strong judgement stronger and weak judgement weaker, so we'd start with how your (?:leaders|founders) decide today, before anyone picks a tool; /, 'the sentence Krish chose');
+  assert.equal(/knows the leader using it|taste and judgement|running as a system/.test(by[id(1)].exact_payload), false, 'never the old one');
   assert.equal(by[id(1)].serves, GOALS[1], 'partners serve the partnerships goal, word for word');
   assert.equal(by[id(1)].features.sector, 'media');
   assert.equal(r.research.length, 4, 'the strongest without a cited figure are asked about, four at most');
