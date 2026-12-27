@@ -6,6 +6,13 @@ The dated records of this engine's sessions, newest first. NOW.md names this fil
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-27, to keep the session pack under 36 KB; newest first.
 
+- Partner emails now say what Mindmake does in the sentence Krish chose on 27 December 2026. (2026-12-27)
+- 2026-12-27 src/stages/rows.mjs, tests/rows.test.mjs, tests/golden/rows.json, docs/RULINGS.md, docs/RELEASE.md.
+
+## 2026-12-27: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-27, to keep the session pack under 36 KB; newest first.
+
 - The engine no longer writes to an address at a former employer, gives a newsletter a portfolio, or offers a company a decision from another trade. The drafts already in Gmail are unchanged. (2026-12-27)
 - 2026-12-27 src/stages/rows.mjs, src/dispatch.mjs, their tests and three mutations, docs/RELEASE.md, docs/OWNERS.md.
 
