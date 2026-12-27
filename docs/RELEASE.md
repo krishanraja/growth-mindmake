@@ -1,5 +1,13 @@
 # Release state
 
+## New shows and stages keep their places in the research round, 27 December 2026
+
+- **What was wrong.** With the pool standing still, each run built two searches for new podcasts and stages and then cut both, because other requests filled its twenty places. Most of those only read a stored answer again. The day's searches were barely used. The last of these searches ran on 9 November 2026.
+- **What changed.** Those two keep their places in the round and in the day's searches left (Ruling, Krish, 2026-12-27). Address lookups still lead, and no cap rises.
+- **Not solved by this.** Nothing in this engine reads what those searches find, and of the pages the earlier ones returned, Control Center's list of shows and stages holds almost none. Until something files them, more searches do not by themselves add a show or a stage.
+- **A fault in the weekly page question, fixed before it bit.** A plan's check-in and a page question both start `gmk-`, so his answer to a check-in would have stopped that week's page question. Only a page question's own id counts now.
+- **Evidence.** tests/lookups.test.mjs and tests/kits.test.mjs, with three deliberate breaks. A live run that asks both searches is still to be read.
+
 ## The module sales count is read as served, 26 December 2026
 
 - **What was wrong.** The final 1.62.0 text gives each count its own `as_of`. The reader refused any field it did not know, so the money line said "not known (misshapen)" for a count that was measured.

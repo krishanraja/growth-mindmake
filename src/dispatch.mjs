@@ -308,19 +308,30 @@ export function searchesLeft({ capabilities, research = [], at }) {
 /**
  * A round's requests inside the searches left: the lookups take at most half of
  * what is left, so sourcing and reach searches keep room on a day of refills,
- * and no search past the day's cap is sent. Other kinds keep their order. Pure.
+ * and no search past the day's cap is sent. Other kinds keep their order. The
+ * `reserved` ids are searches whose place the others may not take. Pure.
  */
-export function withinSearches(requests, lookupIds, left) {
-  let searches = 0, lookups = 0;
+export function withinSearches(requests, lookupIds, left, reserved = new Set()) {
+  let searches = 0, lookups = 0, waiting = requests.filter(r => r?.kind === 'search' && reserved.has(r.request_id)).length;
   const lookupRoom = Math.floor(left / 2);
   return requests.filter(r => {
     if (r?.kind !== 'search') return true;
     if (lookupIds.has(r.request_id) && lookups >= lookupRoom) return false;
-    if (searches >= left) return false;
+    if (reserved.has(r.request_id)) waiting--;
+    if (searches + waiting >= left) return false;
     searches++;
     if (lookupIds.has(r.request_id)) lookups++;
     return true;
   });
+}
+/**
+ * A round of at most `max` requests in their order, where the `reserved` ones always have a place: a stored answer read again
+ * takes a place like a new question, and full rounds were leaving out the searches for new shows and stages in
+ * December 2026 with the day's searches barely used (Ruling, Krish, 2026-12-27). Pure.
+ */
+export function roundOf(requests, reserved, max) {
+  let room = max - requests.filter(r => reserved.has(r.request_id)).length;
+  return requests.filter(r => reserved.has(r.request_id) || room-- > 0).slice(0, max);
 }
 const REPORT_MAX = 40;
 const cut = (text, max) => { const s = String(text).replace(/\s+/g, ' ').trim(); return s.length <= max ? s : `${s.slice(0, max - 3).trimEnd()}...`; };
@@ -744,7 +755,8 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, ref
     // Searches are cut to what is left of the desk's day (40 for Mindmake): a refill run never spends the sourcing and reach searches on lookups.
     const lookupIds = new Set(lookups.requests.map(r => r.request_id));
     let left = searchesLeft({ capabilities, research, at });
-    const fit = list => { const kept = withinSearches(list, lookupIds, left); left -= kept.filter(r => r.kind === 'search').length; return kept; };
+    const sourcingIds = new Set(sourcing.map(r => r.request_id));
+    const fit = list => { const kept = withinSearches(list, lookupIds, left, sourcingIds); left -= kept.filter(r => r.kind === 'search').length; return kept; };
     // The circle lane's daily questions come after the addresses and the sourcing (Ruling, Krish, 2026-11-05), only where Control Center files what they find.
     // A signed asks-only week (GET-GOING 1.11) pauses the circle lane with every other lane: no question asked, nobody sent.
     const circleAsks = takesCircle(capabilities, REPORT_SCHEMA) && !caps.asks?.only ? circleRequests({ research, at }) : [];
@@ -780,12 +792,12 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, ref
     };
     // A trigger question counts as asked this run only when the desk ran it now: a replay of a stored answer is not a new question.
     const ranNow = r => r.status !== 'over_cap' && Date.parse(r.requested_at ?? '') >= Date.parse(at) - 15 * 60000;
-    let pending = fit(once([...lookups.requests, ...pilotAsks, ...reads, ...openings, ...personLookups, ...coldAsks, ...sourcing, ...circleAsks, ...amplifiersFirst.research.filter(r => !isOpening(r)), ...ownPostRequests({ research, at, profile: ownProfileRead }), ...signalRequests({ voices: ctx.voices, research, at })]).slice(0, RESEARCH_ROUND));
-    // Sourcing sits behind the lookups, the warm buyers, the reads, the openings and the cold asks in a round of RESEARCH_ROUND:
-    // when they fill it the new shows and stages are never asked for, which no line said. Counted, and a hold when none got in.
+    let pending = fit(roundOf(once([...lookups.requests, ...pilotAsks, ...reads, ...openings, ...personLookups, ...coldAsks, ...sourcing, ...circleAsks, ...amplifiersFirst.research.filter(r => !isOpening(r)), ...ownPostRequests({ research, at, profile: ownProfileRead }), ...signalRequests({ voices: ctx.voices, research, at })]), sourcingIds, RESEARCH_ROUND));
+    // Sourcing keeps its places in the round and in the searches left (Ruling, Krish, 2026-12-27), so only a day with no search
+    // left cuts it. Counted, and a hold when none got in.
     if (sourcing.length) {
       counts.sourcing_cut = sourcing.filter(r => !pending.includes(r)).length;
-      if (counts.sourcing_cut === sourcing.length) holds.push({ reason: 'sourcing_squeezed', detail: `The pool has stood still, but the ${sourcing.length} search${sourcing.length === 1 ? '' : 'es'} for new shows and stages did not fit this run's round of ${RESEARCH_ROUND} or the desk's searches left today, so none was asked.` });
+      if (counts.sourcing_cut === sourcing.length) holds.push({ reason: 'sourcing_squeezed', detail: `The pool has stood still, but the ${sourcing.length} search${sourcing.length === 1 ? '' : 'es'} for new shows and stages had none of the desk's searches left today, so none was asked.` });
     }
     let down = false;
     for (let round = 0; round < 2 && pending.length && !down; round++) {
