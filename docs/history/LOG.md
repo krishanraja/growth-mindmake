@@ -2,6 +2,13 @@
 
 The dated records of this engine's sessions, newest first. NOW.md names this file as its history log; scripts/check-drift.mjs fails when it is missing. The completion record stays docs/RELEASE.md.
 
+## 2026-12-27: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-27, to keep the session pack under 36 KB; newest first.
+
+- The daily run asks Krish about one Mindmake answer page a London week, whatever else waits for him, on his yes of 27 December 2026. No live run has asked one yet. (2026-12-27)
+- 2026-12-27 src/stages/kits.mjs, src/dispatch.mjs, their tests and four mutations, docs/RULINGS.md, docs/OWNERS.md, docs/GET-GOING.md, docs/RELEASE.md, AGENTS.md.
+
 ## 2026-12-26: older NOW.md lines
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-26, to keep the session pack under 36 KB; newest first.
