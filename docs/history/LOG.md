@@ -6,6 +6,13 @@ The dated records of this engine's sessions, newest first. NOW.md names this fil
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-27, to keep the session pack under 36 KB; newest first.
 
+- The engine no longer writes to an address at a former employer, gives a newsletter a portfolio, or offers a company a decision from another trade. The drafts already in Gmail are unchanged. (2026-12-27)
+- 2026-12-27 src/stages/rows.mjs, src/dispatch.mjs, their tests and three mutations, docs/RELEASE.md, docs/OWNERS.md.
+
+## 2026-12-27: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-27, to keep the session pack under 36 KB; newest first.
+
 - The two searches for new podcasts and stages keep their places in every research round, and the ruling on who writes the answer pages is corrected, both on Krish's approval of 27 December 2026. No live run has asked the searches yet. (2026-12-27)
 - 2026-12-27 src/dispatch.mjs, src/stages/kits.mjs, their tests and three mutations, docs/RULINGS.md, docs/RELEASE.md, docs/OWNERS.md, AGENTS.md.
 
