@@ -1414,6 +1414,8 @@ export const OPENINGS_PER_RUN = 10;
 export const WRITES_PER_RUN = 30;
 const joinAnd = list => (list.length <= 1 ? (list[0] ?? '') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
 
+/** What a partner email says Mindmake does, in the words Krish chose (docs/RULINGS.md, 27 December 2026); `who` is whose decisions they are. Pure. */
+const judgementLine = who => `AI makes strong judgement stronger and weak judgement weaker, so we'd start with how your ${who} decide today, before anyone picks a tool`;
 export const WORDS = {
   partner: [
     (p, canon) => {
@@ -1425,17 +1427,17 @@ export const WORDS = {
       // Someone who backs no founders (an operator, a chief executive) is offered the session for their own leaders.
       if (p.backer === false) return { subject: p.company ? `One decision for ${possessive(p.company)} leaders` : 'One decision for your leadership team', lines: [
         `For ${p.company ? `the leaders at ${p.company}` : 'your leadership team'}, I'd run a working session on one decision: ${p.decision}.`,
-        `Mindmake builds an AI that knows the leader using it (${lower1(canon.brain).replace(/[.!?]+$/, '')}), and that is the call it helps them make; if it's useful, would a short call whenever suits you be worth it?`,
+        `${judgementLine('leaders')}; if it's useful, would a short call whenever suits you be worth it?`,
       ] };
       const whose = p.portfolio?.length ? `founders like ${joinAnd(p.portfolio)}` : p.span ? `a portfolio spanning ${p.span}` : p.fund ? `the founders across ${possessive(p.fund)} portfolio` : 'the founders you back';
       return { subject: p.fund ? `One decision for the founders ${p.fund} backs` : 'One decision for the founders you back', lines: [
         `For ${whose}, I'd run a working session on one decision: ${p.decision}.`,
-        `Mindmake builds an AI that knows the leader using it (${lower1(canon.brain).replace(/[.!?]+$/, '')}), and that is the call it helps them make; happy to talk it through, so would a short call whenever suits you be worth it?`,
+        `${judgementLine('founders')}; happy to talk it through, so would a short call whenever suits you be worth it?`,
       ] };
     },
-    (p, canon) => ({ subject: p.backer === false ? `For ${p.company ? `${possessive(p.company)} leaders` : 'your leaders'}: ${p.decision.split(',')[0]}` : p.fund ? `For ${possessive(p.fund)} portfolio: ${p.decision.split(',')[0]}` : 'One decision for your portfolio', lines: [
+    p => ({ subject: p.backer === false ? `For ${p.company ? `${possessive(p.company)} leaders` : 'your leaders'}: ${p.decision.split(',')[0]}` : p.fund ? `For ${possessive(p.fund)} portfolio: ${p.decision.split(',')[0]}` : 'One decision for your portfolio', lines: [
       `The call I'd help ${p.backer === false ? (p.company ? `the leaders at ${p.company}` : 'your leaders') : p.portfolio?.length ? `founders like ${joinAnd(p.portfolio)}` : p.fund ? `${possessive(p.fund)} founders` : 'your founders'} make: ${p.decision}.`,
-      `Mindmake builds an AI that knows the leader using it (${lower1(canon.brain).replace(/[.!?]+$/, '')}); no pressure, but would a short call on whether a session would help them be worth it?`,
+      `${judgementLine(p.backer === false ? 'leaders' : 'founders')}; no pressure, but would a short call on whether a session would help them be worth it?`,
     ] }),
   ],
   introduce: [
