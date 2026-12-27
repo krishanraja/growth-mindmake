@@ -2142,6 +2142,36 @@
       ]
     },
     {
+      "id": "sourcing-loses-its-round",
+      "what": "Other requests would fill the round and new shows and stages would never be searched for.",
+      "file": "src/dispatch.mjs",
+      "find": "return requests.filter(r => reserved.has(r.request_id) || room-- > 0).slice(0, max);",
+      "replace": "return requests.slice(0, max);",
+      "tests": [
+        "tests/lookups.test.mjs"
+      ]
+    },
+    {
+      "id": "sourcing-loses-its-searches",
+      "what": "Other searches would take the day's last ones from new shows and stages.",
+      "file": "src/dispatch.mjs",
+      "find": "if (searches + waiting >= left) return false;",
+      "replace": "if (searches >= left) return false;",
+      "tests": [
+        "tests/lookups.test.mjs"
+      ]
+    },
+    {
+      "id": "kits-check-in-is-no-page",
+      "what": "His answer to a plan's check-in would stop the week's page question.",
+      "file": "src/stages/kits.mjs",
+      "find": "PAGE_ASK_ID.test(d?.proposal_id) &&",
+      "replace": "d?.proposal_id?.startsWith(KIT_PREFIX) &&",
+      "tests": [
+        "tests/kits.test.mjs"
+      ]
+    },
+    {
       "id": "kits-answered-this-week",
       "what": "He would be asked about another page in the week he answered one.",
       "file": "src/stages/kits.mjs",

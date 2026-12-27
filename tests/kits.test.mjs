@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { kitAsk, kitAskId, pageAskLine, pageAsked, kitPage, kitPages, kitPagesStep, readAnswerPages, shippedMessage, targetMessage, PAGES_LIST, SHIPPED_MAX } from '../src/stages/kits.mjs';
 import { answersRequest, questionsDigest } from '../src/stages/answers.mjs';
-import { lanesLine, LANE_KEYS, STARVED_PREFIX } from '../src/stages/momentum.mjs';
+import { checkIn, lanesLine, LANE_KEYS, STARVED_PREFIX } from '../src/stages/momentum.mjs';
 import { runDispatch } from '../src/dispatch.mjs';
 import { directiveFixture, violations } from './support/engine-protocol-service.mjs';
 import { capsContext } from './support/caps-scenario.mjs';
@@ -53,6 +53,9 @@ test('one page a week: the same page until he answers, then none until the next 
   assert.equal(id(ask({ decisions: [{ proposal_id: kitAskId('b') }] })), 'answered_this_week', 'an undated answer is never taken as an old one');
   assert.equal(id(ask({ decisions: [answer('b', BEFORE)] })), kitAskId('a'));
   assert.equal(id(ask({ decisions: [{ proposal_id: 'gms-x', decided_at: week.weekStart }] })), kitAskId('b'), 'his other answers do not count');
+  const plan = `gms-${week.weekOf}`, signed = { proposal_id: plan, decision: 'approved', stage: 'plan', decided_at: week.weekStart };
+  const check = checkIn({ decisions: [signed], weekOf: week.weekOf, today: week.weekOf, expiresAt }).proposal;
+  assert.equal(id(ask({ decisions: [{ proposal_id: check.proposal_id, decision: 'approved', decided_at: week.weekStart }] })), kitAskId('b'), 'a check-in he answered is not a page he answered, though both begin gmk-');
   assert.equal(id(ask({ decisions: ['a', 'b'].map(k => answer(k, BEFORE)) })), 'answered');
   assert.equal(id(ask({ decisions: null })), 'decisions_unread', 'an unread answer is never no answer');
   assert.equal(id(ask({ reports: null })), 'history_unread', 'an unread history is never an empty one');

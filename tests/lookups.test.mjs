@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { parseCanon, blobSha, parseRecord } from '../src/stages/canon.mjs';
 import { pitchRows, lookupId, lookupRequests, lookupState, LOOKUPS_PER_RUN, LOOKUP_WORDINGS } from '../src/stages/pitches.mjs';
-import { runDispatch, searchesLeft, withinSearches, SEARCHES_PER_DAY } from '../src/dispatch.mjs';
+import { roundOf, runDispatch, searchesLeft, withinSearches, SEARCHES_PER_DAY } from '../src/dispatch.mjs';
 import { directiveFixture, violations } from './support/engine-protocol-service.mjs';
 import { capsContext, capsKit, AT } from './support/caps-scenario.mjs';
 
@@ -212,4 +212,19 @@ test('the round keeps inside the desk\'s daily searches: lookups take at most ha
   assert.equal(late.filter(r => r.kind === 'search').length, 10, 'the rest goes to sourcing and reach');
   assert.ok(late.includes(posts), 'other kinds keep their place');
   assert.deepEqual(withinSearches([...look, posts], ids, 0), [posts], 'none left: no search is sent');
+});
+
+test('the searches for new shows and stages keep their places in a full round and on a nearly spent day (Ruling, Krish, 2026-12-27)', () => {
+  const ask = (name, n, kind = 'search') => Array.from({ length: n }, (_, i) => ({ request_id: `${name}:${i}`, kind }));
+  const source = ask('source', 2), kept = new Set(source.map(r => r.request_id)), sourced = list => list.filter(r => kept.has(r.request_id)).length;
+  const crowded = [...ask('route', 12), ...ask('opening', 18, 'question'), ...source, ...ask('circle', 3)];
+  const round = roundOf(crowded, kept, 20);
+  assert.deepEqual([round.length, sourced(round)], [20, 2]);
+  assert.deepEqual(round.slice(0, 12), crowded.slice(0, 12), 'the address lookups still lead');
+  assert.deepEqual(roundOf(crowded, new Set(), 20), crowded.slice(0, 20), 'with none to keep, the first twenty');
+  assert.deepEqual(roundOf(ask('route', 3), kept, 20).length, 3);
+  const lookups = new Set(ask('route', 12).map(r => r.request_id));
+  const late = withinSearches([...ask('route', 12), ...ask('cold', 9), ...source, ...ask('circle', 3)], lookups, 10, kept);
+  assert.deepEqual([late.length, sourced(late)], [10, 2], 'never past the cap');
+  assert.deepEqual([withinSearches(crowded, lookups, 1, kept).filter(r => r.kind === 'search').length, sourced(withinSearches(crowded, lookups, 0, kept))], [1, 0]);
 });

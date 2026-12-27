@@ -19,6 +19,8 @@ import { kitsFor, validQuestion } from './answers.mjs';
 import { payloadDigest } from '../guards.mjs';
 
 export const KIT_PREFIX = 'gmk-';
+/** A page ask's own id. A plan's check-in (src/stages/momentum.mjs) shares the prefix and is never one. */
+const PAGE_ASK_ID = /^gmk-[0-9a-f]{32}$/;
 /** A page is worth asking him about only when it would be ours. `off_site_only` kits belong to src/stages/offsite.mjs. */
 const OUR_PAGE = new Set(['new_page', 'update_page']);
 /** The most pages one request to answers-engine may declare (protocol 1.26.0). */
@@ -72,7 +74,7 @@ export function kitAsk({ standing, decisions, reports, live = [], weekOf, weekSt
   const answered = new Set(decisions.map(d => d?.proposal_id));
   const open = kits.filter(k => !answered.has(kitAskId(k.kit_id)) && !live.includes(k.question));
   if (!open.length) return none(kits.length ? 'answered' : 'no_kit');
-  if (decisions.some(d => d?.proposal_id?.startsWith(KIT_PREFIX) && (time(d.decided_at) ?? Infinity) >= time(weekStart))) return none('answered_this_week');
+  if (decisions.some(d => PAGE_ASK_ID.test(d?.proposal_id) && (time(d.decided_at) ?? Infinity) >= time(weekStart))) return none('answered_this_week');
   const mark = pageAsked(reports, weekOf);
   const kit = mark ? open.find(k => askMark(kitAskId(k.kit_id)) === mark) : open[0];
   if (!kit) return none('asked_this_week');
