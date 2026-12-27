@@ -37,7 +37,7 @@ import { warmFrame } from './stages/openings.mjs';
 import { morningQa, morningHolds, morningLengthLine, engineVocabulary } from './stages/morning.mjs';
 import { replyTimesCount } from './stages/replies.mjs';
 import { batchable, batchCounts, batchNamed, takesBatches, proposeBatches, carryOutBatches, BATCH_VERSION, PLAN_SINCE } from './stages/batch.mjs';
-import { kitAsk, kitPages, kitPagesStep, readAnswerPages } from './stages/kits.mjs';
+import { kitAsk, pageAsked, pageAskLine, kitPages, kitPagesStep, readAnswerPages } from './stages/kits.mjs';
 import { moneyCounts, moneyLine } from './stages/moneypath.mjs';
 import { forecast, forecastLine, forecastField, readingAge, readingDays, staleHold, takesForecast, FORECAST_VERSION } from './stages/forecast.mjs';
 import { SENDS_LINE, sendCounts, sendsLine, backlogOf, backlogReadings, backlogStop } from './stages/sends.mjs';
@@ -1608,12 +1608,15 @@ export async function runDispatch({ cc, source, context = null, policy, registry
       mapped.proposals = day.proposals; withdrawn = [...withdrawn, ...day.withdrawn]; holds.push(...day.holds); if (day.line) activity.push(day.line);
       outcome.day_batch = day.outcome;
     }
-    // GET-GOING M6: the best answer kit as one strategy ask, only when nothing else asks him to decide today.
+    // GET-GOING M6 (Ruling, Krish, 2026-12-27): the best answer kit as one strategy ask, one page a London week, whatever else waits for him.
+    let pageMark = pageAsked(recent, thisWeek.start);
     if (kitsOn) {
-      const kit = kitAsk({ standing: directive.ai_answers, decisions: kitDecisions, proposals: mapped.proposals, live: pages.written, expiresAt: londonMidnight(addDays(thisWeek.start, 7)) });
-      if (kit.proposal && mapped.proposals.length < 40) mapped.proposals = [...mapped.proposals, finishProposal(kit.proposal)];
-      outcome.answer_kits = kit.outcome;
+      const kit = kitAsk({ standing: directive.ai_answers, decisions: kitDecisions, reports: recent, live: pages.written, weekOf: thisWeek.start, weekStart: londonMidnight(thisWeek.start), expiresAt: londonMidnight(addDays(thisWeek.start, 7)) });
+      const room = mapped.proposals.length < 40;
+      if (kit.proposal && room) { mapped.proposals = [...mapped.proposals, finishProposal(kit.proposal)]; pageMark = kit.mark; }
+      outcome.answer_kits = kit.proposal && !room ? { ...kit.outcome, asked: 0, reason: 'report_full' } : kit.outcome;
     }
+    const pageLine = pageAskLine(pageMark, thisWeek.start);
     // 1.20.0: what this run did with Krish's instruction leads, by its id and digest only, never his words.
     const told = instructionWork({ read: directive.instruction, held, rowsRan: !!rowsRun, proposals: mapped.proposals, seen: instructionSeen(recent, directive.instruction.id), last: lastAck(recent, directive.instruction.id), receivedAt: started_at, at: observed_at });
     // This repository's own state files, read once: the age of the number's last reading leads the report while last week's count is missing.
@@ -1623,7 +1626,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     const age = readingAge(reading), stale = takesForecast(capabilities, REPORT_SCHEMA, 'reading_stale') ? staleHold(readingDays(reading), goodObjective.key) : null;
     // First, so a full report never drops it.
     if (stale) holds.unshift(stale);
-    activity.unshift(...(told ? [told.activity] : []), ...leadLines(gapNow, [...age, ...verdictReading(lateVerdicts(taps, at)), ...backlogReadings(backlog)]), ...(lanesNow ? [lanesNow] : []), ...(shownNow ? [shownNow] : []));
+    activity.unshift(...(told ? [told.activity] : []), ...leadLines(gapNow, [...age, ...verdictReading(lateVerdicts(taps, at)), ...backlogReadings(backlog)]), ...(lanesNow ? [lanesNow] : []), ...(shownNow ? [shownNow] : []), ...(pageLine ? [pageLine] : []));
     // The engine's state (1.20.0), from the same files and this run's numbers, never invented; only where the directive says features.engine_state.
     let stateNow = null;
     if (takesEngineState(directive, REPORT_SCHEMA, capabilities)) {

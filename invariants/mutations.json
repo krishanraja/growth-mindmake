@@ -2133,10 +2133,40 @@
     },
     {
       "id": "kits-one-ask",
-      "what": "An answer kit would be asked beside another strategy ask.",
+      "what": "He would be asked about a second page in the same week.",
       "file": "src/stages/kits.mjs",
-      "find": "if (proposals.some(p => p?.wall === 'strategy')) return none('other_ask');",
+      "find": "const kit = mark ? open.find(k => askMark(kitAskId(k.kit_id)) === mark) : open[0];",
+      "replace": "const kit = open[0];",
+      "tests": [
+        "tests/kits.test.mjs"
+      ]
+    },
+    {
+      "id": "kits-answered-this-week",
+      "what": "He would be asked about another page in the week he answered one.",
+      "file": "src/stages/kits.mjs",
+      "find": "return none('answered_this_week');",
+      "replace": "{}",
+      "tests": [
+        "tests/kits.test.mjs"
+      ]
+    },
+    {
+      "id": "kits-week-unread",
+      "what": "A page would be asked about with the engine's own reports unread.",
+      "file": "src/stages/kits.mjs",
+      "find": "if (!Array.isArray(reports)) return none('history_unread');",
       "replace": "",
+      "tests": [
+        "tests/kits.test.mjs"
+      ]
+    },
+    {
+      "id": "kits-week-mark-lost",
+      "what": "A source refresh would drop the week's mark, so a busy day could ask about a second page.",
+      "file": "src/dispatch.mjs",
+      "find": "let pageMark = pageAsked(recent, thisWeek.start);",
+      "replace": "let pageMark = null;",
       "tests": [
         "tests/kits.test.mjs"
       ]
@@ -2345,8 +2375,8 @@
       "id": "kit-unread-history-tells",
       "what": "A declaration is sent with the engine's own reports unread",
       "file": "src/stages/kits.mjs",
-      "find": "if (!Array.isArray(reports)) return",
-      "replace": "if (!Array.isArray(reports)) reports = []; if (false) return",
+      "find": "if (!Array.isArray(reports)) return [",
+      "replace": "if (!Array.isArray(reports)) reports = []; if (false) return [",
       "tests": [
         "tests/kits.test.mjs"
       ]
