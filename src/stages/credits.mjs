@@ -1,5 +1,5 @@
 // Prepaid credits (protocol 1.16.0; Ruling, Krish, 2026-10-29): Mindmake's
-// share of each prepaid pool placed on it (ElevenLabs, Apify), read from the
+// share of each prepaid pool placed on it, read from the
 // directive only where Control Center's capabilities say `features.credits`.
 // Absent means unknown, never a share of zero, and unknown spends nothing.
 //

@@ -109,6 +109,7 @@ In his words (recorded in Control Center's protocol, docs/control-center/ENGINE-
 
 - A growth engine may spend up to its placement share of a tool's prepaid credits each cycle with no per-batch approval, and reports what it made. The share and what is left arrive in the directive's `credits` (protocol 1.16.0); each spend goes back in the report's `credits_spent[]`.
 - Mindmake's pools are ElevenLabs `main` (about half of its monthly credits; it holds his cloned voice) and Apify `main` (about a fifth of the plan's included usage). The live amounts come from the directive, never from this repository.
+- What moved since (added 27 December 2026; his ruling above is unchanged): the ElevenLabs share went to Make Your Mind Up on 29 October 2026, a small Higgsfield share for the pictures on mindmake.co was placed here on 28 November 2026, and Podchaser's connector requests are placed here too. Control Center's catalogue holds the placements.
 - Never past `remaining_for_you`, never a top-up, a plan change or new money; Apify beyond its included usage is new money.
 - Volume and spend only: nothing made with the credits is published, posted or sent without its own approval, anything in his cloned voice needs his yes, and the approved execution ruling (2026-10-22) still governs every external action.
 
