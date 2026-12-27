@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { kitAsk, kitAskId, kitPage, kitPages, kitPagesStep, readAnswerPages, shippedMessage, targetMessage, PAGES_LIST, SHIPPED_MAX } from '../src/stages/kits.mjs';
+import { kitAsk, kitAskId, pageAskLine, pageAsked, kitPage, kitPages, kitPagesStep, readAnswerPages, shippedMessage, targetMessage, PAGES_LIST, SHIPPED_MAX } from '../src/stages/kits.mjs';
 import { answersRequest, questionsDigest } from '../src/stages/answers.mjs';
+import { lanesLine, LANE_KEYS, STARVED_PREFIX } from '../src/stages/momentum.mjs';
 import { runDispatch } from '../src/dispatch.mjs';
 import { directiveFixture, violations } from './support/engine-protocol-service.mjs';
 import { capsContext } from './support/caps-scenario.mjs';
@@ -18,7 +19,8 @@ const kit = (kit_id, priority, over = {}) => ({
 });
 const standing = (kits, portfolio = []) => ({ product_slug: 'mindmake', kits, portfolio });
 const expiresAt = '2027-01-10T00:00:00.000Z';
-const ask = (over = {}) => kitAsk({ standing: standing([kit('a', 1), kit('b', 5)]), decisions: [], expiresAt, ...over });
+const week = { weekOf: '2027-01-04', weekStart: '2027-01-04T00:00:00.000Z' }, BEFORE = '2027-01-03T23:59:00.000Z';
+const ask = (over = {}) => kitAsk({ standing: standing([kit('a', 1), kit('b', 5)]), decisions: [], reports: [], ...week, expiresAt, ...over });
 
 test('the best kit becomes one strategy ask that Control Center would accept', () => {
   const { proposal, outcome } = ask();
@@ -36,12 +38,25 @@ test('the best kit becomes one strategy ask that Control Center would accept', (
   assert.deepEqual(outcome, { kits: 2, asked: 1, reason: null }, 'counts only, never a word of the kit');
 });
 
-test('it asks one thing at a time, and never the same kit twice', () => {
-  assert.equal(ask({ proposals: [{ wall: 'strategy', proposal_id: 'x' }] }).outcome.reason, 'other_ask');
-  assert.equal(ask({ proposals: [{ wall: 'send', proposal_id: 'x' }] }).outcome.asked, 1);
-  assert.equal(ask({ decisions: [{ proposal_id: kitAskId('b'), decision: 'declined' }] }).proposal.proposal_id, kitAskId('a'));
-  assert.equal(ask({ decisions: ['a', 'b'].map(k => ({ proposal_id: kitAskId(k) })) }).outcome.reason, 'answered');
-  assert.equal(ask({ decisions: null }).outcome.reason, 'decisions_unread', 'an unread answer is never no answer');
+test('one page a week: the same page until he answers, then none until the next week, and never the same kit twice', () => {
+  const said = (mark, weekOf = week.weekOf) => [{ activity: [{ line: pageAskLine(mark, weekOf) }] }], id = r => r.proposal?.proposal_id ?? r.outcome.reason;
+  const first = ask();
+  assert.equal(id(first), kitAskId('b'));
+  assert.equal(pageAsked(said(first.mark), week.weekOf), first.mark, 'the mark reads back from the line');
+  const better = standing([kit('b', 5), kit('c', 9)]);
+  assert.equal(id(ask({ standing: better })), kitAskId('c'));
+  assert.equal(id(ask({ standing: better, reports: said(first.mark) })), kitAskId('b'), 'a better kit midweek does not become a second page');
+  assert.equal(id(ask({ standing: better, reports: said(first.mark, '2026-12-28') })), kitAskId('c'), 'a new week, a new page');
+  assert.equal(id(ask({ standing: standing([kit('c', 9)]), reports: said(first.mark) })), 'asked_this_week', 'a page no longer served is not replaced that week');
+  const answer = (kit_id, decided_at) => ({ proposal_id: kitAskId(kit_id), decision: 'declined', decided_at });
+  assert.equal(id(ask({ decisions: [answer('b', week.weekStart)] })), 'answered_this_week', 'even with the mark gone');
+  assert.equal(id(ask({ decisions: [{ proposal_id: kitAskId('b') }] })), 'answered_this_week', 'an undated answer is never taken as an old one');
+  assert.equal(id(ask({ decisions: [answer('b', BEFORE)] })), kitAskId('a'));
+  assert.equal(id(ask({ decisions: [{ proposal_id: 'gms-x', decided_at: week.weekStart }] })), kitAskId('b'), 'his other answers do not count');
+  assert.equal(id(ask({ decisions: ['a', 'b'].map(k => answer(k, BEFORE)) })), 'answered');
+  assert.equal(id(ask({ decisions: null })), 'decisions_unread', 'an unread answer is never no answer');
+  assert.equal(id(ask({ reports: null })), 'history_unread', 'an unread history is never an empty one');
+  assert.equal(pageAskLine(null, week.weekOf), null);
 });
 
 test('only a Mindmake kit whose answer is a page of ours is asked about', () => {
@@ -152,8 +167,20 @@ test('the daily run asks him about one kit, then declares the page it finds live
   assert.deepEqual([off.read, off.result.answer_kits], [0, undefined], 'nothing is read or asked where the kits are not served');
   const first = await run();
   assert.equal(first.result.answer_kits.kits, 1);
-  assert.equal(first.report.proposals.filter(p => p.proposal_id === kitAskId('b')).length, first.result.answer_kits.asked);
-  assert.ok(first.report.proposals.filter(p => p.wall === 'strategy').length <= 1 || first.result.answer_kits.asked === 0, 'never beside another strategy ask');
+  assert.equal(first.result.answer_kits.asked, 1);
+  assert.equal(first.report.proposals.filter(p => p.proposal_id === kitAskId('b')).length, 1);
+  // Two flat runs behind it, so this one also asks him about a starved lane.
+  const c = capsContext(), pool = c.amplifier_candidates.length + c.records.visibility.length + c.records.guests.length;
+  const flat = { activity: [{ line: lanesLine(Object.fromEntries(LANE_KEYS.map(k => [k, 0])), pool) }] };
+  const beside = await run({ recent: [flat, flat] });
+  assert.deepEqual(beside.report.proposals.filter(p => p.wall === 'strategy').map(p => p.proposal_id.slice(0, 4)).sort(), ['gmk-', STARVED_PREFIX].sort(), 'asked beside another strategy ask');
+  const weekly = lines => lines.filter(l => l.startsWith('Page question: '));
+  assert.equal(weekly(first.lines).length, 1);
+  const refresh = await run({ kind: 'merge-1', recent: [{ activity: first.report.activity }] });
+  assert.deepEqual(weekly(refresh.lines), weekly(first.lines), 'a source refresh asks nothing and keeps the mark');
+  assert.equal(refresh.report.proposals.some(p => p.proposal_id === kitAskId('b')), false);
+  const unread = await run({ recent: null });
+  assert.deepEqual([unread.result.answer_kits.reason, weekly(unread.lines)], ['history_unread', []]);
   assert.equal(first.posted.some(b => b.shipped || b.targets), false, 'nothing is named before his yes');
   const target = await run({ decisions: [yes] });
   assert.deepEqual(target.posted.map(b => b.mode), ['replace', 'append']);
@@ -178,7 +205,7 @@ test('he is never asked about a new page that mindmake.co already lists, dated o
   const N = kit('n', 5, { target: { kind: 'new_page', url: null, host: 'mindmake.co', suggested_path: '/answers/n' } });
   const asked = async (page, k = N) => {
     const pages = await kitPages({ standing: standing([k]), decisions: [], at: AT, readPages: async () => page });
-    return kitAsk({ standing: standing([k]), decisions: [], live: pages.written, expiresAt: '2026-11-02T00:00:00Z' }).outcome;
+    return kitAsk({ standing: standing([k]), decisions: [], reports: [], live: pages.written, ...week, expiresAt: '2026-11-02T00:00:00Z' }).outcome;
   };
   const undated = { url: 'https://mindmake.co/answers/n', shipped_at: null, read_status: null, read_at: AT };
   assert.equal((await asked([])).asked, 1);
@@ -187,5 +214,5 @@ test('he is never asked about a new page that mindmake.co already lists, dated o
   assert.equal((await asked(null)).reason, 'pages_unread');
   const U = kit('n', 5, { target: { kind: 'update_page', url: 'https://mindmake.co/answers/n', host: 'mindmake.co', suggested_path: null } });
   assert.equal((await asked([{ ...undated, question: 'Other words at the same address?' }], U)).asked, 1, 'a page to update is there already, so he is still asked');
-  assert.equal(kitAsk({ standing: standing([N]), decisions: [], live: null, expiresAt: '2026-11-02T00:00:00Z' }).proposal, null);
+  assert.equal(kitAsk({ standing: standing([N]), decisions: [], reports: [], live: null, ...week, expiresAt: '2026-11-02T00:00:00Z' }).proposal, null);
 });

@@ -41,21 +41,41 @@ function pagePlan(kit) {
 /** The same ask for the same kit, whichever week it is served in, so an answered one never returns. Pure. */
 export const kitAskId = kit_id => `${KIT_PREFIX}${payloadDigest({ kit: kit_id }).slice(0, 32)}`;
 
+const PAGE_ASK_LINE = /^Page question: .* week of (\d{4}-\d{2}-\d{2}) \(page ([0-9a-f]{12})\)\.$/;
+const askMark = id => id.slice(KIT_PREFIX.length, KIT_PREFIX.length + 12);
+/** The mark of the page this engine's recent reports say was asked about in this London week, or null. Pure. */
+export function pageAsked(reports, weekOf) {
+  for (const r of Array.isArray(reports) ? reports : []) for (const a of Array.isArray(r?.activity) ? r.activity : []) {
+    const m = PAGE_ASK_LINE.exec((typeof a === 'string' ? a : a?.line) ?? '');
+    if (m && m[1] === weekOf) return m[2];
+  }
+  return null;
+}
 /**
- * The best Mindmake kit whose answer is a page of ours, as one strategy ask, or none with the reason. It gives way to
- * any other strategy ask in the run, since he is asked one thing at a time, and is never made while the decisions that
- * would show he already answered are unread. A question whose page is already `live` is not asked about,
- * and with those unread (null) nothing is. `outcome` holds codes and counts only.
+ * The line that carries the week's mark, by digest only. Every live report repeats it, a source refresh too, since only the
+ * last few reports are read back and a busy day would push it out of reach. Null when nothing was asked. Pure.
  */
-export function kitAsk({ standing, decisions, proposals = [], live = [], expiresAt }) {
+export const pageAskLine = (mark, weekOf) => (mark ? `Page question: one page asked about for the week of ${weekOf} (page ${mark}).` : null);
+
+/**
+ * The best Mindmake kit whose answer is a page of ours, as one strategy ask, or none with the reason. One page a London
+ * week, whatever else waits for him (Ruling, Krish, 2026-12-27): the page asked about stays the same until he answers, and
+ * no other is asked about that week. Nothing is asked while his decisions or this engine's recent reports are unread. A
+ * question whose page is already `live` is not asked about, and with those unread (null) nothing is. `outcome` holds codes and counts only.
+ */
+export function kitAsk({ standing, decisions, reports, live = [], weekOf, weekStart, expiresAt }) {
   const kits = kitsFor(standing).filter(k => k.product === 'mindmake' && k.question && OUR_PAGE.has(k.target?.kind));
   const none = reason => ({ proposal: null, outcome: { kits: kits.length, asked: 0, reason } });
   if (!Array.isArray(decisions)) return none('decisions_unread');
   if (!Array.isArray(live)) return none('pages_unread');
+  if (!Array.isArray(reports)) return none('history_unread');
   const answered = new Set(decisions.map(d => d?.proposal_id));
-  const kit = kits.find(k => !answered.has(kitAskId(k.kit_id)) && !live.includes(k.question));
-  if (!kit) return none(kits.length ? 'answered' : 'no_kit');
-  if (proposals.some(p => p?.wall === 'strategy')) return none('other_ask');
+  const open = kits.filter(k => !answered.has(kitAskId(k.kit_id)) && !live.includes(k.question));
+  if (!open.length) return none(kits.length ? 'answered' : 'no_kit');
+  if (decisions.some(d => d?.proposal_id?.startsWith(KIT_PREFIX) && (time(d.decided_at) ?? Infinity) >= time(weekStart))) return none('answered_this_week');
+  const mark = pageAsked(reports, weekOf);
+  const kit = mark ? open.find(k => askMark(kitAskId(k.kit_id)) === mark) : open[0];
+  if (!kit) return none('asked_this_week');
   const payload = pagePlan(kit);
   if (payload === null) return none('too_long');
   const id = kitAskId(kit.kit_id), update = kit.target.kind === 'update_page';
@@ -68,7 +88,7 @@ export function kitAsk({ standing, decisions, proposals = [], live = [], expires
     close_condition: { event: 'answer_kit_answered', reference: `kit:${id.slice(KIT_PREFIX.length)}` },
     expires_at: expiresAt
   };
-  return { proposal, outcome: { kits: kits.length, asked: 1, reason: null } };
+  return { proposal, mark: askMark(id), outcome: { kits: kits.length, asked: 1, reason: null } };
 }
 
 /** An https page on mindmake.co itself, with no login, port or query, else null. Pure. */

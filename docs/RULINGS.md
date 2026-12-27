@@ -245,6 +245,9 @@ As recorded (13 November, in AEO-Engine's brief to Control Center, docs/briefs/2
   - This engine may tell answers-engine which page is meant to win a question, after that yes, and which page has shipped, only once it was read back live. Both are added to the questions already waiting, never in their place.
   - A kit's words still never go in this repository, a report line or a log.
   - **Noted on 26 December 2026, after it merged.** Krish answered "yes to all" that day, which covered switching the answer pages on, and it merged as krishanraja/growth-mindmake#231, so this extension is a rule. One sentence above does not describe what happens: the engine prepares no page. A session in the mindmake repository writes it for him to read, and the ask he sees says so.
+- **One page question a week (Ruling, Krish, 2026-12-27).** Asked "May the engine ask you about one new page a week, even when other questions are waiting?", he answered "Yes". It replaces "never beside another strategy ask" above, for this one ask, and nothing else.
+  - How it is built, in the building session's words: a week runs Monday to Sunday in London. The page asked about stays the same until he answers. After his answer, or if that page is no longer served, no other is asked about until the next week. While his answers or this engine's own recent reports cannot be read, nothing is asked.
+  - Every other strategy ask keeps its own rule. Publishing the page keeps its own yes.
 
 ## AEO's off-site places are prepared up to the send (Ruling, Krish, 2026-12-15)
 
