@@ -129,8 +129,8 @@ He has not yet said yes to this outline. Show it to him once, with your recommen
    reach). Each post should send a buyer somewhere useful on mindmake.co, with its own tracked link (src/stages/traffic.mjs
    owns the tag builder), and the finale should make the AI brain the thing a leader wants for their own firm.
 3. Decide the visual identity with him once: the video is drawn in the publication's palette (ink, mint and cream; Anton,
-   Archivo, Fraunces and IBM Plex Mono), while 1.4c asks for Mindmake's own identity (its brand book is in the same
-   `00_Brand-Assets` folder). Either he accepts it as made, or content-engine restyles the scene to Mindmake's identity
+   Archivo, Fraunces and IBM Plex Mono), while 1.4c asks for Mindmake's own identity (its brand book is
+   `brand-book.pdf` in Drive, `mind/make > 1 Brand kit (permanent)`, since 27 December 2026). Either he accepts it as made, or content-engine restyles the scene to Mindmake's identity
    and re-renders; the scene's colours and fonts sit at the top of `scene.js` and in `scene/index.html`.
 4. Draft the posts privately (never committed: this repository is public), run the voice check and the untraced-claim
    check on each, and get the floor close-ups from content-engine.

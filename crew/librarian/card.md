@@ -20,4 +20,4 @@ From DRIVE.md, Rules:
 
 ## Sources
 
-- docs/DRIVE.md, "Rules": sha256 89ea7c1114bafd6d
+- docs/DRIVE.md, "Rules": sha256 20d444dbde7b3366
