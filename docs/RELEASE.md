@@ -24,7 +24,7 @@
 - **Never about a page already there.** A new page that mindmake.co's list already shows is not asked about, dated or not. With the list unread, nothing is asked.
 - **What it does not do.** It writes no page and publishes nothing. A session writes the page in the mindmake repository, and he reads it before it merges there.
 - **The daily request keeps the question.** The run replaces its open request when its own plan changes, which would have dropped a declared question, so that question is now added after the planned ones. With 25 planned there is no room: the page is not declared and the run says so. No planned question is dropped for one.
-- **Evidence.** tests/kits.test.mjs, with synthetic pages. Nothing has been declared.
+- **Evidence.** tests/kits.test.mjs, with synthetic pages. The first live declaration was read back from Control Center on 27 December 2026: one page, from the 05:10 UTC run.
 
 
 ## A day's batch is ready to be proposed (GET-GOING M2), 26 December 2026
