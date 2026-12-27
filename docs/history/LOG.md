@@ -6,6 +6,13 @@ The dated records of this engine's sessions, newest first. NOW.md names this fil
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-27, to keep the session pack under 36 KB; newest first.
 
+- The two searches for new podcasts and stages keep their places in every research round, and the ruling on who writes the answer pages is corrected, both on Krish's approval of 27 December 2026. No live run has asked the searches yet. (2026-12-27)
+- 2026-12-27 src/dispatch.mjs, src/stages/kits.mjs, their tests and three mutations, docs/RULINGS.md, docs/RELEASE.md, docs/OWNERS.md, AGENTS.md.
+
+## 2026-12-27: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-27, to keep the session pack under 36 KB; newest first.
+
 - Krish moved most of the prepaid Higgsfield credits to Mindmake (Higgsfield makes pictures and video from a written description), and the documents that called the share small now say so. The daily credits session still makes nothing with it. (2026-12-27)
 
 ## 2026-12-27: older NOW.md lines
