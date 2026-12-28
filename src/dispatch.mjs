@@ -65,7 +65,7 @@ import { askRows, askHolds, askLine, leaveForAsks, askOutcomes, askTest, batchPr
 import { takesFacts, quoteReader, factsHold, noPageHold, FACTS_VERSION } from './stages/facts.mjs';
 import { silentRows, silentHolds, isSilentId, SILENT_FIXED, NOTE_FOLLOW_UP_VERSION } from './stages/silence.mjs';
 import { withOwnIds, ownId } from './stages/own-ids.mjs';
-import { withSkips, awayHeld, toKeep, keepSkipped, skipsLine, lostHold } from './stages/skips.mjs';
+import { withSkips, awayHeld, toKeep, keepSkipped, skipsLine, lostHold, oldHold } from './stages/skips.mjs';
 import { recoveryStep, consensusStep } from './stages/divergent.mjs';
 import { readInstruction, takesEngineState, rowGoals, instructionSeen, lastAck, instructionWork, priorities, obsessions, nextSteps, engineState, ENGINE_STATE_VERSION, ENGINE_STATE_KEYS } from './stages/instruction.mjs';
 
@@ -693,7 +693,7 @@ const mergeResearch = (fresh, known) => [...fresh, ...known.filter(r => !fresh.s
  * desk's daily cap by searchesLeft and withinSearches); a synthetic run
  * asks for nothing. Counts only leave this function for the printed outcome.
  */
-export async function fiveRows({ cc, context, directive, capabilities, mode, refreshOnly = false, at, clock, canonReader = readCanon, wordFiles = engineFiles, recordReader = readRecord, briefs = false, pitches = false, caps = STAGE_CAPS, wins = null, sourcing = [], shown = null, morningCheck = morningQa, gate = null, history = null, coldEligibility = undefined, ownProfile = null, asksBatch = null, offerRuled = false, draftBounds = null, reportSchema = REPORT_SCHEMA }) {
+export async function fiveRows({ cc, context, directive, capabilities, mode, refreshOnly = false, at, clock, canonReader = readCanon, wordFiles = engineFiles, recordReader = readRecord, briefs = false, pitches = false, caps = STAGE_CAPS, wins = null, sourcing = [], shown = null, morningCheck = morningQa, gate = null, history = null, coldEligibility = undefined, ownProfile = null, asksBatch = null, offerRuled = false, draftBounds = null, reportSchema = REPORT_SCHEMA, factsSwitch = false, jonnyDrafts = false }) {
   // 1.7.0: the title shares the card with the line under it, so it is shorter.
   const titleMax = briefs ? TITLE_MAX_BRIEF : TITLE_MAX;
   const holds = [], activity = [], counts = { prepared: 0, held: 0, research_asked: 0, research_answered: 0, lookups_asked: 0, sourcing_asked: 0 };
@@ -705,9 +705,9 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, ref
   }
   let ctx = context;
   let research = Array.isArray(ctx.research) ? [...ctx.research] : [];
-  // The page behind each public fact (Ruling, Krish, 2026-12-28; src/stages/facts.mjs), only where Control Center takes it: a note
+  // The page behind each public fact (Ruling, Krish, 2026-12-28; src/stages/facts.mjs), only where this engine's own switch is on and Control Center takes it: a note
   // then says a public fact only with a sentence copied from a stored page, and a lane whose facts can have none waits.
-  const factsOn = takesFacts(capabilities, reportSchema);
+  const factsOn = takesFacts(capabilities, reportSchema, factsSwitch);
   const quotesOf = r => (factsOn ? quoteReader({ research: r, at }) : null);
   const waiting = { n: 0 };
   const waits = (lane, counted = false) => { if (!factsOn || !lane) return lane; if (counted) waiting.n += lane.rows.length; return { ...lane, rows: [], ...(lane.counts ? { counts: { ...lane.counts, proposed: 0 } } : {}) }; };
@@ -846,7 +846,7 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, ref
     if (refused.length) holds.push({ reason: 'research_refused', detail: `${refused.length} research request${refused.length === 1 ? '' : 's'} Control Center refused ${refused.length === 1 ? 'was' : 'were'} left out, each holding only its own row; the rest of the round ran.` });
     // Someone filed this run has no routes in the context read before it: read it again once.
     if (research.some(r => r.kind === 'person_route' && r.status === 'answered' && !(ctx.research ?? []).some(x => x.request_id === r.request_id))) {
-      try { ctx = withSkips(withOwnIds(validateStrategicRead(await cc.context(), 'context', clock())), { capabilities, today: londonDate(at) }).context; research = mergeResearch(research, ctx.research ?? []); }
+      try { ctx = withSkips(withOwnIds(validateStrategicRead(await cc.context(), 'context', clock()), { jonny: jonnyDrafts }), { capabilities, today: londonDate(at) }).context; research = mergeResearch(research, ctx.research ?? []); }
       catch { holds.push({ reason: 'context_reread_unavailable', detail: 'People found this run get their row on the next run.' }); }
     }
   }
@@ -1174,6 +1174,8 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     // settled on 22 Oct 2026; what holds it now is realism (taste rule s075bbc2d7d), lifted only by his decision on a krish-clone evaluation.
     holds.push({ reason: 'clone_realism_unproven', detail: 'Video notes in his AI clone wait until the clone passes krish-clone\'s realism test: his face and voice clone were cleared for Mindmake outbound on 22 Oct 2026, and taste rule s075bbc2d7d keeps them on backup until they are convincing.' });
     let strategic = null, outcomes = null, strategicSource = null, liveWorkContext = null, suppliedContext = null, skipsUnread = false;
+    // Whether an unsent draft in Jonny's box may be written again (config/policy.json; Ruling, Krish, 2026-12-28): off until Jonny agrees.
+    const jonnyDrafts = policy?.jonny_drafts?.rewrite_unsent === true;
     // Why a read failed, printed in the run log as a class and a code location only, so a frozen engine says why
     // where Krish's sessions can see it, not only in the report Control Center keeps.
     const readFailures = [];
@@ -1190,7 +1192,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
         // So is one at a company the person no longer works for.
         suppliedContext = withoutOldEmployer(withoutBounced(supplied));
         // Whom he skipped on his phone, read only where Control Center says it serves skips (1.64.0; src/stages/skips.mjs).
-        ({ context: suppliedContext, unread: skipsUnread } = withSkips(withOwnIds(suppliedContext), { capabilities, today: londonDate(started_at) }));
+        ({ context: suppliedContext, unread: skipsUnread } = withSkips(withOwnIds(suppliedContext, { jonny: jonnyDrafts }), { capabilities, today: londonDate(started_at) }));
         strategicSource = { revision: supplied.source_revision ?? payloadDigest(supplied.records), captured_at: supplied.observed_at };
         liveWorkContext = supplied.work_context ?? null;
         strategic = strategicPlan(supplied, { at: clock(), capacity: policy.limits.recommendations_per_run, allocation: policy.acquisition });
@@ -1460,7 +1462,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
       const cards = briefs && capabilities.schema_versions.includes(CARD_VERSION);
       const pitches = cards && capabilities.schema_versions.includes(PITCH_VERSION);
       schema_version = pitches ? PITCH_VERSION : cards ? CARD_VERSION : briefs ? BRIEF_VERSION : ROWS_VERSION;
-      const rows = await fiveRows({ cc, refreshOnly, context: suppliedContext, directive: { ...directive, week_goals: goalsForRows }, capabilities, mode, at, clock, canonReader, wordFiles, recordReader, briefs, pitches, caps, wins: won, sourcing, shown: seenBefore, morningCheck, gate, history: recent, coldEligibility, ownProfile: policy?.linkedin?.own_profile ?? null, asksBatch: askBatch, draftBounds: policy?.limits?.draft_backlog_bound ?? null, reportSchema });
+      const rows = await fiveRows({ cc, refreshOnly, context: suppliedContext, directive: { ...directive, week_goals: goalsForRows }, capabilities, mode, at, clock, canonReader, wordFiles, recordReader, briefs, pitches, caps, wins: won, sourcing, shown: seenBefore, morningCheck, gate, history: recent, coldEligibility, ownProfile: policy?.linkedin?.own_profile ?? null, asksBatch: askBatch, draftBounds: policy?.limits?.draft_backlog_bound ?? null, reportSchema, factsSwitch: policy?.proposal_facts?.on === true, jonnyDrafts });
       if (week.spec) activity.push(...compiledDrift(week.spec, { canon: rows.canonFiles }));
       if (!pitches) holds.push({ reason: 'pitch_needs_1_9_0', detail: "Control Center does not yet take pitches for Jonny's Gmail (protocol 1.9.0), so none were written." });
       const shown = cards ? rows.proposals : briefs ? rows.proposals.map(({ card, ...p }) => p) : rows.proposals.map(({ because, brief, card, ...p }) => p);
@@ -1538,13 +1540,14 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     outcome.divergent = { ...recovery.outcome, ...consensus.outcome, ...(recovery.outcome.served === false ? { not_served: 1 } : {}) };
     // Nobody he skipped for now is written to by any row or plan, and the message he skipped is kept as it was (src/stages/skips.mjs).
     const awayNow = skippedPeople(suppliedContext?.records?.drafts, started_at);
-    const kept = awayNow.size && !skipsUnread ? await keepSkipped({ cc, wanted: toKeep(suppliedContext, started_at), capabilities, digest: reportDigest }) : { proposals: [], versions: [], missing: 0 };
+    const kept = awayNow.size && !skipsUnread ? await keepSkipped({ cc, wanted: toKeep(suppliedContext, started_at), capabilities, digest: reportDigest, drafts: suppliedContext.records.drafts }) : { proposals: [], versions: [], missing: 0, old: 0 };
     if (awayNow.size) {
       const gone = awayHeld(mapped.proposals, awayNow);
       mapped.proposals = mapped.proposals.filter(p => !gone.has(p.proposal_id));
       if (rowsRun) { const left = new Set(mapped.proposals); rowsRun.counts.lanes = postedLanes(rowsRun.counts.lanes, rowsRun.shown.filter(p => left.has(p))); }
       activity.push(skipsLine({ away: awayNow.size, kept: kept.proposals.length, unread: skipsUnread }));
       if (kept.missing) holds.push(lostHold(kept.missing));
+      if (kept.old) holds.push(oldHold(kept.old));
     }
     const reportMax = REPORT_MAX - kept.proposals.length;
     if (mapped.proposals.length > reportMax) {

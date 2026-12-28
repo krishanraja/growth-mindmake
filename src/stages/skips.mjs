@@ -1,4 +1,7 @@
+import { DAY } from '../guards.mjs';
 import { skippedPeople, MOVED_ON } from './rows.mjs';
+import { leftAlone } from './own-ids.mjs';
+import { FOLLOW_UP_UNTIL_DAYS } from './cold.mjs';
 
 /**
  * Who Krish skipped on his phone (protocol 1.64.0, `features.skips`; Ruling,
@@ -12,6 +15,12 @@ import { skippedPeople, MOVED_ON } from './rows.mjs';
  *   - proposes nothing else to that person, on any row and from either box;
  *   - learns nothing from it: a skip is never a No.
  * From that day on the person is read as somebody new.
+ *
+ * Two messages are not kept. One waiting in Jonny's box is left alone while
+ * the switch for his drafts is off (src/stages/own-ids.mjs). And a follow-up
+ * whose first message would be more than 28 days old on the day the person
+ * comes back is let go, since Krish would be shown a follow-up older than he
+ * allows (Ruling, Krish, 2026-12-28).
  *
  * Where Control Center does not say it serves skips, the field means nothing
  * and is dropped here, so no stage can act on it. Where it says the skips
@@ -69,7 +78,7 @@ export function toKeep(context, at) {
   const away = skippedPeople(context?.records?.drafts, at), rows = new Map(list(context?.feedback).filter(f => typeof f?.id === 'string').map(f => [f.id, f])), out = new Map();
   for (const d of list(context?.records?.drafts)) {
     const until = away.get(lc(d?.contact_id)), f = rows.get(d?.proposal_id);
-    if (until && unsent(d) && f?.state === 'pending' && typeof f.proposal_id === 'string') out.set(f.proposal_id, { until, contact: lc(d.contact_id) });
+    if (until && unsent(d) && !leftAlone(d) && f?.state === 'pending' && typeof f.proposal_id === 'string') out.set(f.proposal_id, { until, contact: lc(d.contact_id) });
   }
   return out;
 }
@@ -80,18 +89,33 @@ export function kept(proposal, until) {
   return Date.parse(proposal.expires_at ?? '') >= Date.parse(least) ? proposal : { ...proposal, expires_at: least };
 }
 
+/**
+ * Whether a kept message is a follow-up to a first message that will be more
+ * than FOLLOW_UP_UNTIL_DAYS old on the day its person comes back. A first
+ * message with no day it was sent is too old: its age is not known. Pure.
+ */
+export function followsTooOld(proposal, until, drafts) {
+  let a = null;
+  try { a = JSON.parse(proposal?.exact_payload ?? 'null'); } catch { return false; }
+  if (a?.kind !== 'follow_up') return false;
+  const sent = Date.parse(list(drafts).find(d => typeof d?.proposal_id === 'string' && lc(d.proposal_id) === lc(a.follows))?.sent_at ?? '');
+  return !(Date.parse(`${until}T00:00:00Z`) - sent <= FOLLOW_UP_UNTIL_DAYS * DAY);
+}
+
 /** Reports read back at most, newest first: as many as Control Center lists. */
 export const REPORTS_BACK = 10;
 
 /**
  * Find the messages to keep in this engine's own earlier reports, newest
  * first. A report counts only when its digest is its own. Reads nothing when
- * nobody is away. Returns `{ proposals, versions, missing }`: `missing` is how
- * many were in none of them, which the report says. Reads only.
+ * nobody is away. Returns `{ proposals, versions, missing, old }`: `missing` is
+ * how many were in none of them and `old` how many follow-ups were let go,
+ * both of which the report says. Reads only.
  */
-export async function keepSkipped({ cc, wanted, capabilities, digest }) {
+export async function keepSkipped({ cc, wanted, capabilities, digest, drafts = [] }) {
   const proposals = [], versions = [];
-  if (!wanted.size) return { proposals, versions, missing: 0 };
+  let old = 0;
+  if (!wanted.size) return { proposals, versions, missing: 0, old };
   const left = new Map(wanted);
   if (capabilities?.features?.recent_reports === true && typeof cc?.recentReports === 'function' && typeof cc?.readReport === 'function') {
     let listed = [];
@@ -105,13 +129,14 @@ export async function keepSkipped({ cc, wanted, capabilities, digest }) {
       for (const p of list(report.proposals)) {
         const w = left.get(p?.proposal_id);
         if (!w || p.wall !== 'send' || !writesTo(p).has(w.contact)) continue;
+        left.delete(p.proposal_id);
+        if (followsTooOld(p, w.until, drafts)) { old++; continue; }
         proposals.push(kept(p, w.until));
         versions.push(report.schema_version);
-        left.delete(p.proposal_id);
       }
     }
   }
-  return { proposals, versions, missing: left.size };
+  return { proposals, versions, missing: left.size, old };
 }
 
 const people = n => `${n} ${n === 1 ? 'person' : 'people'}`;
@@ -123,3 +148,5 @@ export function skipsLine({ away, kept: n, unread }) {
 }
 /** The hold for a message that could not be found again to keep. Pure. */
 export const lostHold = n => ({ reason: 'skipped_message_not_found', detail: `${n} message${n === 1 ? '' : 's'} to somebody Krish skipped for now ${n === 1 ? 'was' : 'were'} not in this engine's last ${REPORTS_BACK} reports, so ${n === 1 ? 'it' : 'they'} could not be kept. A new one is written when the person comes back.` });
+/** The hold for a skipped follow-up that is let go for its age. Pure. */
+export const oldHold = n => ({ reason: 'skipped_follow_up_too_old', detail: `${n} follow-up${n === 1 ? '' : 's'} to somebody Krish skipped for now ${n === 1 ? 'is' : 'are'} not kept: the first message would be more than ${FOLLOW_UP_UNTIL_DAYS} days old by the time the person comes back.` });

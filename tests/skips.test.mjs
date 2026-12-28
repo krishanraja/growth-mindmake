@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { withSkips, awayHeld, toKeep, kept, writesTo } from '../src/stages/skips.mjs';
+import { withSkips, awayHeld, toKeep, kept, followsTooOld, writesTo } from '../src/stages/skips.mjs';
 import { skippedPeople, lessons, refusedBy } from '../src/stages/rows.mjs';
 import { suppressionList } from '../src/stages/suppression.mjs';
 import { pitchRows } from '../src/stages/pitches.mjs';
 import { canon } from './support/section12.mjs';
-import { dispatchOnce, contextOf, person, note, asked, id, cc, ago, NOW, SKIPS_ON } from './support/outreach-day.mjs';
+import { dispatchOnce, contextOf, person, note, asked, id, cc, ago, NOW, SKIPS_ON, LIVE, page, search, actionOf } from './support/outreach-day.mjs';
 
 // Hearing of a Skip (Ruling, Krish, 2026-12-28; protocol 1.64.0). Synthetic only.
 const chair = n => person(n, 'Chapter Chair, YPO Gold');
@@ -37,7 +37,7 @@ test('the message he skipped is kept byte for byte, but for an expiry two days a
   assert.equal(report.withdrawn?.length ?? 0, 0);
 });
 
-test("with today's Control Center the field means nothing: nobody is held, kept or counted, and no report is read back", async () => {
+test("with an earlier Control Center the field means nothing: nobody is held, kept or counted, and no report is read back", async () => {
   const { first, context } = await skippedAfter();
   const { report } = await dispatchOnce({ context, reports: [await stored(first)] });
   const plain = structuredClone(context); delete plain.records.drafts[0].skipped_until;
@@ -107,4 +107,41 @@ test('from the day they come back they are read as somebody new, even with the d
   const { report } = await dispatchOnce({ context: contextOf({ amplifiers: [chair(1)], drafts: [back], feedback: [f] }), ...SKIPS_ON });
   assert.equal(about(report, 1).length, 1);
   assert.equal(cc(1), back.proposal_id);
+});
+
+test("read as Control Center serves it since 28 December: every draft has the field, null for most, a line in coverage, and both flags on", async () => {
+  const { first, p, context } = await skippedAfter({ coverage: [{ source: 'skips', available: true, complete: true, rows: 1, observed_at: NOW, reason: null }] });
+  // A second message to the same person from another job carries the day too, and one to somebody else carries null.
+  context.records.drafts.push(waiting(1, { id: cc(901), proposal_id: null, job: 'executor', sent_at: ago(40), skipped_until: '2027-01-09' }), waiting(3, { skipped_until: null, sent_at: ago(2) }));
+  context.schema_version = '1.64.0';
+  const { result, report } = await dispatchOnce({ context, reports: [await stored(first)], ...LIVE });
+  assert.equal(result.status, 'succeeded');
+  assert.deepEqual([about(report, 1).map(x => x.proposal_id), about(report, 1)[0].payload_sha256, about(report, 1)[0].expires_at], [[p.proposal_id], p.payload_sha256, '2027-01-12T00:00:00.000Z']);
+  assert.equal(about(report, 2).length, 1);
+  assert.equal(report.proposals.some(x => 'facts' in x), false, 'facts are a switch of their own');
+  // With the table read and nobody skipped, nothing is said and nothing is read back.
+  for (const d of context.records.drafts) d.skipped_until = null;
+  const none = await dispatchOnce({ context, reports: [await stored(first)], ...LIVE });
+  assert.equal(none.report.activity.some(a => /skipped/i.test(a.line)), false);
+  assert.equal(none.reads.includes('gma-earlier'), false);
+});
+
+test('a skipped follow-up is let go when its first message would be over 28 days old on the day the person comes back', async () => {
+  const day = n => new Date(Date.parse(NOW) + n * 86400000).toISOString().slice(0, 10);
+  const to = days => ({ network: [person(2, 'Chief Executive Officer')], research: [search(2, [page(2, { published: ago(1) })])], drafts: [note(2, days)], feedback: [asked(2, { decided_at: ago(days) })] });
+  const run = async (days, away) => {
+    const first = (await dispatchOnce({ context: contextOf(to(days)) })).report, p = about(first, 2)[0];
+    assert.equal(actionOf(p).kind, 'follow_up');
+    const c = to(days);
+    c.drafts[0].skipped_until = day(away);
+    c.drafts.push(waiting(2, { id: cc(902), proposal_id: cc(77), created_at: ago(1), skipped_until: day(away) }));
+    c.feedback.push(asked(77, { proposal_id: p.proposal_id, subject_ref: p.subject_ref, state: 'pending', carried_out: null, decided_at: null }));
+    const { report } = await dispatchOnce({ context: contextOf(c), reports: [await stored({ ...first, run_id: 'gma-earlier' })], ...LIVE });
+    return [about(report, 2).length, report.holds.find(h => h.reason === 'skipped_follow_up_too_old')?.detail ?? null];
+  };
+  assert.deepEqual(await run(14, 14), [1, null]);
+  assert.deepEqual(await run(16, 14), [0, '1 follow-up to somebody Krish skipped for now is not kept: the first message would be more than 28 days old by the time the person comes back.']);
+  const follow = { exact_payload: JSON.stringify({ kind: 'follow_up', follows: cc(2) }) };
+  assert.equal(followsTooOld(follow, day(14), []), true, 'a first message nobody can date is not known to be young enough');
+  assert.equal(followsTooOld({ exact_payload: JSON.stringify({ kind: undefined }) }, day(14), []), false, 'a first message has no such limit');
 });

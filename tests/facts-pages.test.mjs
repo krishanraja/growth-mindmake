@@ -8,7 +8,7 @@ import { pilotRows } from '../src/stages/pilots.mjs';
 import { krishInviteRow, krishPitchRow } from '../src/stages/pitches.mjs';
 import { violations } from './support/engine-protocol-service.mjs';
 import { canon } from './support/section12.mjs';
-import { dispatchOnce, contextOf, person, page, search, id, actionOf, ago, NOW, FACTS_ON, EARLIER_SCHEMA, VERSIONS } from './support/outreach-day.mjs';
+import { dispatchOnce, contextOf, person, page, search, id, actionOf, ago, NOW, FACTS_ON, LIVE, POLICY, EARLIER_SCHEMA, VERSIONS } from './support/outreach-day.mjs';
 
 // The page behind each public fact (Ruling, Krish, 2026-12-28). Synthetic only.
 const who = { id: id(1), name: 'Avery Example1', company: 'Harborline 1' };
@@ -17,13 +17,14 @@ const QUOTE = 'Harborline 1 will give every team its own AI plan by March, said 
 const chair = person(1, 'Chapter Chair, YPO Gold', { who: 'Avery Example1 chairs a leadership chapter.' });
 const sends = report => report.proposals.filter(p => p.wall === 'send');
 
-test('facts go out only where Control Center says so, at 1.64.0, and the report schema copied here has the field', () => {
+test('facts go out only where the switch is on and Control Center says so, at 1.64.0, and the report schema copied here has the field', () => {
   const caps = { features: { proposal_facts: true }, schema_versions: ['1.62.0', FACTS_VERSION] };
-  assert.equal(takesFacts(caps, REPORT_SCHEMA), true);
-  assert.equal(takesFacts({ ...caps, features: {} }, REPORT_SCHEMA), false);
-  assert.equal(takesFacts({ ...caps, schema_versions: ['1.62.0'] }, REPORT_SCHEMA), false);
-  assert.equal(takesFacts(caps, EARLIER_SCHEMA), false);
-  assert.equal(takesFacts(undefined, undefined), false);
+  assert.equal(takesFacts(caps, REPORT_SCHEMA, true), true);
+  for (const off of [false, undefined, null, 1, 'true']) assert.equal(takesFacts(caps, REPORT_SCHEMA, off), false, "Control Center's word alone switches nothing on");
+  assert.equal(takesFacts({ ...caps, features: {} }, REPORT_SCHEMA, true), false);
+  assert.equal(takesFacts({ ...caps, schema_versions: ['1.62.0'] }, REPORT_SCHEMA, true), false);
+  assert.equal(takesFacts(caps, EARLIER_SCHEMA, true), false);
+  assert.equal(takesFacts(undefined, undefined, true), false);
 });
 
 test('a quote is one whole sentence of the stored page, letter for letter, that names them, with the page and its day', () => {
@@ -64,7 +65,7 @@ test("each of Control Center's rules on a fact is read here first, since one bad
   assert.equal(holdsPrivate(QUOTE), false);
 });
 
-test("with today's Control Center a report is what it was: no facts, no new version, the same words", async () => {
+test("with this engine's switch off a report is what it was, though Control Center says it takes facts: no facts, no new version, the same words", async () => {
   const context = () => contextOf({ amplifiers: [chair], research: [search(1)] });
   const { result, report } = await dispatchOnce({ context: context() });
   assert.equal(result.status, 'succeeded');
@@ -72,8 +73,12 @@ test("with today's Control Center a report is what it was: no facts, no new vers
   assert.equal(report.schema_version, '1.9.0');
   assert.match(actionOf(sends(report)[0]).body, /\n\nRead that you chair a leadership chapter\.\n\n/);
   assert.equal(JSON.stringify(report).includes('"facts"'), false);
-  // The flag alone, with the schema copied here still an earlier one, changes nothing either.
-  const early = await dispatchOnce({ context: context(), features: { proposal_facts: true }, versions: [...VERSIONS, '1.64.0'], reportSchema: EARLIER_SCHEMA });
+  assert.equal(POLICY.proposal_facts.on, false, 'off until the search that finds the pages exists');
+  const live = await dispatchOnce({ context: context(), ...LIVE });
+  assert.deepEqual(live.report.proposals, report.proposals);
+  assert.deepEqual([live.report.schema_version, live.report.holds.some(h => /^fact_/.test(h.reason))], ['1.9.0', false]);
+  // The switch on, with the schema copied here still an earlier one, changes nothing either.
+  const early = await dispatchOnce({ context: context(), ...FACTS_ON, reportSchema: EARLIER_SCHEMA });
   assert.deepEqual(early.report.proposals, report.proposals);
 });
 

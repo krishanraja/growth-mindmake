@@ -78,7 +78,9 @@ const show = (n, over = {}) => ({ id: id(n), title: `The Example Show ${n}`, typ
   event_url: `https://podcasts.example/show-${n}`, feed_url: `https://feeds.example/${n}`, episodes: 80, latest_episode_at: '2026-11-01T00:00:00Z', booking_contact_id: id(100 + n), booking_source: 'feed_owner', audience: 'Marketing leaders at mid-size companies', ...over });
 const draft = (n, over = {}) => ({ mailbox: 'jonny', job: 'booked', proposal_id: stageProposalId(id(n), 'pitch'), visibility_target_id: id(n), contact_id: id(100 + n), created_at: '2026-11-12T05:10:00Z', sent_at: null, replied_at: null, booked_at: null, binned_at: null, ...over });
 const drafted = (n, over = {}) => ({ id: stageProposalId(id(n), 'pitch'), state: 'done', carried_out: 'draft', row: 'visibility', reference: 'visibility:pitch', subject_ref: `target:${id(n)}`, decided_at: '2026-11-12T05:10:00Z', ...over });
-const context = (drafts, feedback) => asRead({ observed_at: NOW, records: { visibility: [show(1), show(2)], drafts }, routes: { [id(101)]: { in_network: false }, [id(102)]: { in_network: false } }, feedback, research: [] });
+// With the switch for his drafts on, which it is not until Jonny agrees (tests/own-ids.test.mjs holds it off).
+const ON = { jonny: true };
+const context = (drafts, feedback) => asRead({ observed_at: NOW, records: { visibility: [show(1), show(2)], drafts }, routes: { [id(101)]: { in_network: false }, [id(102)]: { in_network: false } }, feedback, research: [] }, ON);
 
 test('a pitch still unsent in Jonny\'s Gmail is proposed again under its own id, to the same recipient, in the new words', () => {
   const ctx = context([draft(1)], [drafted(1)]);
@@ -115,7 +117,7 @@ test('an invite still unsent in Jonny\'s Gmail may be invited again under its ow
   const g = { contact_id: id(301), name: 'Avery Example', status: 'enriched', invite_show: 'makeyourmindup', invite_state: 'drafted', scheduled_at: null, ...GUEST.take, buried_at: null, recorded_at: null, published_at: null, one_liner: 'CRO at Example AI', why_fit: 'Runs a sales team.' };
   const d = { mailbox: 'jonny', job: 'guests', proposal_id: inviteProposalId(id(301)), contact_id: id(301), created_at: '2026-11-15T05:10:00Z', sent_at: null };
   const f = { id: inviteProposalId(id(301)), state: 'done', carried_out: 'draft', row: 'visibility', reference: 'visibility:invite', subject_ref: `contact:${id(301)}`, decided_at: '2026-11-16T05:10:00Z' };
-  const ctx = asRead({ observed_at: NOW, records: { drafts: [d] }, feedback: [f] });
+  const ctx = asRead({ observed_at: NOW, records: { drafts: [d] }, feedback: [f] }, ON);
   const routes = { [id(301)]: { email: 'verified', in_network: false } };
   const invited = invitedGuests(ctx);
   assert.equal(invited.has(id(301)), false);

@@ -483,3 +483,11 @@ On 28 December 2026 a session asked Krish for approval of "making the three chan
 - **One follow-up.** A note he sent that has no answer after 14 days may get one follow-up, and never a second. It needs something new since the note. It never says that a link was opened or that no answer came. He sends it.
 - **Skips.** Skip on his phone means "not now", never No. The message he skipped is kept as it is, nothing else is written to that person before the day they come back, and nothing is learned from it.
 - No limit, no spending and no rule about who may be written to changes. People in his network still hear only from him.
+
+## Three limits on facts and follow-ups (Rulings, Krish, 2026-12-28)
+
+On 28 December 2026 a session asked Krish: "Do you agree to all three for the Mindmake growth engine: a limit of 25 cents a day for searches that find the page behind each fact, follow-ups only on messages from the last 28 days, and leaving Jonny's drafts alone until Jonny agrees?" He answered "Yes". It approves nothing wider.
+
+- **Ruling (Krish, 2026-12-28): a limit of 25 cents a day for searches that find the page behind each fact.** It is a limit and never a target. The search is not built. Until it is, `proposal_facts.on` in config/policy.json is false and no message carries a fact's page, whatever Control Center says it takes.
+- **Ruling (Krish, 2026-12-28): follow-ups only on messages from the last 28 days.** It holds for both kinds of follow-up, after silence and after an opened link. An older message is never followed up and takes none of the day's cold places.
+- **Ruling (Krish, 2026-12-28): leaving Jonny's drafts alone until Jonny agrees.** `jonny_drafts.rewrite_unsent` in config/policy.json is false until Krish says Jonny has agreed. An unsent draft in Jonny's box is not written again, replaced or sent back after a skip. For his box only, this holds back what the ruling of 16 November 2026 allowed. New pitches and invites go to his box as they did before.

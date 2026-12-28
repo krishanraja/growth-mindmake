@@ -1,7 +1,7 @@
 import { seal, clean, DAY } from '../guards.mjs';
 import policy from '../../config/policy.json' with { type: 'json' };
 import { opening, quoteReason, readLine } from './openings.mjs';
-import { ownId } from './own-ids.mjs';
+import { ownId, leftAlone } from './own-ids.mjs';
 import { lookupState } from './pitches.mjs';
 import { briefTakers } from './compliance.mjs';
 import { companySites, companyFactsFor } from './company.mjs';
@@ -131,7 +131,9 @@ export function reachOf(c, research) {
 // protocol: "A changed payload keeps the id and changes payload_sha256"). So a
 // pitch or invite whose draft is still unsent, unanswered and unbinned, made
 // in the last REISSUE_DAYS, is proposed again under its own id, inside the
-// run's caps: never a new id, never another recipient.
+// run's caps: never a new id, never another recipient. All of it only while
+// config/policy.json `jonny_drafts.rewrite_unsent` is on, which it is not
+// until Jonny agrees (Ruling, Krish, 2026-12-28; src/stages/own-ids.mjs).
 
 /** The proposal a feedback row answers: its `proposal_id`, else its own `id` (protocol 1.25.0: a draft's proposal_id names it). Pure. */
 export const feedbackId = f => (typeof f?.proposal_id === 'string' ? f.proposal_id : typeof f?.id === 'string' ? f.id : null);
@@ -182,7 +184,7 @@ export function skippedPeople(drafts, at) {
 /** The proposals of people he skipped whose day has come, with the draft still unsent: looked at again as for somebody new. Pure. */
 function backFromSkip(drafts, at) {
   const today = londonDay(at);
-  return new Set((Array.isArray(drafts) ? drafts : []).filter(d => typeof d?.skipped_until === 'string' && d.skipped_until <= today && !MOVED_ON.some(k => d[k] != null) && typeof d.proposal_id === 'string').map(d => d.proposal_id));
+  return new Set((Array.isArray(drafts) ? drafts : []).filter(d => typeof d?.skipped_until === 'string' && d.skipped_until <= today && !leftAlone(d) && !MOVED_ON.some(k => d[k] != null) && typeof d.proposal_id === 'string').map(d => d.proposal_id));
 }
 
 export function lessons(feedback, at, drafts = [], takers = null) {

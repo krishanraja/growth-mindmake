@@ -327,6 +327,17 @@ test("the pause his own note started does not stop its follow-up, and every othe
   assert.equal(with_([mine, { ...mine, proposal_id: 'gmw-x', state: 'declined', carried_out: null, reason_code: 'wrong_person' }]), 0, 'a No');
 });
 
+test('no follow-up of either kind once the note is over 28 days old, and an old one takes none of the day\'s places', () => {
+  // Two old notes whose links were opened yesterday, and a new person: the day's one place goes to the new person.
+  const old = (n, days) => ({ ...sentNote({ contact_id: id(n), proposal_id: `${COLD_PREFIX}${String(n).repeat(32)}`, created_at: ago(days * D + H), sent_at: ago(days * D) }) });
+  const day = days => run(ctx([newPost(1), newPost(2), row(5)], { asset_opens: { links: [1, 2].map(n => opened({ proposal_id: `${COLD_PREFIX}${String(n).repeat(32)}`, first_recipient_opened_at: ago(D) })) } }, { drafts: [old(1, days), old(2, days)] }), { cap: 1 });
+  for (const [days, follow] of [[13, 1], [28, 1], [28.01, 0], [29, 0], [60, 0]]) {
+    const out = day(days);
+    assert.deepEqual([out.rows.length, out.counts.follow_ups], [1, follow], `${days} days`);
+    if (!follow) assert.equal(action(out.rows[0].proposal).recipient_contact_id, id(5));
+  }
+});
+
 test('a follow-up with nothing new since the note holds as cold_nothing_specific', () => {
   const out = run(followCtx({ rows: [row(1)] }));
   assert.deepEqual([out.held, out.rows.length], [['cold_nothing_specific'], 0]);

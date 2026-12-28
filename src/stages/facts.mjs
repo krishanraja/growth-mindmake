@@ -45,12 +45,15 @@ const list = v => (Array.isArray(v) ? v : []);
 const lc = v => String(v ?? '').toLowerCase();
 
 /**
- * Whether a report may carry facts: Control Center says it takes them, at the
- * version that carries them, and the report schema copied here has the field.
- * Pure.
+ * Whether a report may carry facts: this engine's own switch is on
+ * (config/policy.json `proposal_facts.on`), Control Center says it takes them,
+ * at the version that carries them, and the report schema copied here has the
+ * field. Control Center has said so since 28 December 2026, so its word alone
+ * switches nothing on: the switch stays off until the search that finds the
+ * page behind a fact exists. Pure.
  */
-export function takesFacts(capabilities, schema) {
-  return capabilities?.features?.proposal_facts === true && list(capabilities?.schema_versions).includes(FACTS_VERSION)
+export function takesFacts(capabilities, schema, on) {
+  return on === true && capabilities?.features?.proposal_facts === true && list(capabilities?.schema_versions).includes(FACTS_VERSION)
     && list(schema?.properties?.schema_version?.enum).includes(FACTS_VERSION) && !!schema?.properties?.proposals?.items?.properties?.facts;
 }
 

@@ -71,9 +71,10 @@ export const COLD_BOUNCE_RATE = 0.03;
 export const COLD_COMPLAINTS = 3;
 /** A follow-up waits at least this many days after the note was sent. */
 export const FOLLOW_UP_AFTER_DAYS = 3;
-/** With no open to go on, silence is a reason too: from this many days after the note, for as long as the second number (Ruling, Krish, 2026-12-28). */
+/** With no open to go on, silence is a reason too, from this many days after the note (Ruling, Krish, 2026-12-28). */
 export const COLD_SILENT_FROM_DAYS = 14;
-export const COLD_SILENT_UNTIL_DAYS = 28;
+/** No follow-up of either kind, after an opened link or after silence, once the note is older than this (Ruling, Krish, 2026-12-28: "follow-ups only on messages from the last 28 days"). */
+export const FOLLOW_UP_UNTIL_DAYS = 28;
 /** Anyone written to from either box this recently gets no first cold note. */
 export const COLD_RECENT_DAYS = 14;
 /** An open Jonny pitch is one this recent with nothing yet become of it. */
@@ -541,11 +542,12 @@ export function coldRows({ context, research = [], gate = null, canon = null, at
       const id = toKey(d.contact_id), sent = time(d.sent_at);
       // `follows` is Control Center's own id for the note, and anything else is refused.
       if (!UUID.test(d.proposal_id) || sent === null || time(at) - sent < FOLLOW_UP_AFTER_DAYS * DAY) continue;
+      const quiet = time(at) - sent;
+      if (quiet > FOLLOW_UP_UNTIL_DAYS * DAY) continue;
       if (['replied_at', 'bounced_at', 'opted_out_at', 'binned_at'].some(k => d[k] != null) || followUps.has(id) || ex.deals.has(id)) continue;
       // A recipient's own open after the send, never his own click or a scanner's (protocol 1.29.0, features.receipts).
       const opened = capabilities.features.receipts === true && links.some(l => l?.proposal_id === ownId(d) && l.recipient_opened === true && (time(l.first_recipient_opened_at) ?? -Infinity) > sent);
-      const quiet = time(at) - sent, silent = quiet >= COLD_SILENT_FROM_DAYS * DAY && quiet <= COLD_SILENT_UNTIL_DAYS * DAY;
-      if (!opened && !silent) continue;
+      if (!opened && quiet < COLD_SILENT_FROM_DAYS * DAY) continue;
       const c = people.get(id) ?? { id, origins: new Set(), facts: [] };
       followed.add(id);
       counts.read++;

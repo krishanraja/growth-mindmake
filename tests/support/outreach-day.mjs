@@ -16,15 +16,19 @@ export const ago = days => new Date(Date.parse(NOW) - days * D).toISOString();
 export const id = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 /** Control Center's own id for a proposal: a UUID, never the engine's. */
 export const cc = n => `00000000-0000-4000-9000-${String(n).padStart(12, '0')}`;
-const policy = JSON.parse(await readFile(new URL('../../config/policy.json', import.meta.url), 'utf8'));
+/** The policy as it is committed: its switches are what a real run reads. */
+export const POLICY = JSON.parse(await readFile(new URL('../../config/policy.json', import.meta.url), 'utf8'));
 
 /** The report schema as it was before 1.64.0: no `facts` on a proposal. */
 export const EARLIER_SCHEMA = (() => { const s = structuredClone(REPORT_SCHEMA); delete s.properties.proposals.items.properties.facts; s.properties.schema_version.enum = s.properties.schema_version.enum.filter(v => v !== '1.64.0'); return s; })();
 
-/** Today's Control Center: follow-ups are taken; facts and skips are not. */
+/** An earlier Control Center: follow-ups are taken; facts and skips are not. */
 export const VERSIONS = ['1.6.0', '1.7.0', '1.8.0', '1.9.0', '1.10.0', '1.37.0', '1.38.0', '1.39.0'];
 export const FEATURES = { context: true, rows: true, network_routes: true, mail_outcomes: true, recent_reports: true, follow_up: true, receipts: true };
-export const FACTS_ON = { features: { proposal_facts: true }, versions: [...VERSIONS, '1.64.0'] };
+/** Control Center since 28 December 2026: it says it takes facts and that it serves skips. */
+export const LIVE = { features: { proposal_facts: true, skips: true }, versions: [...VERSIONS, '1.64.0'] };
+/** The same for facts alone, with this engine's own switch turned on, which it is not. */
+export const FACTS_ON = { features: { proposal_facts: true }, versions: LIVE.versions, policy: { ...POLICY, proposal_facts: { on: true } } };
 export const SKIPS_ON = { features: { skips: true } };
 
 export const person = (n, title, extra = {}) => ({ contact_id: id(n), network_tier: '2_core_network', current_title: title, current_company: `Harborline ${n}`, followers: null, plays: [], roles: [], mindmake_fit: 80, sells_competing_services: false,
@@ -44,7 +48,7 @@ export const contextOf = ({ network = [], amplifiers = [], routes = {}, drafts =
 });
 
 /** One run over that context. `reports` are its own earlier reports, newest first, as Control Center stores them. */
-export async function dispatchOnce({ context, features = {}, versions = VERSIONS, reportSchema, reports = [], coldEligibility, coldEmail = null } = {}) {
+export async function dispatchOnce({ context, features = {}, versions = VERSIONS, reportSchema, reports = [], coldEligibility, coldEmail = null, policy = POLICY, recordReader = async () => null } = {}) {
   const sent = [], reads = [];
   const caps = { activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: versions, features: { ...FEATURES, ...(coldEmail ? { cold_email: true } : {}), ...features }, ...(coldEmail ? { cold_email: coldEmail } : {}) };
   const client = {
@@ -55,7 +59,7 @@ export async function dispatchOnce({ context, features = {}, versions = VERSIONS
     readReport: async run => { reads.push(run); const r = sent.find(x => x.run_id === run) ?? reports.find(x => x.run_id === run); if (!r) throw Object.assign(new Error('none'), { status: 404 }); return { accepted: true, run_id: run, payload_sha256: r.payload_sha256, mode: r.mode, report: r }; },
   };
   const result = await runDispatch({ cc: client, source: async () => { throw Error('Retired source must not run'); }, policy, registry: {}, attemptId: 'gma-outreach-day-1234', clock: () => NOW,
-    canonReader: async () => canon, wordFiles: async () => [{ repo: 'krishanraja/growth-mindmake', path: 'src/stages/rows.mjs', sha: 'c'.repeat(40) }], recordReader: async () => null,
+    canonReader: async () => canon, wordFiles: async () => [{ repo: 'krishanraja/growth-mindmake', path: 'src/stages/rows.mjs', sha: 'c'.repeat(40) }], recordReader,
     complianceReader: async ({ at, footer }) => gateState({ config: { version: 1, krish: {} }, optOuts: null, at, footer }), ...(coldEligibility ? { coldEligibility } : {}), ...(reportSchema ? { reportSchema } : {}) });
   return { result, report: sent[0], reads };
 }

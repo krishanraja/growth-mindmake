@@ -24,5 +24,5 @@ export function served(context) {
   }
   return { ...c, feedback };
 }
-/** The same, as the stages read it. */
-export const asRead = context => withOwnIds(served(context));
+/** The same, as the stages read it; `{ jonny: true }` with the switch for Jonny's drafts on. */
+export const asRead = (context, options) => withOwnIds(served(context), options);

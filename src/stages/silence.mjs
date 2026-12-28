@@ -2,7 +2,7 @@ import { seal, DAY } from '../guards.mjs';
 import { lessons, refusedBy, actionFor, rowProposal, servesOf, seniorityOf, cleanName, firstName, hasFullName, fitTitleWithin, knownWords, lastContact, companyAsWritten, sourceLinks, angleLines, wholeRole, titleCase, cutClean, BECAUSE_MAX, CARD_WHO_MAX, CARD_LINE_MAX, TITLE_MAX } from './rows.mjs';
 import { briefTakers } from './compliance.mjs';
 import { companySites } from './company.mjs';
-import { coldCandidates, specificFacts, factLine, factCardLine, asksIn, COLD_WORDS_MAX, COLD_ASK, FOLLOW_UP_LINE, FOLLOW_UP_SUBJECT, MENTIONS_OPEN, FOLLOW_PREFIX } from './cold.mjs';
+import { coldCandidates, specificFacts, factLine, factCardLine, asksIn, COLD_WORDS_MAX, COLD_ASK, FOLLOW_UP_UNTIL_DAYS, FOLLOW_UP_LINE, FOLLOW_UP_SUBJECT, MENTIONS_OPEN, FOLLOW_PREFIX } from './cold.mjs';
 import { quoteReader } from './facts.mjs';
 import { quoteReason, readLine } from './openings.mjs';
 import { withoutOwnPause } from './own-ids.mjs';
@@ -35,9 +35,8 @@ import { wordsIn } from './morning.mjs';
  */
 
 export const NOTE_FOLLOW_UP_VERSION = '1.37.0';
-/** A follow-up is proposed from this many days after the note, for as long as the second number. */
+/** A follow-up is proposed from this many days after the note, until FOLLOW_UP_UNTIL_DAYS, the one limit for both kinds (src/stages/cold.mjs). */
 export const SILENT_FROM_DAYS = 14;
-export const SILENT_UNTIL_DAYS = 28;
 /** Follow-ups a run, inside the row's own cap. */
 export const SILENT_PER_RUN = 2;
 export const SILENT_PREFIX = 'gmz-';
@@ -81,7 +80,7 @@ export function silentRows({ context, capabilities, canon, research = [], at, fi
   const rows = [], held = [], now = time(at), all = list(context?.records?.drafts);
   if (!takesFollowUp(capabilities) || capabilities?.features?.network_routes !== true || now === null) return { rows, held };
   const due = all.filter(d => d?.job === 'morning' && d.mailbox === 'krish' && UUID.test(d.contact_id ?? '') && UUID.test(d.proposal_id ?? '') && time(d.sent_at) !== null
-    && now - time(d.sent_at) >= SILENT_FROM_DAYS * DAY && now - time(d.sent_at) <= SILENT_UNTIL_DAYS * DAY)
+    && now - time(d.sent_at) >= SILENT_FROM_DAYS * DAY && now - time(d.sent_at) <= FOLLOW_UP_UNTIL_DAYS * DAY)
     .sort((a, b) => time(a.sent_at) - time(b.sent_at) || a.proposal_id.localeCompare(b.proposal_id));
   if (!due.length) return { rows, held };
   // What became of his mail must be served and whole: a reply nobody read is not silence.

@@ -1,10 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { withOwnIds, ownId, unmatched, withoutOwnPause } from '../src/stages/own-ids.mjs';
+import { withOwnIds, ownId, unmatched, leftAlone, withoutOwnPause } from '../src/stages/own-ids.mjs';
 import { unsentJonny } from '../src/stages/rows.mjs';
 import { backlogStop } from '../src/stages/sends.mjs';
 import { wins } from '../src/stages/wins.mjs';
 import { askOutcomes } from '../src/stages/asks.mjs';
+import { pitchRows, pitchedStages, stageProposalId } from '../src/stages/pitches.mjs';
+import { STAGE } from './support/standard.mjs';
+import { canon } from './support/section12.mjs';
+import { dispatchOnce, contextOf, LIVE, POLICY } from './support/outreach-day.mjs';
 import { served, asRead, rowId } from './support/own-ids.mjs';
 
 // A proposal has two ids, and a draft names Control Center's (Krish's change of 2026-12-28, part A). Synthetic only.
@@ -21,10 +25,11 @@ test('each draft is given the engine\'s own id once, from feedback, and one no f
   assert.equal(withOwnIds(none), none);
 });
 
-test("a pitch waiting in Jonny's box is found again by the engine's own id, and one Krish declined is not", () => {
+test("with the switch on, a pitch waiting in Jonny's box is found again by the engine's own id, and one Krish declined is not", () => {
   const jonny = draft(own('gmp-', 1), { mailbox: 'jonny', job: 'booked' }), context = { feedback: [], records: { drafts: [jonny] } };
   assert.equal(unsentJonny(served(context).records.drafts, [], NOW).size, 0, 'a UUID alone names nothing');
-  const read = asRead(context);
+  assert.equal(unsentJonny(asRead(context).records.drafts, asRead(context).feedback, NOW).size, 0, 'off, which is how it stands');
+  const read = asRead(context, { jonny: true });
   assert.deepEqual([...unsentJonny(read.records.drafts, read.feedback, NOW).keys()], [own('gmp-', 1)]);
   assert.equal(unsentJonny(read.records.drafts, read.feedback.map(f => ({ ...f, state: 'declined' })), NOW).size, 0);
 });
@@ -41,4 +46,52 @@ test('a waiting draft written again passes the limit he set, a note he got an an
 test("a follow-up is judged without the pause its own note started, and no other row is touched", () => {
   const rows = [{ id: rowId('a'), proposal_id: own('gmx-', 1), carried_out: 'draft' }, { id: rowId('b'), proposal_id: own('gmx-', 2), carried_out: 'draft' }];
   assert.deepEqual(withoutOwnPause(rows, draft(rowId('a'))).map(f => f.carried_out), [null, 'draft']);
+});
+
+// ── Jonny's drafts are left alone (Ruling, Krish, 2026-12-28) ───────────────
+
+const D = 86400000, ago = days => new Date(Date.parse(NOW) - days * D).toISOString();
+const show = n => ({ id: id(200 + n), title: `The Example Show ${n}`, type: 'podcast', status: 'queued', ...STAGE.take, organizer: 'Avery Example', buried_at: null, applied_at: null, product_slug: null,
+  event_url: `https://podcasts.example/show-${n}`, feed_url: `https://feeds.example/${n}`, episodes: 80, latest_episode_at: ago(9), booking_contact_id: id(100 + n), booking_source: 'feed_owner', audience: 'Marketing leaders at mid-size companies' });
+const pitch = n => stageProposalId(id(200 + n), 'pitch');
+/** Four pitches waiting unsent in Jonny's box, as Control Center serves them, and `fresh` shows nobody has pitched. */
+const jonnyDay = (fresh = 4, over = {}) => {
+  const old = [1, 2, 3, 4], shows = [...old, ...Array.from({ length: fresh }, (_, i) => 5 + i)].map(show);
+  return served(contextOf({ records: { visibility: shows }, routes: Object.fromEntries(shows.map(s => [s.booking_contact_id, { email: 'verified', in_network: false }])),
+    drafts: old.map(n => draft(pitch(n), { mailbox: 'jonny', job: 'booked', contact_id: id(100 + n), visibility_target_id: id(200 + n), created_at: ago(5), ...over })),
+    feedback: old.map(n => ({ id: pitch(n), state: 'done', carried_out: 'draft', row: 'visibility', reference: 'visibility:pitch', subject_ref: `target:${id(200 + n)}`, decided_at: ago(5) })) }));
+};
+const toOld = list => list.filter(p => [1, 2, 3, 4].some(n => p.proposal_id === pitch(n) || p.subject_ref === `target:${id(200 + n)}`));
+
+test("nothing waiting in Jonny's box is written again or replaced while the switch is off, and new pitches go on as they did", async () => {
+  assert.equal(POLICY.jonny_drafts.rewrite_unsent, false, "off until Jonny agrees");
+  const { report } = await dispatchOnce({ context: jonnyDay(), ...LIVE });
+  const pitches = report.proposals.filter(p => p.wall === 'send');
+  assert.deepEqual([pitches.length, toOld(pitches).length], [4, 0]);
+  assert.ok(pitches.every(p => JSON.parse(p.exact_payload).mailbox === 'jonny'));
+  // The switch is the only thing that decides it.
+  const on = (await dispatchOnce({ context: jonnyDay(), ...LIVE, policy: { ...POLICY, jonny_drafts: { rewrite_unsent: true } } })).report;
+  assert.equal(toOld(on.proposals).length, 4);
+  for (const v of [undefined, null, 'true', 1]) assert.equal(toOld((await dispatchOnce({ context: jonnyDay(0), ...LIVE, policy: { ...POLICY, jonny_drafts: { rewrite_unsent: v } } })).report.proposals).length, 0, String(v));
+});
+
+test("off, every rule about Jonny's box reads as it did before the ids were matched", () => {
+  // Before, the stages read the context as it was served: that is the first of each pair.
+  const raw = jonnyDay(), now = withOwnIds(raw);
+  assert.deepEqual([...pitchedStages(now)].sort(), [...pitchedStages(raw)].sort());
+  const rows = c => pitchRows({ context: c, weekGoals: [], canon, record: null, files: [], at: NOW, networkRoutes: true });
+  assert.deepEqual(rows(now).proposals, rows(raw).proposals);
+  assert.deepEqual(rows(now).held, rows(raw).held);
+  assert.deepEqual(now.records.drafts.map(leftAlone), [true, true, true, true]);
+  assert.equal(leftAlone(withOwnIds(raw, { jonny: true }).records.drafts[0]), false);
+  assert.equal(leftAlone(draft(rowId('x'))), false, 'his own box is not left alone');
+});
+
+test("a person he skipped keeps Jonny's waiting draft just as it is: not sent again, not replaced when they come back", async () => {
+  for (const until of ['2027-01-09', '2026-12-28']) {
+    const context = jonnyDay(0, { skipped_until: until });
+    for (const f of context.feedback) f.state = 'pending';
+    const { report, reads } = await dispatchOnce({ context, ...LIVE, reports: [] });
+    assert.deepEqual([toOld(report.proposals).length, reads.filter(r => r !== report.run_id).length, report.holds.some(h => h.reason === 'skipped_message_not_found')], [0, 0, false], until);
+  }
 });

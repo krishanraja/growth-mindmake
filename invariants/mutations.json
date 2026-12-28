@@ -1453,7 +1453,7 @@
       "id": "cold-follow-up-open-unproven",
       "what": "a follow-up goes out with no open Control Center proved and before 14 days of silence",
       "file": "src/stages/cold.mjs",
-      "find": "      if (!opened && !silent) continue;",
+      "find": "      if (!opened && quiet < COLD_SILENT_FROM_DAYS * DAY) continue;",
       "replace": "",
       "tests": [
         "tests/cold-lane.test.mjs"
@@ -2531,7 +2531,7 @@
       "id": "own-id-not-read-in-dispatch",
       "what": "the dispatch reads the context without matching the ids",
       "file": "src/dispatch.mjs",
-      "find": "withSkips(withOwnIds(suppliedContext), {",
+      "find": "withSkips(withOwnIds(suppliedContext, { jonny: jonnyDrafts }), {",
       "replace": "withSkips(suppliedContext, {",
       "tests": ["tests/cold-lane.test.mjs"]
     },
@@ -2571,15 +2571,15 @@
       "id": "cold-silence-early",
       "what": "a silent follow-up goes out before 14 days",
       "file": "src/stages/cold.mjs",
-      "find": "quiet >= COLD_SILENT_FROM_DAYS * DAY",
-      "replace": "quiet >= DAY",
+      "find": "if (!opened && quiet < COLD_SILENT_FROM_DAYS * DAY)",
+      "replace": "if (!opened && quiet < 0)",
       "tests": ["tests/cold-lane.test.mjs"]
     },
     {
       "id": "cold-silence-late",
-      "what": "a silent follow-up goes out after 28 days",
+      "what": "a follow-up of either kind to a cold note is written though the note is over 28 days old",
       "file": "src/stages/cold.mjs",
-      "find": " && quiet <= COLD_SILENT_UNTIL_DAYS * DAY",
+      "find": "      if (quiet > FOLLOW_UP_UNTIL_DAYS * DAY) continue;\n",
       "replace": "",
       "tests": ["tests/cold-lane.test.mjs"]
     },
@@ -2595,7 +2595,7 @@
       "id": "silent-late",
       "what": "a follow-up to somebody in his network goes out after 28 days",
       "file": "src/stages/silence.mjs",
-      "find": " && now - time(d.sent_at) <= SILENT_UNTIL_DAYS * DAY",
+      "find": " && now - time(d.sent_at) <= FOLLOW_UP_UNTIL_DAYS * DAY",
       "replace": "",
       "tests": ["tests/silence.test.mjs"]
     },
@@ -2675,8 +2675,8 @@
       "id": "facts-not-offered",
       "what": "facts go out where Control Center does not take them",
       "file": "src/stages/facts.mjs",
-      "find": "return capabilities?.features?.proposal_facts === true && list(",
-      "replace": "return list(",
+      "find": " capabilities?.features?.proposal_facts === true &&",
+      "replace": "",
       "tests": ["tests/facts-pages.test.mjs"]
     },
     {
@@ -2829,6 +2829,54 @@
       "file": "src/stages/rows.mjs",
       "find": "until > today && until > (out.get(id) ?? '')",
       "replace": "until >= today && until > (out.get(id) ?? '')",
+      "tests": ["tests/skips.test.mjs"]
+    },
+    {
+      "id": "facts-switch-ignored",
+      "what": "facts go out on Control Center's word alone, with this engine's own switch off",
+      "file": "src/stages/facts.mjs",
+      "find": "return on === true && ",
+      "replace": "return ",
+      "tests": ["tests/facts-pages.test.mjs"]
+    },
+    {
+      "id": "facts-switch-unread",
+      "what": "the dispatch takes the switch for facts as on whatever the policy says",
+      "file": "src/dispatch.mjs",
+      "find": "factsSwitch: policy?.proposal_facts?.on === true",
+      "replace": "factsSwitch: true",
+      "tests": ["tests/facts-pages.test.mjs"]
+    },
+    {
+      "id": "jonny-drafts-touched",
+      "what": "a draft waiting in Jonny's box is matched, so it is written again, with the switch off",
+      "file": "src/stages/own-ids.mjs",
+      "find": "d.mailbox === 'jonny' && jonny !== true ? null : ",
+      "replace": "",
+      "tests": ["tests/own-ids.test.mjs"]
+    },
+    {
+      "id": "jonny-switch-loose",
+      "what": "a policy that does not say true turns on the rewriting of Jonny's drafts",
+      "file": "src/dispatch.mjs",
+      "find": "policy?.jonny_drafts?.rewrite_unsent === true",
+      "replace": "!!policy?.jonny_drafts?.rewrite_unsent",
+      "tests": ["tests/own-ids.test.mjs"]
+    },
+    {
+      "id": "jonny-skipped-kept",
+      "what": "a draft in Jonny's box is sent again for a person Krish skipped",
+      "file": "src/stages/skips.mjs",
+      "find": " && !leftAlone(d) && f?",
+      "replace": " && f?",
+      "tests": ["tests/own-ids.test.mjs"]
+    },
+    {
+      "id": "skip-old-follow-up",
+      "what": "a skipped follow-up is kept though its first message will be over 28 days old when the person comes back",
+      "file": "src/stages/skips.mjs",
+      "find": "if (followsTooOld(p, w.until, drafts))",
+      "replace": "if (false)",
       "tests": ["tests/skips.test.mjs"]
     }
   ]

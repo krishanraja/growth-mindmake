@@ -14,6 +14,12 @@
  * The match is made once, here, where the context is read, and every stage
  * asks `ownId`.
  *
+ * Drafts in Jonny's box are left out unless `jonny` says otherwise
+ * (config/policy.json `jonny_drafts.rewrite_unsent`): with no id of this
+ * engine's, a pitch waiting there is never found again, so it is never written
+ * again or replaced (Ruling, Krish, 2026-12-28: "leaving Jonny's drafts alone
+ * until Jonny agrees").
+ *
  * A draft that names a proposal no `feedback` row has is unknown (`unmatched`):
  * never "not ours", and never proof that nothing went wrong. Pure.
  */
@@ -21,16 +27,20 @@
 const list = v => (Array.isArray(v) ? v : []);
 const OWN = /^gm[a-z]{1,2}-/;
 
-/** The context with this engine's own id on each draft, `own_proposal_id`, or null where it is not known. Pure. */
-export function withOwnIds(context) {
+/** The context with this engine's own id on each draft, `own_proposal_id`, or null where it is not known, and for a draft in Jonny's box unless `jonny`. Pure. */
+export function withOwnIds(context, { jonny = false } = {}) {
   const drafts = context?.records?.drafts;
   if (!Array.isArray(drafts)) return context;
   const own = new Map(list(context.feedback).filter(f => typeof f?.id === 'string' && typeof f.proposal_id === 'string').map(f => [f.id.toLowerCase(), f.proposal_id]));
-  return { ...context, records: { ...context.records, drafts: drafts.map(d => (d && typeof d === 'object' ? { ...d, own_proposal_id: own.get(String(d.proposal_id ?? '').toLowerCase()) ?? (OWN.test(d.proposal_id ?? '') ? d.proposal_id : null) } : d)) } };
+  const idOf = d => (d.mailbox === 'jonny' && jonny !== true ? null : own.get(String(d.proposal_id ?? '').toLowerCase()) ?? (OWN.test(d.proposal_id ?? '') ? d.proposal_id : null));
+  return { ...context, records: { ...context.records, drafts: drafts.map(d => (d && typeof d === 'object' ? { ...d, own_proposal_id: idOf(d) } : d)) } };
 }
 
-/** This engine's own id for the proposal a draft was written from, or null. Pure. */
-export const ownId = d => (typeof d?.own_proposal_id === 'string' ? d.own_proposal_id : typeof d?.proposal_id === 'string' && OWN.test(d.proposal_id) ? d.proposal_id : null);
+/** This engine's own id for the proposal a draft was written from, or null. What `withOwnIds` found stands, a null too. Pure. */
+export const ownId = d => (d?.own_proposal_id !== undefined ? d.own_proposal_id : typeof d?.proposal_id === 'string' && OWN.test(d.proposal_id) ? d.proposal_id : null);
+
+/** Whether a draft waits in Jonny's box and is not this engine's to touch: the switch is off, or whose it is is not known. Pure. */
+export const leftAlone = d => d?.mailbox === 'jonny' && ownId(d) === null;
 
 /** Whether a draft names a proposal, and which one is not known. Pure. */
 export const unmatched = d => typeof d?.proposal_id === 'string' && d.proposal_id !== '' && ownId(d) === null;
