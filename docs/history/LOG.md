@@ -2,6 +2,13 @@
 
 The dated records of this engine's sessions, newest first. NOW.md names this file as its history log; scripts/check-drift.mjs fails when it is missing. The completion record stays docs/RELEASE.md.
 
+## 2026-12-28: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-28, to keep the session pack under 36 KB; newest first.
+
+- This engine now reads mind/make's look from the Drive folder `1 Brand kit (permanent)`, and `00_Brand-Assets` is named as the earlier library. (2026-12-27)
+- 2026-12-27 docs/DRIVE.md, library/taxonomy.json and crew/librarian/card.md (both generated from it), and one line of docs/briefs/2026-11-18-ai-native-firm-linkedin-series.md.
+
 ## 2026-12-27: older NOW.md lines
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-27, to keep the session pack under 36 KB; newest first.
