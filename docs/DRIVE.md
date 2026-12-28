@@ -10,6 +10,7 @@ Read this before touching Drive or Canva. The same map sits at the top of the Dr
 
 - Google Drive: **mind/make > 03_Growth**, numbered to fit the mind/make folder's own order.
 - Drive map (drive-map/1): `Ventures/Active Ventures/mind/make/03_Growth`. Control Center's daily read of Ventures resolves this path to its folder by id and serves the folders and file titles under it in the directive as `library` (protocol 1.35.0; fleet integration I-25; Ruling, Krish, 2026-11-14: Control Center reads folder names and file titles, never contents, under Ventures once a day). The id is never written here.
+- The look: **mind/make > 1 Brand kit (permanent)**, starting at `00 START HERE.md`. It holds mind/make's logos, icons, colours, fonts, templates and channel art, and it is the only place this engine reads them (Ruling, Krish, 2026-12-26: every brand gets one standard brand library in its venture folder). Read only: it is made from code in ai-harness (`brand-kits/mindmake.json`), so nothing is ever filed in it or edited by hand. `00_Brand-Assets` is the earlier library; nothing new takes its look from it. The Brand kit folder in the map below is this engine's own October copy of four logo files.
 - Canva: the folder **Mindmake Growth**, for every design this engine makes. Exports of approved designs are filed in Drive.
 
 ## What lives here, and what never does
