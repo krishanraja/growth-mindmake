@@ -6,8 +6,8 @@
       "id": "meeting-report-echo",
       "what": "the dispatcher trusts an echoed digest without verifying the body",
       "file": "src/dispatch.mjs",
-      "find": "|| reportDigest(body) !== report.payload_sha256)",
-      "replace": ")",
+      "find": " || reportDigest(body) !== keptSha",
+      "replace": "",
       "tests": ["tests/meeting-coverage.test.mjs"]
     },
     {
@@ -2878,6 +2878,166 @@
       "find": "if (followsTooOld(p, w.until, drafts))",
       "replace": "if (false)",
       "tests": ["tests/skips.test.mjs"]
+    },
+    {
+      "id": "fact-search-unoffered",
+      "what": "searches for pages are asked where Control Center does not offer them",
+      "file": "src/stages/factsearch.mjs",
+      "find": "capabilities?.features?.fact_searches === true && ",
+      "replace": "",
+      "tests": ["tests/fact-search.test.mjs"]
+    },
+    {
+      "id": "fact-search-uncounted",
+      "what": "searches are asked though Control Center cannot count what was spent today",
+      "file": "src/stages/factsearch.mjs",
+      "find": "f?.state !== 'ready' || ",
+      "replace": "",
+      "tests": ["tests/fact-search.test.mjs"]
+    },
+    {
+      "id": "fact-search-past-left",
+      "what": "more people are searched than Control Center says are left today",
+      "file": "src/stages/factsearch.mjs",
+      "find": "if (asks.length >= room.left)",
+      "replace": "if (false)",
+      "tests": ["tests/fact-search.test.mjs"]
+    },
+    {
+      "id": "fact-search-again-served",
+      "what": "somebody Control Center searched for in the last 30 days is searched for again",
+      "file": "src/stages/factsearch.mjs",
+      "find": "room.asked.has(ref) || ",
+      "replace": "",
+      "tests": ["tests/fact-search.test.mjs"]
+    },
+    {
+      "id": "fact-search-again-context",
+      "what": "somebody whose search is in the context is searched for again",
+      "file": "src/stages/factsearch.mjs",
+      "find": " || pages.some(r => lc(r.subject_ref) === ref && ['answered', 'empty'].includes(r.status))",
+      "replace": "",
+      "tests": ["tests/fact-search.test.mjs"]
+    },
+    {
+      "id": "fact-search-twice",
+      "what": "one person on two rows is searched for twice",
+      "file": "src/stages/factsearch.mjs",
+      "find": "    if (seen.has(ref)) continue;\n",
+      "replace": "",
+      "tests": ["tests/fact-search.test.mjs"]
+    },
+    {
+      "id": "fact-search-on-file",
+      "what": "a search is spent on somebody with a sentence on file",
+      "file": "src/stages/factsearch.mjs",
+      "find": "if (pageQuotes({ ...p, research, at }).length)",
+      "replace": "if (false)",
+      "tests": ["tests/fact-search.test.mjs"]
+    },
+    {
+      "id": "fact-search-no-stop",
+      "what": "the asking goes on after Control Center refused for the day",
+      "file": "src/stages/factsearch.mjs",
+      "find": "    if (stop) {",
+      "replace": "    if (false) {",
+      "tests": ["tests/fact-search.test.mjs"]
+    },
+    {
+      "id": "fact-search-private-query",
+      "what": "a search is asked with a number out of the record in it",
+      "file": "src/stages/factsearch.mjs",
+      "find": " || /@|\\d{7,}/.test(query)",
+      "replace": "",
+      "tests": ["tests/fact-search.test.mjs"]
+    },
+    {
+      "id": "fact-search-refusal-counted",
+      "what": "a search that was refused counts as a person searched",
+      "file": "src/stages/factsearch.mjs",
+      "find": "if (NOT_MADE.has(r.answer) || r.status === 'over_cap')",
+      "replace": "if (false)",
+      "tests": ["tests/fact-search.test.mjs"]
+    },
+    {
+      "id": "fact-search-count-restarts",
+      "what": "the running count begins again with every report",
+      "file": "src/stages/factsearch.mjs",
+      "find": "const sum = k => (before?.[k] ?? 0) + counts[k]",
+      "replace": "const sum = k => counts[k]",
+      "tests": ["tests/fact-search.test.mjs"]
+    },
+    {
+      "id": "fact-search-in-lanes",
+      "what": "a page found by a search reaches the lanes while facts are off",
+      "file": "src/stages/factsearch.mjs",
+      "find": "research: context.research.filter(r => !isPage(r))",
+      "replace": "research: context.research",
+      "tests": ["tests/fact-search.test.mjs"]
+    },
+    {
+      "id": "fact-search-no-history",
+      "what": "people are searched though the running count cannot be read",
+      "file": "src/dispatch.mjs",
+      "find": "if (looking && !factsOn && Array.isArray(reports))",
+      "replace": "if (looking && !factsOn)",
+      "tests": ["tests/fact-search.test.mjs"]
+    },
+    {
+      "id": "fact-search-jonny",
+      "what": "the people a pitch from Jonny's box goes to are searched",
+      "file": "src/dispatch.mjs",
+      "find": ".filter(a => a.mailbox !== 'jonny')",
+      "replace": "",
+      "tests": ["tests/own-ids.test.mjs"]
+    },
+    {
+      "id": "fact-search-line-cut",
+      "what": "a full report drops the count Krish decides on",
+      "file": "src/dispatch.mjs",
+      "find": "|Pages behind facts since ",
+      "replace": "",
+      "tests": ["tests/fact-search.test.mjs"]
+    },
+    {
+      "id": "fact-kept-digest",
+      "what": "a report Control Center kept without one fact ends as a mismatch",
+      "file": "src/dispatch.mjs",
+      "find": "ack ? ack.kept_sha256 ?? report.payload_sha256",
+      "replace": "ack ? report.payload_sha256",
+      "tests": ["tests/fact-search.test.mjs"]
+    },
+    {
+      "id": "fact-sent-digest",
+      "what": "after a lost answer a report that lost a fact is not known as this one",
+      "file": "src/dispatch.mjs",
+      "find": "(stored?.sent_sha256 ?? stored?.payload_sha256)",
+      "replace": "stored?.payload_sha256",
+      "tests": ["tests/fact-search.test.mjs"]
+    },
+    {
+      "id": "fact-kept-other-change",
+      "what": "a stored report changed beyond a left-out fact is taken as read back",
+      "file": "src/dispatch.mjs",
+      "find": "!onlyFactsLeft(report, body)",
+      "replace": "false",
+      "tests": ["tests/fact-search.test.mjs"]
+    },
+    {
+      "id": "fact-kept-never-sent",
+      "what": "a fact nobody sent is taken as one Control Center kept",
+      "file": "src/stages/facts.mjs",
+      "find": "return list(p.facts).every(f => had.has(payloadDigest(f)));",
+      "replace": "return true;",
+      "tests": ["tests/fact-search.test.mjs"]
+    },
+    {
+      "id": "fact-dropped-words",
+      "what": "a word out of Control Center's answer reaches the printed counts",
+      "file": "src/stages/facts.mjs",
+      "find": "WHY_DROPPED.has(d?.why) ? d.why : 'other'",
+      "replace": "d.why",
+      "tests": ["tests/fact-search.test.mjs"]
     }
   ]
 }

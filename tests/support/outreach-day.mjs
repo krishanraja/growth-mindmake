@@ -48,15 +48,16 @@ export const contextOf = ({ network = [], amplifiers = [], routes = {}, drafts =
 });
 
 /** One run over that context. `reports` are its own earlier reports, newest first, as Control Center stores them. */
-export async function dispatchOnce({ context, features = {}, versions = VERSIONS, reportSchema, reports = [], coldEligibility, coldEmail = null, policy = POLICY, recordReader = async () => null } = {}) {
+export async function dispatchOnce({ context, features = {}, versions = VERSIONS, reportSchema, reports = [], coldEligibility, coldEmail = null, policy = POLICY, recordReader = async () => null, research = null, post = null, read = null } = {}) {
   const sent = [], reads = [];
   const caps = { activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: versions, features: { ...FEATURES, ...(coldEmail ? { cold_email: true } : {}), ...features }, ...(coldEmail ? { cold_email: coldEmail } : {}) };
   const client = {
     recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0', week_goals: ['Have a clear plan for driving partnerships and visibility for Mindmake'] }), capabilities: async () => caps,
     context: async () => ({ ok: true, context }), decisions: async () => [],
     recentReports: async () => reports.map(r => ({ run_id: r.run_id, accepted_at: r.observed_at, status: r.status, activity: r.activity })),
-    postReport: async r => { sent.push(r); return { replayed: false }; },
-    readReport: async run => { reads.push(run); const r = sent.find(x => x.run_id === run) ?? reports.find(x => x.run_id === run); if (!r) throw Object.assign(new Error('none'), { status: 404 }); return { accepted: true, run_id: run, payload_sha256: r.payload_sha256, mode: r.mode, report: r }; },
+    ...(research ? { research } : {}),
+    postReport: async r => { sent.push(r); return post ? post(r) : { replayed: false }; },
+    readReport: async run => { reads.push(run); if (read && sent[0]?.run_id === run) return read(sent[0]); const r = sent.find(x => x.run_id === run) ?? reports.find(x => x.run_id === run); if (!r) throw Object.assign(new Error('none'), { status: 404 }); return { accepted: true, run_id: run, payload_sha256: r.payload_sha256, mode: r.mode, report: r }; },
   };
   const result = await runDispatch({ cc: client, source: async () => { throw Error('Retired source must not run'); }, policy, registry: {}, attemptId: 'gma-outreach-day-1234', clock: () => NOW,
     canonReader: async () => canon, wordFiles: async () => [{ repo: 'krishanraja/growth-mindmake', path: 'src/stages/rows.mjs', sha: 'c'.repeat(40) }], recordReader,

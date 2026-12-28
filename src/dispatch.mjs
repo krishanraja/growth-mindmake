@@ -60,9 +60,10 @@ import { readProofRuns, readiness, readinessLine, route, enforce } from './crew/
 import { voiceHolds, voiceHoldLine } from './stages/voice.mjs';
 import { unnamedHeld, unnamedHoldLine, decisionNamesUnnamed } from './stages/unnamed.mjs';
 import { readGate, coldGateFor, gateLine, isColdHold, footerOf } from './stages/compliance.mjs';
-import { coldRows, coldLine, coldHolds, takesCold, isColdProposal, COLD_VERSION } from './stages/cold.mjs';
+import { coldRows, coldCandidates, coldLine, coldHolds, takesCold, isColdProposal, COLD_VERSION } from './stages/cold.mjs';
 import { askRows, askHolds, askLine, leaveForAsks, askOutcomes, askTest, batchProposal, isAskProposal, askWordText, parseBatch, talkLinkOn, takesAsks, ASK_LANE, ASKS_MAX, LANE_A_VERSION } from './stages/asks.mjs';
-import { takesFacts, quoteReader, factsHold, noPageHold, FACTS_VERSION } from './stages/facts.mjs';
+import { takesFacts, quoteReader, factsHold, noPageHold, onlyFactsLeft, droppedFacts, FACTS_VERSION } from './stages/facts.mjs';
+import { takesFactSearch, factRoom, takePages, findPages, factTotals, factLine, NO_COUNT_LINE } from './stages/factsearch.mjs';
 import { silentRows, silentHolds, isSilentId, SILENT_FIXED, NOTE_FOLLOW_UP_VERSION } from './stages/silence.mjs';
 import { withOwnIds, ownId } from './stages/own-ids.mjs';
 import { withSkips, awayHeld, toKeep, keepSkipped, skipsLine, lostHold, oldHold } from './stages/skips.mjs';
@@ -534,7 +535,7 @@ export function assetsHold(a, { allowed = false } = {}) {
 export const ACTIVITY_MAX = 40, HOLDS_MAX = 40;
 // The lines a full report must still carry: the gap line, the AI answers and kits, the switch's lines and the crew's
 // (later runs count proof runs from the crew's lines). Audit gm-2, 14 November 2026: the cap had cut the AI-answer lines.
-export const KEPT_LINE = /^(?:Gap: |Warm buyers |Sends this (?:London )?week: |Forecast: |Money path: |Market watch: |Day batches: |Answer pages: |Source refresh\. |Meeting coverage |AI answers|AI-answer kits|Switch (?:readiness|route): |Crew (?:lints|checks), |Cold lane: |Recovery plays?:? |Consensus map: |Sentiment counts )/;
+export const KEPT_LINE = /^(?:Gap: |Warm buyers |Sends this (?:London )?week: |Forecast: |Money path: |Market watch: |Day batches: |Answer pages: |Source refresh\. |Meeting coverage |AI answers|AI-answer kits|Switch (?:readiness|route): |Crew (?:lints|checks), |Cold lane: |Pages behind facts since |Recovery plays?:? |Consensus map: |Sentiment counts )/;
 // The ported standards' one line each, in shadow beside Control Center's own verdicts (plan section 12).
 export const STANDARD_LINE = /^(?:Guest standard|Visibility standard|Room scoring|Pilot machine|Outreach briefs|Ingest gate|Focus playbooks|Suppression|Places and questions), in shadow: |^(?:guestsShadow|visibilityShadow|roomsShadow|pilotsShadow|briefsShadow|qualifyShadow|playsShadow|suppressionShadow|placesShadow): /;
 
@@ -701,7 +702,7 @@ const mergeResearch = (fresh, known) => [...fresh, ...known.filter(r => !fresh.s
  * desk's daily cap by searchesLeft and withinSearches); a synthetic run
  * asks for nothing. Counts only leave this function for the printed outcome.
  */
-export async function fiveRows({ cc, context, directive, capabilities, mode, refreshOnly = false, at, clock, canonReader = readCanon, wordFiles = engineFiles, recordReader = readRecord, briefs = false, pitches = false, caps = STAGE_CAPS, wins = null, sourcing = [], shown = null, morningCheck = morningQa, gate = null, history = null, coldEligibility = undefined, ownProfile = null, asksBatch = null, offerRuled = false, draftBounds = null, reportSchema = REPORT_SCHEMA, factsSwitch = false, jonnyDrafts = false }) {
+export async function fiveRows({ cc, context, directive, capabilities, mode, refreshOnly = false, at, clock, canonReader = readCanon, wordFiles = engineFiles, recordReader = readRecord, briefs = false, pitches = false, caps = STAGE_CAPS, wins = null, sourcing = [], shown = null, morningCheck = morningQa, gate = null, history = null, coldEligibility = undefined, ownProfile = null, asksBatch = null, offerRuled = false, draftBounds = null, reportSchema = REPORT_SCHEMA, factsSwitch = false, jonnyDrafts = false, factPages = [], reports = null }) {
   // 1.7.0: the title shares the card with the line under it, so it is shorter.
   const titleMax = briefs ? TITLE_MAX_BRIEF : TITLE_MAX;
   const holds = [], activity = [], counts = { prepared: 0, held: 0, research_asked: 0, research_answered: 0, lookups_asked: 0, sourcing_asked: 0 };
@@ -716,9 +717,12 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, ref
   // The page behind each public fact (Ruling, Krish, 2026-12-28; src/stages/facts.mjs), only where this engine's own switch is on and Control Center takes it: a note
   // then says a public fact only with a sentence copied from a stored page, and a lane whose facts can have none waits.
   const factsOn = takesFacts(capabilities, reportSchema, factsSwitch);
-  const quotesOf = r => (factsOn ? quoteReader({ research: r, at }) : null);
+  // The searches for those pages are kept apart from the rest of the research (src/stages/factsearch.mjs), so while the switch is off no lane reads one.
+  let quoting = factsOn, pages = factPages;
+  const withPages = r => (quoting && pages.length ? [...pages, ...r] : r);
+  const quotesOf = r => (quoting ? quoteReader({ research: withPages(r), at }) : null);
   const waiting = { n: 0 };
-  const waits = (lane, counted = false) => { if (!factsOn || !lane) return lane; if (counted) waiting.n += lane.rows.length; return { ...lane, rows: [], ...(lane.counts ? { counts: { ...lane.counts, proposed: 0 } } : {}) }; };
+  const waits = (lane, counted = false) => { if (!quoting || !lane) return lane; if (counted) waiting.n += lane.rows.length; return { ...lane, rows: [], ...(lane.counts ? { counts: { ...lane.counts, proposed: 0 } } : {}) }; };
   // Everyone he skipped on his phone and who is still away is written to by no row (src/stages/skips.mjs).
   const away = [...skippedPeople(ctx.records?.drafts, at).keys()];
   // The caps come from the week spec in force (src/crew/compile.mjs): today's unless he signed others.
@@ -777,7 +781,7 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, ref
     // The first round carries up to RESEARCH_ROUND, sent RESEARCH_BATCH at a time (Control Center takes 1 to 10 a request).
     // Searches are cut to what is left of the desk's day (40 for Mindmake): a refill run never spends the sourcing and reach searches on lookups.
     const lookupIds = new Set(lookups.requests.map(r => r.request_id));
-    let left = searchesLeft({ capabilities, research, at });
+    let left = searchesLeft({ capabilities, research: [...pages, ...research], at });
     const sourcingIds = new Set(sourcing.map(r => r.request_id));
     const fit = list => { const kept = withinSearches(list, lookupIds, left, sourcingIds); left -= kept.filter(r => r.kind === 'search').length; return kept; };
     // The circle lane's daily questions come after the addresses and the sourcing (Ruling, Krish, 2026-11-05), only where Control Center files what they find.
@@ -854,42 +858,65 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, ref
     if (refused.length) holds.push({ reason: 'research_refused', detail: `${refused.length} research request${refused.length === 1 ? '' : 's'} Control Center refused ${refused.length === 1 ? 'was' : 'were'} left out, each holding only its own row; the rest of the round ran.` });
     // Someone filed this run has no routes in the context read before it: read it again once.
     if (research.some(r => r.kind === 'person_route' && r.status === 'answered' && !(ctx.research ?? []).some(x => x.request_id === r.request_id))) {
-      try { ctx = withSkips(withOwnIds(validateStrategicRead(await cc.context(), 'context', clock()), { jonny: jonnyDrafts }), { capabilities, today: londonDate(at) }).context; research = mergeResearch(research, ctx.research ?? []); }
+      try { ctx = withSkips(withOwnIds(takePages(validateStrategicRead(await cc.context(), 'context', clock())).context, { jonny: jonnyDrafts }), { capabilities, today: londonDate(at) }).context; research = mergeResearch(research, ctx.research ?? []); }
       catch { holds.push({ reason: 'context_reread_unavailable', detail: 'People found this run get their row on the next run.' }); }
     }
   }
+  // Every lane that writes, read as one pass, so who is about to be written to is known before the pages behind the facts are looked for.
+  const writeAll = () => {
+    const amplifiers = amplifierRows({ context: ctx, weekGoals: directive.week_goals, canon, files, at, titleMax, fitFloor: caps.fit_floor, wins, research: mergeResearch(research, ctx.research ?? []), openingsRequired, personRoutes, openingKind, dealCatchups, quotes: quotesOf(mergeResearch(research, ctx.research ?? [])) });
+    // A public comment is on a site nobody can read a page of, so where a fact needs its page a reply to one waits.
+    const signals = waits(signalRows({ context: ctx, research, weekGoals: directive.week_goals, canon, files, at, titleMax, coldLane: coldOn }), true);
+    // 1.9.0: pitches for Jonny's box, after the rows he presses himself: guests
+    // invited onto his own shows and podcasts on visibility, stages to speak on
+    // on events. With them, the forms of stages that asked, for his Submit. An
+    // older Control Center gets none.
+    const pitched = pitches ? pitchRows(pitchArgs(ctx, mergeResearch(research, ctx.research ?? []))) : { proposals: [], krishRows: [], held: [], stageHeld: [], inviteHeld: [], formHeld: [], notesHeld: [], jonny: null, found: [], lookups: null };
+    // Someone in his network goes on his own rows instead, ranked with the rest; one person already on a row keeps that row.
+    const onRows = new Set([...amplifiers.rows, ...signals.rows].map(e => e.proposal.target));
+    const krishRows = (pitched.krishRows ?? []).filter(e => !onRows.has(e.proposal.target));
+    const sameRow = (pitched.krishRows ?? []).length - krishRows.length;
+    // A warm buyer is never someone another row proposes this run, asks the desk to write to, or Jonny writes to this run.
+    const others = othersThisRun({ rows: [...amplifiers.rows, ...signals.rows, ...krishRows], openings: [...amplifiers.research, ...(pitched.openings ?? [])].filter(isOpening), proposals: pitched.proposals });
+    const pilots = pilotRows(pilotArgs(mergeResearch(research, ctx.research ?? []), others));
+    // 5.14: a page AI assistants cite first for a Mindmake buyer question, at a company whose person is served with an address,
+    // is one REACH OUT note in his own box; only where Control Center serves AEO's cited pages (features.ai_answers_detail, 1.26.0).
+    // What an assistant cites first is this engine's own reading, on no page he could quote, so it waits the same way.
+    const cited = citedServed ? waits(citedRows({ standing: directive.ai_answers, context: ctx, canon, files, at, weekGoals: directive.week_goals, titleMax, fitFloor: caps.fit_floor,
+      taken: new Set([...[...amplifiers.rows, ...signals.rows, ...krishRows, ...pilots.rows].map(e => e.proposal.target), ...away]) }), true) : null;
+    // AEO's off-site places (Ruling, Krish, 2026-12-15): a person held there with an address gets the route's REACH OUT note, inside what CITED_PER_RUN leaves.
+    const offsite = citedServed ? waits(offsiteRows({ standing: directive.ai_answers, context: ctx, canon, files, at, research: mergeResearch(research, ctx.research ?? []), deskReads: companyReads, weekGoals: directive.week_goals, titleMax, fitFloor: caps.fit_floor,
+      taken: new Set([...[...amplifiers.rows, ...signals.rows, ...krishRows, ...pilots.rows, ...(cited?.rows ?? [])].map(e => e.proposal.target), ...away]), max: Math.max(0, CITED_PER_RUN - (cited?.rows.length ?? 0)) }), true) : null;
+    // One follow-up to somebody in his network who has not answered in 14 days (Ruling, Krish, 2026-12-28; src/stages/silence.mjs).
+    const silentFrom = mergeResearch(research, ctx.research ?? []);
+    const silent = briefs ? silentRows({ context: ctx, capabilities, canon, research: withPages(silentFrom), at, files: coldFiles, titleMax, weekGoals: directive.week_goals, factsOn: quoting,
+      taken: new Set([...others, ...othersThisRun({ rows: [...pilots.rows, ...(cited?.rows ?? []), ...(offsite?.rows ?? [])] })]) }) : { rows: [], held: [] };
+    // GET-GOING 1.3: the cold lane, last, with this run's research: never anyone another lane writes to this run.
+    const cold = coldOn ? coldRows(coldArgs(mergeResearch(research, ctx.research ?? []), new Set([...others, ...othersThisRun({ rows: [...pilots.rows, ...(cited?.rows ?? []), ...(offsite?.rows ?? [])] })]))) : null;
+    return { amplifiers, signals, pitched, krishRows, sameRow, pilots, cited, offsite, silent, cold };
+  };
+  // The search for the page behind each fact (Ruling, Krish, 2026-12-28; src/stages/factsearch.mjs), only where Control Center offers it and the running count can
+  // be read. While facts are off it asks about the people this run's finished messages from his own box go to, below. Where they are on, a message needs its page
+  // before it is written, so it asks here, about those a pass without quotes writes to in rank, then the cold lane's, then those it asks an opening for.
+  const looking = !refreshOnly && mode === 'live' && takesFactSearch(capabilities);
+  if (looking && !Array.isArray(reports)) activity.push(NO_COUNT_LINE);
+  const lookFor = async targets => {
+    const on = mergeResearch(research, ctx.research ?? []), who = new Map(coldCandidates({ context: ctx, research: on }).map(c => [c.id, c]));
+    const people = targets.filter(t => typeof t === 'string').map(t => t.toLowerCase()).filter(t => !away.includes(t)).map(id => ({ id, name: who.get(id)?.name ?? '', company: who.get(id)?.company ?? '' }));
+    const found = await findPages({ cc, people, pages, research: on, room: factRoom(capabilities, ctx), at });
+    pages = found.pages; counts.fact_pages = found.counts;
+    activity.push(factLine({ counts: found.counts, before: factTotals(reports), today: londonDate(at) }));
+  };
+  if (looking && factsOn && Array.isArray(reports)) {
+    quoting = false;
+    const w = writeAll();
+    quoting = true;
+    await lookFor([...rankRows([...w.amplifiers.rows, ...w.signals.rows, ...w.krishRows, ...w.pilots.rows, ...(w.cited?.rows ?? []), ...(w.offsite?.rows ?? []), ...w.silent.rows], caps.rows, typeof shown === 'function' ? shown : null).kept.map(p => p.target),
+      ...(w.cold?.rows ?? []).map(e => e.proposal.target), ...othersThisRun({ openings: [...w.amplifiers.research, ...w.pilots.research, ...(w.pitched.openings ?? [])].filter(isOpening) })]);
+  }
   // Read again with this run's research, so an opening the desk wrote in this run is used in this run.
-  const amplifiers = amplifierRows({ context: ctx, weekGoals: directive.week_goals, canon, files, at, titleMax, fitFloor: caps.fit_floor, wins, research: mergeResearch(research, ctx.research ?? []), openingsRequired, personRoutes, openingKind, dealCatchups, quotes: quotesOf(mergeResearch(research, ctx.research ?? [])) });
-  // A public comment is on a site nobody can read a page of, so where a fact needs its page a reply to one waits.
-  const signals = waits(signalRows({ context: ctx, research, weekGoals: directive.week_goals, canon, files, at, titleMax, coldLane: coldOn }), true);
-  // 1.9.0: pitches for Jonny's box, after the rows he presses himself: guests
-  // invited onto his own shows and podcasts on visibility, stages to speak on
-  // on events. With them, the forms of stages that asked, for his Submit. An
-  // older Control Center gets none.
-  const pitched = pitches ? pitchRows(pitchArgs(ctx, mergeResearch(research, ctx.research ?? []))) : { proposals: [], krishRows: [], held: [], stageHeld: [], inviteHeld: [], formHeld: [], notesHeld: [], jonny: null, found: [], lookups: null };
-  // Someone in his network goes on his own rows instead, ranked with the rest; one person already on a row keeps that row.
-  const onRows = new Set([...amplifiers.rows, ...signals.rows].map(e => e.proposal.target));
-  const krishRows = (pitched.krishRows ?? []).filter(e => !onRows.has(e.proposal.target));
-  const sameRow = (pitched.krishRows ?? []).length - krishRows.length;
-  // A warm buyer is never someone another row proposes this run, asks the desk to write to, or Jonny writes to this run.
-  const others = othersThisRun({ rows: [...amplifiers.rows, ...signals.rows, ...krishRows], openings: [...amplifiers.research, ...(pitched.openings ?? [])].filter(isOpening), proposals: pitched.proposals });
-  const pilots = pilotRows(pilotArgs(mergeResearch(research, ctx.research ?? []), others));
-  // 5.14: a page AI assistants cite first for a Mindmake buyer question, at a company whose person is served with an address,
-  // is one REACH OUT note in his own box; only where Control Center serves AEO's cited pages (features.ai_answers_detail, 1.26.0).
-  // What an assistant cites first is this engine's own reading, on no page he could quote, so it waits the same way.
-  const cited = citedServed ? waits(citedRows({ standing: directive.ai_answers, context: ctx, canon, files, at, weekGoals: directive.week_goals, titleMax, fitFloor: caps.fit_floor,
-    taken: new Set([...[...amplifiers.rows, ...signals.rows, ...krishRows, ...pilots.rows].map(e => e.proposal.target), ...away]) }), true) : null;
-  const citedNow = citedLine(cited, citedServed);
-  // AEO's off-site places (Ruling, Krish, 2026-12-15): a person held there with an address gets the route's REACH OUT note, inside what CITED_PER_RUN leaves.
-  const offsite = citedServed ? waits(offsiteRows({ standing: directive.ai_answers, context: ctx, canon, files, at, research: mergeResearch(research, ctx.research ?? []), deskReads: companyReads, weekGoals: directive.week_goals, titleMax, fitFloor: caps.fit_floor,
-    taken: new Set([...[...amplifiers.rows, ...signals.rows, ...krishRows, ...pilots.rows, ...(cited?.rows ?? [])].map(e => e.proposal.target), ...away]), max: Math.max(0, CITED_PER_RUN - (cited?.rows.length ?? 0)) }), true) : null;
-  const offsiteNow = offsiteLine(offsite, citedServed);
-  // One follow-up to somebody in his network who has not answered in 14 days (Ruling, Krish, 2026-12-28; src/stages/silence.mjs).
-  const silentFrom = mergeResearch(research, ctx.research ?? []);
-  const silent = briefs ? silentRows({ context: ctx, capabilities, canon, research: silentFrom, at, files: coldFiles, titleMax, weekGoals: directive.week_goals, factsOn,
-    taken: new Set([...others, ...othersThisRun({ rows: [...pilots.rows, ...(cited?.rows ?? []), ...(offsite?.rows ?? [])] })]) }) : { rows: [], held: [] };
-  // GET-GOING 1.3: the cold lane, last, with this run's research: never anyone another lane writes to this run.
-  const cold = coldOn ? coldRows(coldArgs(mergeResearch(research, ctx.research ?? []), new Set([...others, ...othersThisRun({ rows: [...pilots.rows, ...(cited?.rows ?? []), ...(offsite?.rows ?? [])] })]))) : null;
+  const { amplifiers, signals, pitched, krishRows, sameRow, pilots, cited, offsite, silent, cold } = writeAll();
+  const citedNow = citedLine(cited, citedServed), offsiteNow = offsiteLine(offsite, citedServed);
   if (citedNow) activity.push(citedNow);
   if (offsiteNow) activity.push(offsiteNow);
   counts.cited = cited ? cited.counts.proposed : null;
@@ -929,7 +956,7 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, ref
   // The morning drafts' QA (15 November 2026): an email for his own box is held when a claim in it is on neither the person's nor the
   // company's record; a message over 80 words is only counted until MORNING_LENGTH_HOLDS turns on (Ruling, Krish, 2026-11-15)
   // (src/stages/morning.mjs). The research answered this run is part of the record.
-  const qaContext = { ...ctx, research: mergeResearch(research, ctx.research ?? []) };
+  const qaContext = { ...ctx, research: withPages(mergeResearch(research, ctx.research ?? [])) };
   const toCheck = drafted.filter(p => !same.has(p.proposal_id) && !brokenIds.has(p.proposal_id));
   // A cold note is read by the same QA, with the cold lane's own fixed words beside the rest (GET-GOING 1.3).
   const coldWords = p => isColdProposal(p) || isSilentId(p.proposal_id);
@@ -952,6 +979,7 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, ref
   holds.push(...silentHolds(silent.held));
   if (silent.rows.length) counts.follow_ups = silent.rows.length;
   const proposals = drafted.filter(p => passed(p) && !voice.held.has(p.proposal_id) && !unproven.has(p.proposal_id));
+  if (looking && !factsOn && Array.isArray(reports)) await lookFor(proposals.filter(p => p.wall === 'send' && !isAskProposal(p)).map(p => JSON.parse(p.exact_payload)).filter(a => a.mailbox !== 'jonny').map(a => a.recipient_contact_id));
   // GET-GOING 1.11: the asks that passed every wall, and the one batch approval that lists each by its digest.
   let asks = null;
   if (askRun) {
@@ -1181,7 +1209,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     // Video notes in his AI clone (docs/briefs/2026-10-22-heygen-outbound.md; N10, N21). Founder visibility for the clone was
     // settled on 22 Oct 2026; what holds it now is realism (taste rule s075bbc2d7d), lifted only by his decision on a krish-clone evaluation.
     holds.push({ reason: 'clone_realism_unproven', detail: 'Video notes in his AI clone wait until the clone passes krish-clone\'s realism test: his face and voice clone were cleared for Mindmake outbound on 22 Oct 2026, and taste rule s075bbc2d7d keeps them on backup until they are convincing.' });
-    let strategic = null, outcomes = null, strategicSource = null, liveWorkContext = null, suppliedContext = null, skipsUnread = false;
+    let strategic = null, outcomes = null, strategicSource = null, liveWorkContext = null, suppliedContext = null, skipsUnread = false, factPages = [];
     // Whether an unsent draft in Jonny's box may be written again (config/policy.json; Ruling, Krish, 2026-12-28): off until Jonny agrees.
     const jonnyDrafts = policy?.jonny_drafts?.rewrite_unsent === true;
     // Why a read failed, printed in the run log as a class and a code location only, so a frozen engine says why
@@ -1198,7 +1226,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
         const supplied = validateStrategicRead(await cc.context(), 'context', clock());
         // A bounced address is out of every route before any stage reads it (ENGINE-PROTOCOL.md, the morning lane).
         // So is one at a company the person no longer works for.
-        suppliedContext = withoutOldEmployer(withoutBounced(supplied));
+        ({ context: suppliedContext, pages: factPages } = takePages(withoutOldEmployer(withoutBounced(supplied))));
         // Whom he skipped on his phone, read only where Control Center says it serves skips (1.64.0; src/stages/skips.mjs).
         ({ context: suppliedContext, unread: skipsUnread } = withSkips(withOwnIds(suppliedContext, { jonny: jonnyDrafts }), { capabilities, today: londonDate(started_at) }));
         strategicSource = { revision: supplied.source_revision ?? payloadDigest(supplied.records), captured_at: supplied.observed_at };
@@ -1470,7 +1498,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
       const cards = briefs && capabilities.schema_versions.includes(CARD_VERSION);
       const pitches = cards && capabilities.schema_versions.includes(PITCH_VERSION);
       schema_version = pitches ? PITCH_VERSION : cards ? CARD_VERSION : briefs ? BRIEF_VERSION : ROWS_VERSION;
-      const rows = await fiveRows({ cc, refreshOnly, context: suppliedContext, directive: { ...directive, week_goals: goalsForRows }, capabilities, mode, at, clock, canonReader, wordFiles, recordReader, briefs, pitches, caps, wins: won, sourcing, shown: seenBefore, morningCheck, gate, history: recent, coldEligibility, ownProfile: policy?.linkedin?.own_profile ?? null, asksBatch: askBatch, draftBounds: policy?.limits?.draft_backlog_bound ?? null, reportSchema, factsSwitch: policy?.proposal_facts?.on === true, jonnyDrafts });
+      const rows = await fiveRows({ cc, refreshOnly, context: suppliedContext, directive: { ...directive, week_goals: goalsForRows }, capabilities, mode, at, clock, canonReader, wordFiles, recordReader, briefs, pitches, caps, wins: won, sourcing, shown: seenBefore, morningCheck, gate, history: recent, coldEligibility, ownProfile: policy?.linkedin?.own_profile ?? null, asksBatch: askBatch, draftBounds: policy?.limits?.draft_backlog_bound ?? null, reportSchema, factsSwitch: policy?.proposal_facts?.on === true, jonnyDrafts, factPages, reports: recent });
       if (week.spec) activity.push(...compiledDrift(week.spec, { canon: rows.canonFiles }));
       if (!pitches) holds.push({ reason: 'pitch_needs_1_9_0', detail: "Control Center does not yet take pitches for Jonny's Gmail (protocol 1.9.0), so none were written." });
       const shown = cards ? rows.proposals : briefs ? rows.proposals.map(({ card, ...p }) => p) : rows.proposals.map(({ because, brief, card, ...p }) => p);
@@ -1739,7 +1767,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
       if (error?.status && !(error.status === 409 && error.code !== 'engine_inactive')) return await finish('failed', errorCode(error, 'report'));
       phase = 'readback';
       try { stored = await cc.readReport(run_id); } catch { return await finish(error?.status === 409 ? 'failed' : 'unknown', error?.status === 409 ? 'report_conflict' : 'readback_unconfirmed'); }
-      if (stored?.payload_sha256 !== report.payload_sha256) return await finish(error?.status === 409 ? 'failed' : 'unknown', error?.status === 409 ? 'report_conflict' : 'readback_unconfirmed');
+      if ((stored?.sent_sha256 ?? stored?.payload_sha256) !== report.payload_sha256) return await finish(error?.status === 409 ? 'failed' : 'unknown', error?.status === 409 ? 'report_conflict' : 'readback_unconfirmed');
     }
     outcome.report.replayed = ack ? ack.replayed : null;
     // 1.18.0: what Control Center did with the found routes this report carried, counted, never an address.
@@ -1758,8 +1786,13 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     // The protocol wraps the stored report. In-memory transports can give
     // the body directly. Either way, an echoed digest alone proves nothing.
     const body = stored?.report ?? stored;
-    if (stored?.payload_sha256 !== report.payload_sha256 || body?.payload_sha256 !== report.payload_sha256
-      || reportDigest(body) !== report.payload_sha256) return await finish('failed', 'readback_mismatch');
+    // 1.64.0: a fact Control Center left out is not in the report it keeps, whose digest is then `kept_sha256`. With no answer to read that
+    // from, the stored report names this one as `sent_sha256` (checked above). Either way nothing but facts may differ.
+    const keptSha = ack ? ack.kept_sha256 ?? report.payload_sha256 : stored?.payload_sha256;
+    if (stored?.payload_sha256 !== keptSha || body?.payload_sha256 !== keptSha || reportDigest(body) !== keptSha
+      || (keptSha !== report.payload_sha256 && !onlyFactsLeft(report, body))) return await finish('failed', 'readback_mismatch');
+    const lostFacts = droppedFacts({ ack, sent: report, kept: body });
+    if (lostFacts) outcome.report.facts_dropped = lostFacts;
     outcome.report.read_back = true;
     if (heldOnly) return await finish('succeeded', null);
     phase = 'decisions';

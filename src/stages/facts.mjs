@@ -1,3 +1,4 @@
+import { payloadDigest } from '../guards.mjs';
 import { quotable } from './cold.mjs';
 import { PRAISE, QUOTE_LEAD, READ_LEAD, quoteLine } from './openings.mjs';
 import { plainWords } from './rows.mjs';
@@ -158,8 +159,47 @@ export function pageQuotes({ id, name = '', company = '', research = [], at }) {
   return out.sort((a, b) => b.date.localeCompare(a.date) || a.url.localeCompare(b.url));
 }
 
+/** Why a search gave no quote, in the words a report counts it by, from the page that got least far to the one that got furthest. */
+export const NO_QUOTE = Object.freeze({
+  no_pages: 'no pages', link_not_usable: 'link not usable', social_site: 'social site', no_date: 'no day on the page',
+  not_about_them: 'not about them', no_sentence: 'no whole sentence names them', sentence_refused: 'sentence not fit to quote',
+});
+/** Why one stored search holds no quote about one person: the reason of the page that got furthest, in the order `pageQuotes` reads a page. A code only. Pure. */
+export function whyNoQuote(r, { name = '', company = '' }, at) {
+  if (r?.status !== 'answered' || !list(r.evidence).length) return 'no_pages';
+  const order = Object.keys(NO_QUOTE);
+  return list(r.evidence).map(e => {
+    const link = linkProblem(e?.url), stored = typeof e?.snippet === 'string' ? e.snippet : '';
+    if (link) return link === 'social_site' ? link : 'link_not_usable';
+    if (!pageDay(e.published, at)) return 'no_date';
+    if (!namesThem(`${e.title ?? ''} ${stored}`, { name, company })) return 'not_about_them';
+    return wholeSentences(stored).some(s => namesThem(s, { name, company })) ? 'sentence_refused' : 'no_sentence';
+  }).sort((a, b) => order.indexOf(b) - order.indexOf(a))[0];
+}
+
 /** The quotes of a run, by person: the one reader every lane is handed where facts are taken. Pure. */
 export const quoteReader = ({ research, at }) => person => pageQuotes({ ...person, research, at });
+// ── What Control Center left out ────────────────────────────────────────────
+
+const WHY_DROPPED = new Set(['length', 'private', 'link', 'social_site', 'internal_link', 'unreadable_link', 'day', 'after_report']);
+const bare = r => ({ ...r, payload_sha256: null, proposals: list(r?.proposals).map(({ facts, facts_dropped, ...p }) => p) });
+const factCount = r => list(r?.proposals).reduce((n, p) => n + list(p?.facts).length, 0);
+/** Whether the report Control Center keeps is the one sent, but for facts it left out: every fact it kept was sent on that proposal. Pure. */
+export function onlyFactsLeft(sent, kept) {
+  return payloadDigest(bare(sent)) === payloadDigest(bare(kept)) && list(kept?.proposals).every((p, i) => {
+    const had = new Set(list(sent.proposals[i]?.facts).map(payloadDigest));
+    return list(p.facts).every(f => had.has(payloadDigest(f)));
+  });
+}
+/** How many facts Control Center left out, by its own reason, or null when it left out none. After a lost answer the reasons are not known. Counts only, never a word of one. Pure. */
+export function droppedFacts({ ack, sent, kept }) {
+  const out = {};
+  for (const d of list(ack?.facts_dropped)) { const why = WHY_DROPPED.has(d?.why) ? d.why : 'other'; out[why] = (out[why] ?? 0) + 1; }
+  if (Object.keys(out).length) return out;
+  const lost = factCount(sent) - factCount(kept);
+  return lost > 0 ? { reason_unread: lost } : null;
+}
+
 // ── The last look before a report ───────────────────────────────────────────
 
 const wordsOf = p => { try { return String(JSON.parse(p?.exact_payload ?? 'null')?.body ?? ''); } catch { return ''; } };
