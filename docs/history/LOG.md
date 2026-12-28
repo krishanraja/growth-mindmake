@@ -6,6 +6,13 @@ The dated records of this engine's sessions, newest first. NOW.md names this fil
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-28, to keep the session pack under 36 KB; newest first.
 
+- The daily run now writes one follow-up after 14 days of silence, leaves alone a person Krish skipped on his phone, and can follow up a cold email whose link was opened. No follow-up goes to a message more than 28 days old. Sending the page behind each public fact is built and switched off until the search that finds those pages exists. A fault that hid every earlier draft from the engine is fixed, so the cold emails now stop for a week after too many bounce. Unsent drafts in Jonny's box are left as they are. All of it is tested on made-up people only. (2026-12-28)
+- 2026-12-28 Krish approved the three changes on 28 December 2026, and then agreed to a limit of 25 cents a day for searches that find the page behind each fact, to follow-ups only on messages from the last 28 days, and to leaving Jonny's drafts alone until Jonny agrees.
+
+## 2026-12-28: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-28, to keep the session pack under 36 KB; newest first.
+
 - This engine now reads mind/make's look from the Drive folder `1 Brand kit (permanent)`, and `00_Brand-Assets` is named as the earlier library. (2026-12-27)
 - 2026-12-27 docs/DRIVE.md, library/taxonomy.json and crew/librarian/card.md (both generated from it), and one line of docs/briefs/2026-11-18-ai-native-firm-linkedin-series.md.
 
