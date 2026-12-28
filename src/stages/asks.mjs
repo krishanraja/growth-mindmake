@@ -32,6 +32,7 @@
  * bounded by config/policy.json): never from urgency, never a default.
  * Pure: no reads, no writes, no clock of its own.
  */
+import { ownId } from './own-ids.mjs';
 import { DAY, seal } from '../guards.mjs';
 import { mailOutcomes } from './rows.mjs';
 import { briefTakers } from './compliance.mjs';
@@ -333,7 +334,7 @@ export const ASK_STATES = Object.freeze(['paid', 'session_agreed', 'replied', 's
 export function askOutcomes({ context, features = {}, refs = new Map() }) {
   if (features?.mail_outcomes !== true || !Array.isArray(context?.records?.drafts)) return { read: false, reason: 'mail_outcomes_not_served' };
   // By the job, or a proposal id this run gave an ask: never by a prefix alone, which another lane's id could share.
-  const drafts = context.records.drafts.filter(d => d?.job === ASK_LANE || (typeof d?.proposal_id === 'string' && refs.has(d.proposal_id)));
+  const drafts = context.records.drafts.filter(d => d?.job === ASK_LANE || refs.has(ownId(d)));
   const paidServed = features?.revenue_by_ref === true && Array.isArray(context?.records?.revenue_events);
   const paidRefs = new Map();
   if (paidServed) for (const r of context.records.revenue_events) {
@@ -343,7 +344,7 @@ export function askOutcomes({ context, features = {}, refs = new Map() }) {
   const asks = [];
   const seen = new Set();
   for (const d of drafts) {
-    const ref = ASK_REF.test(String(d?.ask_ref)) ? d.ask_ref : refs.get(d?.proposal_id) ?? null;
+    const ref = ASK_REF.test(String(d?.ask_ref)) ? d.ask_ref : refs.get(ownId(d)) ?? null;
     const key = ref ?? d?.proposal_id ?? null;
     if (!key || seen.has(key)) continue;
     seen.add(key);

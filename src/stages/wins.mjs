@@ -22,6 +22,7 @@
  * Center serves this run. Nothing is stored here; no parallel state.
  */
 import { showTopic, stageKind } from './pitches.mjs';
+import { ownId } from './own-ids.mjs';
 
 export const WIN_DAYS = 90;
 export const LIFT_STEP = 0.1;
@@ -57,12 +58,12 @@ export function wins({ context, meetings = null, at }) {
   const byProposal = new Map((Array.isArray(context?.feedback) ? context.feedback : []).filter(f => typeof f?.proposal_id === 'string').map(f => [f.proposal_id, f]));
   const noted = new Set();
   for (const d of Array.isArray(context?.records?.drafts) ? context.records.drafts : []) {
-    if (!PERSON_JOBS.includes(d?.job) || typeof d?.proposal_id !== 'string' || noted.has(d.proposal_id)) continue;
-    const f = byProposal.get(d.proposal_id);
+    if (!PERSON_JOBS.includes(d?.job) || ownId(d) === null || noted.has(ownId(d))) continue;
+    const f = byProposal.get(ownId(d));
     if (!f) continue;
     const booked = inWindow(d.booked_at), replied = inWindow(d.replied_at);
     if (!booked && !replied) continue;
-    noted.add(d.proposal_id);
+    noted.add(ownId(d));
     const n = booked ? POINTS.booking : POINTS.reply;
     booked ? counts.note_bookings++ : counts.note_replies++;
     const kind = f.amplifier_kind ?? null, sector = f.features?.sector ?? null, topic = f.features?.topic ?? null;

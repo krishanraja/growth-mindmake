@@ -589,7 +589,7 @@ function peopleOf(context) {
  * Returns { rows: [{ score, proposal }], held: [reason], research: [request],
  * counts }. Pure.
  */
-export function pilotRows({ context, canon, research: researchIn = null, at, files = [], titleMax = TITLE_MAX, lane = { on: true, max: PER_ROW }, taken = new Set(), required = false, kind = 'question', weekGoals = [], fitFloor, companyReads = false } = {}) {
+export function pilotRows({ context, canon, research: researchIn = null, at, files = [], titleMax = TITLE_MAX, lane = { on: true, max: PER_ROW }, taken = new Set(), required = false, kind = 'question', weekGoals = [], fitFloor, companyReads = false, quotes = null } = {}) {
   const rows = [], held = [], requests = [], profiles = [];
   // This run's research where the dispatch has it, else the context's.
   const research = Array.isArray(researchIn) ? researchIn : Array.isArray(context?.research) ? context.research : [];
@@ -655,7 +655,12 @@ export function pilotRows({ context, canon, research: researchIn = null, at, fil
     if (inHand >= max) { hold('batch_full'); continue; }
     const company = companyAsWritten(person.current_company ?? person.contacts?.company ?? '', [person.who, person.hook, person.why_them]);
     const site = sites.get(key(id)) ?? null;
-    const trigger = pilotTrigger({ row, person, research, at, site });
+    const found = pilotTrigger({ row, person, research, at, site });
+    // Where a public fact needs its page (src/stages/facts.mjs), the reason to write now is a sentence copied from one published inside
+    // the same INTENT_LIVE_DAYS. A person with no such page waits, and no trigger question is asked: its answer never holds a page's words.
+    const read = quotes ? quotes({ id, name, company }).find(q => Date.parse(at) - Date.parse(q.date) <= INTENT_LIVE_DAYS * DAY) ?? null : null;
+    const trigger = quotes ? (read ? { signal: read.quote, url: read.url, found_at: read.date } : null) : found;
+    if (!trigger && quotes) { hold('fact_no_page'); continue; }
     if (!trigger) {
       hold('no_trigger'); counts.no_trigger++;
       const q = triggerRequest({ id, name, company, title: title ?? '', at, research });
@@ -703,7 +708,7 @@ export function pilotRows({ context, canon, research: researchIn = null, at, fil
       // The desk's one sentence in its fixed frame, then the canon's one link as the canon gives it: never tagged in a one-to-one note.
       action: actionFor('email', id, name, { subject, lines: [note.note, canon.ask.url] }),
       reach, kind: null, features: { sector: null, topic: null, seniority: seniorityOf(role) }, serves,
-      evidence: [{ label: clean(`${nowWord}${signal}`).slice(0, 500), url: trigger.url }],
+      evidence: [{ label: clean(`${nowWord}${signal}`).slice(0, 500), url: trigger.url }], facts: read ? [read] : null,
     }) });
   }
   return { rows, held, research: [...requests, ...profiles.filter(p => !research.some(r => r?.request_id === p.request_id))], counts, ...(companyReads ? { company_reads: companyWants } : {}) };
@@ -716,6 +721,7 @@ const PILOT_WHY = {
   note_failed: n => `${n} warm buyer${n === 1 ? '' : 's'} held: the desk's sentence on why now did not pass the fixed rules, so no email, and never a template in its place.`,
   desk_closed: n => `${n} warm buyer${n === 1 ? '' : 's'} held: the research desk is not open this run, so no note could be written.`,
   batch_full: n => `${n} more warm buyer${n === 1 ? '' : 's'} wait${n === 1 ? 's' : ''} for a later run: at most ${MONDAY_BATCH} a run.`,
+  fact_no_page: n => `${n} warm buyer${n === 1 ? '' : 's'} held: the reason to write now has no sentence copied from a public page with the day it was published, which Control Center needs before it shows the message.`,
   person_not_served: n => `${n} listed buyer${n === 1 ? '' : 's'} not written to: Control Center serves no person row or address for ${n === 1 ? 'them' : 'them'} yet (docs/GET-GOING.md 1.1b, \`features.advisory_people\`).`,
 };
 

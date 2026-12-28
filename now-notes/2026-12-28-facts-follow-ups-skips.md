@@ -1,0 +1,4 @@
+Status: The daily run can now send the page behind each public fact in Krish's own emails, write one follow-up after 14 days of silence, and leave alone a person he skipped on his phone. Facts and skips stay off until Control Center says it takes them. A fault that hid every earlier draft from the engine is fixed, so the pause after bounced cold emails works, follow-ups after an opened link can be written, and pitches waiting unsent in Jonny's box are written again under their own ids. All of it is tested on made-up people only.
+Changed: Krish approved the three changes on 28 December 2026 so that more people pass Control Center's checks and reach his phone. Almost none of today's stored research can be quoted, so switching facts on will first lower the number of messages.
+Next: Read the first live daily report after this merges and count the follow-ups, the rewritten pitches and any cold pause it shows.
+North Star check (2026-12-28): holds.

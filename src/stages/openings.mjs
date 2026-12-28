@@ -130,6 +130,33 @@ function askOpening({ name, fact, purpose, show, last, note, lean = '' }) {
 /** The line on what he is building, said the same to everyone: a catch-up asks the desk to carry it, and a warm buyer's note carries it as fixed text (warmNote). Its one home. */
 export const BUILDING_LINE = "I'm building Mindmake, AI that works the way a leader thinks.";
 
+/** The line of a note that gives a public page's own words, one sentence copied from it, and nothing more (src/stages/facts.mjs). */
+export const QUOTE_LEAD = 'I read this about your work: ';
+export const quoteLine = f => `${QUOTE_LEAD}"${f.quote}"`;
+/** How the line starts where a note tells what a page says without quoting it. */
+export const READ_LEAD = 'I read that ';
+const SAID_BY = /,?\s+(?:(?:said|says|according to)\s+[^,]{3,90}|[^,]{3,60}\s(?:said|says))$/i;
+const LOWERED = /^(?:The|A|An|Every|Each|All|Most|Some|Many|One|Its|Their|This|These|In|At|For|From|By|On|After|Since|With|Under|Last|Next)\b/;
+/**
+ * What a copied sentence says, told in his own voice with no quotation marks,
+ * as a note to somebody in his network is written: "I read that ...", the
+ * page's words without who said them at the end. Null when the sentence does
+ * not read that way: it speaks as "we" or "you", names the reader, asks, or
+ * starts with a word that may or may not be a name. Pure.
+ */
+export function readLine(f, { name = '', company = '' } = {}) {
+  let s = String(f?.quote ?? '');
+  if (!s.endsWith('.')) return null;
+  s = s.slice(0, -1).replace(SAID_BY, '').trim();
+  const firm = String(company ?? '').replace(/[,.]?\s+(?:inc|ltd|limited|llc|plc|corp|corporation|gmbh|co)\.?$/i, '').trim();
+  const theirs = String(name ?? '').split(/\s+/).filter(w => w.length > 1);
+  if (s.split(/\s+/).length < 4 || /\b(?:I|we|our|ours|us|my|me|you|your)\b/i.test(s) || theirs.some(w => new RegExp(`(?<![\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'iu').test(s))) return null;
+  if (LOWERED.test(s)) return `${READ_LEAD}${s.charAt(0).toLowerCase()}${s.slice(1)}.`;
+  return firm.length >= 3 && s.toLowerCase().startsWith(firm.toLowerCase()) ? `${READ_LEAD}${s}.` : null;
+}
+/** The card's line for the same page. */
+export const quoteReason = f => `A public page says: "${f.quote}"`;
+
 /**
  * A catch-up as a person writes one (Krish, 2026-11-06: "I'd sincerely reach
  * out and say, 'It's been a long time. Here's why I'm reaching out. Here's why
@@ -319,18 +346,21 @@ export function validOpening(text, { name = '', fact = '', show = '' } = {}) {
   return { ok: true, sentence: s };
 }
 
+const hostLabel = url => { try { return `Read on ${new URL(url).hostname.replace(/^www\./, '')}`; } catch { return 'A public page'; } };
+
 /**
  * One opening, end to end: the request to send, and what the email may carry.
  * `required` is true where the desk is open this run: then an answer not yet
  * in, or one that fails the rules, holds the email. Elsewhere (a dry run, a
  * test, a desk that is closed) the caller's own sentence stands. Pure.
  */
-export function opening({ id, name, card, why = [], research, required = false, purpose = 'catchup', show = '', at = null, kind = 'question', last = null, company = [], angle = '' }) {
+export function opening({ id, name, card, why = [], research, required = false, purpose = 'catchup', show = '', at = null, kind = 'question', last = null, company = [], angle = '', quote = null }) {
   // A fact their company's own website says comes only where the person's own give none (`company`, src/stages/company.mjs).
   // A company fact is taken whole where one fits the desk's 400 characters, as a person's is cut to fit.
   // `angle` is the optional insight desk angle (angleLean); without it every ask is as before.
   const whole = text => { const q = openingQuery({ name, fact: text, purpose, show, last, angle }); return !!q && q.includes(String(text).replace(/[.!?\s]+$/, '')); };
-  const { fact, source } = openingFactWithSource(card, why, company, whole);
+  // A sentence copied from a public page about them (src/stages/facts.mjs), where there is one, is the fact, whole, with its page.
+  const { fact, source } = quote ? { fact: quote.quote, source: { label: hostLabel(quote.url), url: quote.url } } : openingFactWithSource(card, why, company, whole);
   // With an angle given, the result says whether the ask carried it (angleCarried); without one it is as before.
   const tag = angle ? { angle_carried: !!fact && angleCarried({ name, fact, purpose, show, last, angle }) } : {};
   if (!fact) return { request: null, sentence: null, hold: required ? 'opening_no_fact' : null, ...tag };

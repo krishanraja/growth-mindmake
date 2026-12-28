@@ -24,7 +24,7 @@ Apply the canonical personal harness and krish-principles, then strategy-brief, 
 
 ## Rulings
 
-Each is in docs/RULINGS.md word for word, with his quotes; a line here says what it binds and never replaces the record. No line moves a wall unless it says so. A new ruling goes there and gets a line here in the same change.
+Each is in docs/RULINGS.md word for word; a line here never replaces it. No line moves a wall unless it says so. A new ruling goes there and gets a line here in the same change.
 
 - Approved execution (Ruling, Krish, 2026-10-22): he approves the exact finished external action, and only then may the shared Control Center executor run a supported route and verify it; a network tier, plan approval or prepared draft is never send authority.
 - The five rows and signals (Rulings, Krish, 2026-10-26): this engine owns who to reach, the rank, the words, the channel and the learning, ranks by how far his name travels, reads Mindmake's canon live each run, and never sends a row action itself.
@@ -32,7 +32,7 @@ Each is in docs/RULINGS.md word for word, with his quotes; a line here says what
 - Traffic to mindmake.co (Rulings, Krish, 2026-10-27): drive traffic there, read Analytics only through Control Center, never count traffic as a meeting or an objective, point every Mindmake link at mindmake.co, and merge this repository's pull requests once their checks pass while each send, publish, spend or permission change still takes his yes.
 - Control Center reads and reports; this engine owns the strategy (Ruling, Krish, 2026-10-27): every Mindmake growth decision lives here, Control Center only stores, serves and executes, and its remaining Mindmake growth logic moves here one piece per pull request.
 - The session pack and Codex task cards (Ruling, Krish, 2026-10-27): sessions start from the pack, and a Codex card runs only behind the allowance guard and his yes on its digest, and is accepted only on verification outside the sandbox.
-- Volume, the Monday drafts, the backfill and the tools (Rulings, Krish, 2026-10-28): Control Center no longer drafts Mindmake's Monday five, the post-link backfill is capped at 5 dollars, guest invites lean to volume, the mindmake and sendlinks repositories are in reach, and Canva work runs in its own Cowork session.
+- Volume, the Monday drafts, the backfill and the tools (Rulings, Krish, 2026-10-28): Control Center no longer drafts Mindmake's Monday five, the post-link backfill is capped at $5, guest invites lean to volume, the mindmake and sendlinks repositories are in reach, and Canva work runs in its own Cowork session.
 - Anyone inside his network is emailed only by him (Ruling, Krish, 2026-10-28): nobody Control Center's `in_network` says is in his network, or cannot say about, gets an action from Jonny's box; the same invite or pitch goes on his own row in his own words, and a show's own booking address on no network list may still be pitched by Jonny.
 - Urgency raises volume to the policy's bounds (Ruling, Krish, 2026-10-29): at U3 to U5 with no signed week spec in force, the volume caps config/policy.json names rise to their bounds; a signed spec still sets them, and no wall moves.
 - The good-meetings count stays public (Ruling, Krish, 2026-10-29): Control Center may write the good-meetings count into this public repository's NOW.md North Star line, an exception to "never commit business figures" for that one count on that one line only.
@@ -57,9 +57,9 @@ Each is in docs/RULINGS.md word for word, with his quotes; a line here says what
 - One address (Ruling, Krish, 2026-11-14): krish@mindmake.co is the one email a stage form is given for him, as everything in the OS sends and replies from it.
 - Codex starts only through codex_thread (Ruling, Krish, 2026-11-15): a Codex card runs through scripts/codex_thread.mjs (open, send, read), never the Codex plugin's server; a failure to start is reported in one line, never worked around.
 - Call prep reaches him on the meeting in Pipeline (Ruling, Krish, 2026-11-15): the engine writes it the day before each booked meeting, and it stays in shadow until Control Center serves `features.call_prep`.
-- The morning drafts' check: untraced claims hold, length only counts (Ruling, Krish, 2026-11-15): an untraced name, number or quotation holds an email for his box from the start; over 80 words is only counted until he has read a week of counts.
+- The morning drafts' check: untraced claims hold, length only counts (Ruling, Krish, 2026-11-15): an untraced name, number or quotation holds an email for his box; over 80 words is only counted until he has read a week of counts.
 - Nothing from outside is named (Ruling, Krish, 2026-11-15): the engine's code, rules and words are its own, and from 15 November no file, comment, test, commit or document names an outside source for them.
-- Cold email: one click or STOP deletes the address (Rulings, Krish, 2026-11-15): every cold email carries a one-click opt-out and a STOP reply that purge the address permanently, and waits until Control Center serves exactly the approved footer.
+- Cold email: one click or STOP deletes the address (Rulings, Krish, 2026-11-15): permanently, on every cold email, which waits until Control Center serves exactly the approved footer.
 - Warmer pitches and drafts (Rulings, Krish, 2026-11-16): Jonny's speaking pitches show www.krishraja.com and mindmake.co; every draft is sincere, helpful, laid-back, confident, personable and respectful, with real conviction; unsent Gmail drafts are redrafted under their own ids.
 - The lead generation plan of 16 November (Rulings, Krish, 2026-11-16): volume sized to his 20 minutes a day; meetings first; guest seats only; $59 kits a public-price carve-out; interest gets a tailored proposal for his review; each run reports what became of the drafts (docs/STRATEGY.md).
 - Who decides: the mission thesis (Rulings, Krish, 2026-11-17): the thesis is "AI makes strong judgement stronger and weak judgement weaker. Mindmake builds the strong kind.", argued with evidence from docs/EVIDENCE.md in every lead, opening, pitch and proposal; the first lead magnet is "Who decided?".
@@ -69,11 +69,12 @@ Each is in docs/RULINGS.md word for word, with his quotes; a line here says what
 - His former employer is never named (Ruling, Krish, 2026-11-18): nothing in his name or Jonny's names it; a kept proof says "a national media group"; a draft naming it holds as `former_employer_named`.
 - Brain module checkout, codes and install (Rulings, Krish, 2026-11-20): the checkout, the two permanent MAKEMYMINDUP codes and the Claude Desktop install path.
 - The makeyourmindup codes are for the member's own address (Ruling, Krish, 2026-11-20): a free code works only for an address on the loaded Substack member list, paid or founding for MAKEMYMINDUP and founding for MAKEMYMINDUP-FOREVER, and MAKEMYMINDUP is one use per person.
-- Codex uses the newest models, in a stated order (Ruling, Krish, 2026-11-20): Codex's own model list is the truth and is re-read at every dispatch; heavy work pins `gpt-6.2-astra`, and docs/codex/TASK-CARD.md orders the rest.
+- Codex uses the newest models, in a stated order (Ruling, Krish, 2026-11-20): its own model list, re-read at every dispatch, is the truth; heavy work pins `gpt-6.2-astra`, and docs/codex/TASK-CARD.md orders the rest.
 - Maven is free workshops for lead generation only (Ruling, Krish, 2026-11-18): each lesson closes on the media channel or the lead magnet.
 - The insight desk (Rulings, Krish, 2026-11-24): the ai-harness `insight-desk` skill, a thin adapter here; an idea is a plan, never a send.
 - One approval for a day's exact batch (Ruling, Krish, 2026-12-26): moves the approval wall for Jonny's pitches and cold emails only: one yes may release a day's exact batch of either, a receipt each, never his network.
 - Plain words about the number (Rulings, Krish, 2026-12-25): the gap, then the next step; a new plan is "a new route to the number"; never a grading word; no target, fact or wall moves.
+- Facts, follow-ups, skips (Ruling, Krish, 2026-12-28): a public fact has its page or leaves; one follow-up after 14 silent days; a skip is never a No.
 
 ## Consult divergent-thinker at will
 

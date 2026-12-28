@@ -1413,8 +1413,8 @@
       "id": "cold-specific-fact-removed",
       "what": "a cold note goes out with nothing specific and cited about the person",
       "file": "src/stages/cold.mjs",
-      "find": "    const fact = facts[0];",
-      "replace": "    const fact = facts[0] ?? { kind: 'research', text: 'Nothing specific is known about them yet.', url: null, at: null, label: 'Nothing specific' };",
+      "find": "    const fact = usable(c, facts)[0];",
+      "replace": "    const fact = usable(c, facts)[0] ?? { kind: 'research', text: 'Nothing specific is known about them yet.', url: null, at: null, label: 'Nothing specific' };",
       "tests": [
         "tests/cold-lane.test.mjs"
       ]
@@ -1451,9 +1451,9 @@
     },
     {
       "id": "cold-follow-up-open-unproven",
-      "what": "a follow-up goes out with no open Control Center proved",
+      "what": "a follow-up goes out with no open Control Center proved and before 14 days of silence",
       "file": "src/stages/cold.mjs",
-      "find": "      if (!opened) continue;",
+      "find": "      if (!opened && !silent) continue;",
       "replace": "",
       "tests": [
         "tests/cold-lane.test.mjs"
@@ -2510,6 +2510,326 @@
       "tests": [
         "tests/moneypath.test.mjs"
       ]
+    },
+    {
+      "id": "own-id-from-feedback-lost",
+      "what": "a draft's UUID is never matched to this engine's own proposal",
+      "file": "src/stages/own-ids.mjs",
+      "find": "own.get(String(d.proposal_id ?? '').toLowerCase()) ??",
+      "replace": "undefined ??",
+      "tests": ["tests/own-ids.test.mjs", "tests/cold-lane.test.mjs"]
+    },
+    {
+      "id": "own-id-unknown-read-as-known",
+      "what": "a draft no feedback names is read as nothing to do with the cold lane",
+      "file": "src/stages/cold.mjs",
+      "find": "if (drafts.some(d => d?.mailbox !== 'jonny' && ['morning', 'row_press'].includes(d?.job) && unmatched(d)))",
+      "replace": "if (false)",
+      "tests": ["tests/cold-lane.test.mjs"]
+    },
+    {
+      "id": "own-id-not-read-in-dispatch",
+      "what": "the dispatch reads the context without matching the ids",
+      "file": "src/dispatch.mjs",
+      "find": "withSkips(withOwnIds(suppliedContext), {",
+      "replace": "withSkips(suppliedContext, {",
+      "tests": ["tests/cold-lane.test.mjs"]
+    },
+    {
+      "id": "own-id-sends",
+      "what": "a waiting draft written again counts as a new one against his limit",
+      "file": "src/stages/sends.mjs",
+      "find": "(waiting ?? []).map(ownId)",
+      "replace": "(waiting ?? []).map(d => d.proposal_id)",
+      "tests": ["tests/own-ids.test.mjs"]
+    },
+    {
+      "id": "own-id-wins",
+      "what": "an answer to his note is never matched to its proposal",
+      "file": "src/stages/wins.mjs",
+      "find": "byProposal.get(ownId(d))",
+      "replace": "byProposal.get(d.proposal_id)",
+      "tests": ["tests/own-ids.test.mjs"]
+    },
+    {
+      "id": "cold-follow-up-own-pause",
+      "what": "the 30 day pause a note starts stops its own follow-up",
+      "file": "src/stages/cold.mjs",
+      "find": "L: LF, at, followUp: true",
+      "replace": "L, at, followUp: true",
+      "tests": ["tests/cold-lane.test.mjs"]
+    },
+    {
+      "id": "cold-follow-up-names-own-id",
+      "what": "a follow-up names this engine's id, which Control Center refuses",
+      "file": "src/stages/cold.mjs",
+      "find": "follows: d.proposal_id, opened,",
+      "replace": "follows: ownId(d), opened,",
+      "tests": ["tests/cold-lane.test.mjs"]
+    },
+    {
+      "id": "cold-silence-early",
+      "what": "a silent follow-up goes out before 14 days",
+      "file": "src/stages/cold.mjs",
+      "find": "quiet >= COLD_SILENT_FROM_DAYS * DAY",
+      "replace": "quiet >= DAY",
+      "tests": ["tests/cold-lane.test.mjs"]
+    },
+    {
+      "id": "cold-silence-late",
+      "what": "a silent follow-up goes out after 28 days",
+      "file": "src/stages/cold.mjs",
+      "find": " && quiet <= COLD_SILENT_UNTIL_DAYS * DAY",
+      "replace": "",
+      "tests": ["tests/cold-lane.test.mjs"]
+    },
+    {
+      "id": "silent-early",
+      "what": "a follow-up to somebody in his network goes out before 14 days",
+      "file": "src/stages/silence.mjs",
+      "find": "now - time(d.sent_at) >= SILENT_FROM_DAYS * DAY",
+      "replace": "now - time(d.sent_at) >= DAY",
+      "tests": ["tests/silence.test.mjs"]
+    },
+    {
+      "id": "silent-late",
+      "what": "a follow-up to somebody in his network goes out after 28 days",
+      "file": "src/stages/silence.mjs",
+      "find": " && now - time(d.sent_at) <= SILENT_UNTIL_DAYS * DAY",
+      "replace": "",
+      "tests": ["tests/silence.test.mjs"]
+    },
+    {
+      "id": "silent-answered",
+      "what": "a follow-up goes to somebody who answered",
+      "file": "src/stages/silence.mjs",
+      "find": "    if (['replied_at', 'booked_at', 'opted_out_at', 'bounced_at', 'binned_at'].some(k => d[k] != null)) { hold('follow_up_answered'); continue; }\n",
+      "replace": "",
+      "tests": ["tests/silence.test.mjs"]
+    },
+    {
+      "id": "silent-outside-network",
+      "what": "this lane writes to somebody outside his network",
+      "file": "src/stages/silence.mjs",
+      "find": "if (routes[id]?.in_network !== true)",
+      "replace": "if (routes[id]?.in_network === false && false)",
+      "tests": ["tests/silence.test.mjs"]
+    },
+    {
+      "id": "silent-second",
+      "what": "a second follow-up to one note",
+      "file": "src/stages/silence.mjs",
+      "find": "    if (before && before.state !== 'pending') { hold('follow_up_already'); continue; }\n",
+      "replace": "",
+      "tests": ["tests/silence.test.mjs"]
+    },
+    {
+      "id": "silent-chain",
+      "what": "a follow-up to a follow-up",
+      "file": "src/stages/silence.mjs",
+      "find": "    if (isSilentId(note.proposal_id) || note.proposal_id.startsWith(FOLLOW_PREFIX)) { hold('follow_up_already'); continue; }\n",
+      "replace": "",
+      "tests": ["tests/silence.test.mjs"]
+    },
+    {
+      "id": "silent-other-answer",
+      "what": "a No or another pause does not stop a follow-up",
+      "file": "src/stages/silence.mjs",
+      "find": "    if (refused) { hold(refused); continue; }\n",
+      "replace": "",
+      "tests": ["tests/silence.test.mjs"]
+    },
+    {
+      "id": "silent-old-news",
+      "what": "a follow-up says something older than the note",
+      "file": "src/stages/silence.mjs",
+      "find": "Date.parse(q.date) > sent && readLine",
+      "replace": "readLine",
+      "tests": ["tests/silence.test.mjs"]
+    },
+    {
+      "id": "silent-says-tracking",
+      "what": "a follow-up says a link was opened or no answer came",
+      "file": "src/stages/silence.mjs",
+      "find": "return 'follow_up_says_tracking';",
+      "replace": "{}",
+      "tests": ["tests/silence.test.mjs"]
+    },
+    {
+      "id": "silent-mail-unread",
+      "what": "a follow-up goes out when his mail could not be read whole",
+      "file": "src/stages/silence.mjs",
+      "find": "if (capabilities.features.mail_outcomes !== true || (line && (line.available === false || line.complete === false)))",
+      "replace": "if (false)",
+      "tests": ["tests/silence.test.mjs"]
+    },
+    {
+      "id": "silent-run-cap",
+      "what": "more than two of these follow-ups in a run",
+      "file": "src/stages/silence.mjs",
+      "find": "    if (rows.length >= SILENT_PER_RUN) { hold('follow_up_run_cap'); continue; }\n",
+      "replace": "",
+      "tests": ["tests/silence.test.mjs"]
+    },
+    {
+      "id": "facts-not-offered",
+      "what": "facts go out where Control Center does not take them",
+      "file": "src/stages/facts.mjs",
+      "find": "return capabilities?.features?.proposal_facts === true && list(",
+      "replace": "return list(",
+      "tests": ["tests/facts-pages.test.mjs"]
+    },
+    {
+      "id": "facts-version-not-served",
+      "what": "facts go out at a version Control Center does not serve",
+      "file": "src/stages/facts.mjs",
+      "find": "list(capabilities?.schema_versions).includes(FACTS_VERSION)",
+      "replace": "true",
+      "tests": ["tests/facts-pages.test.mjs"]
+    },
+    {
+      "id": "facts-letter-for-letter",
+      "what": "a quote the stored page does not have goes out",
+      "file": "src/stages/facts.mjs",
+      "find": " && String(e.snippet ?? '').includes(f.quote)",
+      "replace": "",
+      "tests": ["tests/facts-pages.test.mjs"]
+    },
+    {
+      "id": "facts-cut-off-sentence",
+      "what": "a sentence the stored page cuts off is quoted",
+      "file": "src/stages/facts.mjs",
+      "find": "    out.push(s);\n    from = m.index + 1;\n  }\n  return out;",
+      "replace": "    out.push(s);\n    from = m.index + 1;\n  }\n  if (String(text ?? '').slice(from).trim()) out.push(`${String(text).slice(from).trim()}.`);\n  return out;",
+      "tests": ["tests/facts-pages.test.mjs"]
+    },
+    {
+      "id": "facts-desk-answer",
+      "what": "a model's summary is read as a page",
+      "file": "src/stages/facts.mjs",
+      "find": "if (r?.kind !== 'search' || r.status",
+      "replace": "if (r.status",
+      "tests": ["tests/facts-pages.test.mjs"]
+    },
+    {
+      "id": "facts-day",
+      "what": "a page with no day, or a day to come, stands behind a fact",
+      "file": "src/stages/facts.mjs",
+      "find": "if (!date || linkProblem",
+      "replace": "if (linkProblem",
+      "tests": ["tests/facts-pages.test.mjs"]
+    },
+    {
+      "id": "facts-social",
+      "what": "a page on a site nobody can read stands behind a fact",
+      "file": "src/stages/facts.mjs",
+      "find": "  if (SOCIAL_SITES.some(s => host === s || host.endsWith(`.${s}`))) return 'social_site';\n",
+      "replace": "",
+      "tests": ["tests/facts-pages.test.mjs"]
+    },
+    {
+      "id": "facts-private",
+      "what": "somebody's details or health go out in a quote",
+      "file": "src/stages/facts.mjs",
+      "find": "  if (holdsPrivate(f.claim) || holdsPrivate(f.quote)) return 'private_details';\n",
+      "replace": "",
+      "tests": ["tests/facts-pages.test.mjs"]
+    },
+    {
+      "id": "facts-names-nobody",
+      "what": "a quote about somebody else goes out",
+      "file": "src/stages/facts.mjs",
+      "find": "&& namesThem(s, { name, company }) && !PRAISE",
+      "replace": "&& !PRAISE",
+      "tests": ["tests/facts-pages.test.mjs"]
+    },
+    {
+      "id": "facts-line-without-page",
+      "what": "a message says he read something and names no page",
+      "file": "src/stages/facts.mjs",
+      "find": "if (facts === undefined) return body.includes(QUOTE_LEAD) || body.includes(READ_LEAD) ? 'quote_without_page' : null;",
+      "replace": "if (facts === undefined) return null;",
+      "tests": ["tests/facts-pages.test.mjs"]
+    },
+    {
+      "id": "facts-his-record-said-as-read",
+      "what": "a public fact with no page stays in the message",
+      "file": "src/stages/rows.mjs",
+      "find": "      if (quotes) return line ? {",
+      "replace": "      if (line) return line ? {",
+      "tests": ["tests/facts-pages.test.mjs"]
+    },
+    {
+      "id": "facts-first-person-read-as-his",
+      "what": "a page's \"we\" is told as if it were his own",
+      "file": "src/stages/openings.mjs",
+      "find": "\\b(?:I|we|our|ours|us|my|me|you|your)\\b",
+      "replace": "\\b(?:nobody at all)\\b",
+      "tests": ["tests/facts-pages.test.mjs"]
+    },
+    {
+      "id": "skip-not-offered",
+      "what": "a skip is acted on where Control Center does not serve skips",
+      "file": "src/stages/skips.mjs",
+      "find": "export const takesSkips = capabilities => capabilities?.features?.skips === true;",
+      "replace": "export const takesSkips = () => true;",
+      "tests": ["tests/skips.test.mjs"]
+    },
+    {
+      "id": "skip-unread-changes",
+      "what": "a skip that could not be read is read as no skip",
+      "file": "src/stages/skips.mjs",
+      "find": "if (!line || line.available !== false)",
+      "replace": "if (true)",
+      "tests": ["tests/skips.test.mjs"]
+    },
+    {
+      "id": "skip-writes-anyway",
+      "what": "somebody he skipped is written to again",
+      "file": "src/stages/rows.mjs",
+      "find": "  if (L.skipped?.has(lc(contact) ?? String(subject).replace(/^contact:/, '').toLowerCase())) return 'skipped_for_now';\n",
+      "replace": "",
+      "tests": ["tests/skips.test.mjs"]
+    },
+    {
+      "id": "skip-net-removed",
+      "what": "a plan or a pitch that would reach somebody he skipped goes out",
+      "file": "src/stages/skips.mjs",
+      "find": "[...writesTo(p)].some(id => away.has(id))",
+      "replace": "false",
+      "tests": ["tests/skips.test.mjs"]
+    },
+    {
+      "id": "skip-expiry",
+      "what": "a kept message expires before they come back",
+      "file": "src/stages/skips.mjs",
+      "find": "proposal : { ...proposal, expires_at: least };",
+      "replace": "proposal : proposal;",
+      "tests": ["tests/skips.test.mjs"]
+    },
+    {
+      "id": "skip-answered-kept",
+      "what": "a message he already answered is sent again",
+      "file": "src/stages/skips.mjs",
+      "find": " && f?.state === 'pending'",
+      "replace": " && f",
+      "tests": ["tests/skips.test.mjs"]
+    },
+    {
+      "id": "skip-digest",
+      "what": "a stored report that was changed is trusted",
+      "file": "src/stages/skips.mjs",
+      "find": " || digest(report) !== stored.payload_sha256",
+      "replace": "",
+      "tests": ["tests/skips.test.mjs"]
+    },
+    {
+      "id": "skip-never-comes-back",
+      "what": "somebody he skipped is still away on the day they come back",
+      "file": "src/stages/rows.mjs",
+      "find": "until > today && until > (out.get(id) ?? '')",
+      "replace": "until >= today && until > (out.get(id) ?? '')",
+      "tests": ["tests/skips.test.mjs"]
     }
   ]
 }

@@ -1,3 +1,4 @@
+import { ownId } from './own-ids.mjs';
 /**
  * What became of the drafts (session of 16 November 2026). The number read 0
  * and nothing in the run showed whether the drafts reached anyone, so each
@@ -117,7 +118,7 @@ export function backlogStop({ proposals, drafts, bounds }) {
     const bound = bounds?.[box];
     if (!Number.isInteger(bound) || bound < 0) continue;
     const waiting = Array.isArray(drafts) ? drafts.filter(d => d && typeof d === 'object' && boxOf(d) === box && !CLOSED.some(k => d[k] != null)) : null;
-    const again = new Set((waiting ?? []).map(d => d.proposal_id).filter(id => typeof id === 'string'));
+    const again = new Set((waiting ?? []).map(ownId).filter(Boolean));
     let room = waiting ? Math.max(0, bound - waiting.length) : 0, stopped = 0;
     for (const p of proposals) {
       if (draftBox(p) !== box || again.has(p.proposal_id)) continue;
