@@ -12,6 +12,7 @@ import { signalRows } from '../src/stages/signals.mjs';
 import { runDispatch, buildReport } from '../src/dispatch.mjs';
 import { directiveFixture, violations } from './support/engine-protocol-service.mjs';
 import { canon } from './support/section12.mjs';
+import { asRead, rowId, served as servedShape } from './support/own-ids.mjs';
 
 // The daily cold email lane (GET-GOING 1.3). Synthetic only: every person,
 // company, domain and id below is invented, under reserved test names, and
@@ -44,7 +45,8 @@ const ctx = (rows = [row(1)], over = {}, records = {}) => ({
   network: rows, routes: Object.fromEntries(rows.map(r => [r.contact_id, route()])), feedback: [],
   records: { drafts: [], brief_takers: [], deals: [], guests: [], visibility: [], ...records }, ...over,
 });
-const run = (context, over = {}) => coldRows({ context, research: [], gate: OPEN, canon, at: NOW, history: [], capabilities: CAPS(), files: canon.files, eligibility: ELIGIBLE, ...over });
+// Every context is read in the shape Control Center serves: a draft names a UUID, and `feedback` says which proposal it is.
+const run = (context, over = {}) => coldRows({ context: asRead(context), research: [], gate: OPEN, canon, at: NOW, history: [], capabilities: CAPS(), files: canon.files, eligibility: ELIGIBLE, ...over });
 const action = p => JSON.parse(p.exact_payload);
 
 // ── The way in: the compliance gate first ───────────────────────────────────
@@ -263,7 +265,7 @@ test('one follow-up after an open Control Center proved, with a fact new since t
   assert.deepEqual([out.held, out.rows.length, out.counts.follow_ups], [[], 1, 1]);
   const p = out.rows[0].proposal, a = action(p);
   assert.ok(p.proposal_id.startsWith(FOLLOW_PREFIX));
-  assert.deepEqual([a.kind, a.follows, a.mailbox, a.recipient_contact_id], ['follow_up', FIRST, 'krish', id(1)]);
+  assert.deepEqual([a.kind, a.follows, a.mailbox, a.recipient_contact_id], ['follow_up', rowId(FIRST), 'krish', id(1)]);
   assert.ok(a.cold?.source_line);
   assert.match(a.body, /Our procurement team now runs every AI pilot\./);
   assert.equal(coldNoteHold(a), null);
@@ -288,6 +290,52 @@ test('no follow-up without its proof or past its rules: too soon, answered, boun
   assert.equal(count({}, { capabilities: CAPS({ schema_versions: ['1.39.0'] }) }), 0, 'the version that carries it');
   // A note never gets a second first note either.
   assert.deepEqual(run(followCtx({ open: { recipient_opened: null } })).held, ['cold_excluded']);
+});
+
+// ── The two ids a proposal has (Control Center's UUID on a draft; this engine's own in feedback) ──
+
+test("with drafts as Control Center serves them, each naming a UUID, the lane finds its own notes, pauses on their bounces and names the UUID in a follow-up", () => {
+  const raw = context => coldRows({ context: servedShape(context), research: [], gate: OPEN, canon, at: NOW, history: [], capabilities: CAPS(), files: canon.files, eligibility: ELIGIBLE });
+  // Read as they come, a UUID says nothing of whose note it is: the lane says so, and proves nothing by it.
+  assert.deepEqual(raw(followCtx({ rows: [newPost(1), row(5)] })).held, ['cold_excluded', 'cold_history_unread']);
+  assert.equal(coldHistory({ context: servedShape(followCtx()), capabilities: CAPS(), history: [], at: NOW }).reason, 'draft_unmatched');
+  const read = asRead(followCtx()), past = coldHistory({ context: read, capabilities: CAPS(), history: [], at: NOW });
+  assert.deepEqual([past.read, past.drafts.length, past.drafts[0].own_proposal_id, past.drafts[0].proposal_id], [true, 1, FIRST, rowId(FIRST)]);
+  assert.equal(action(run(followCtx()).rows[0].proposal).follows, rowId(FIRST));
+  // One bounce in three sends pauses the lane.
+  const bounced = ctx([row(1)], {}, { drafts: [coldDraft(1), coldDraft(2), coldDraft(3, { bounced_at: ago(D) })] });
+  assert.deepEqual([run(bounced).held, run(bounced).counts.paused], [['cold_paused'], true]);
+  // A draft that is not from this lane's boxes or jobs is no reason to hold it.
+  const elsewhere = [{ contact_id: id(9), mailbox: 'jonny', job: 'booked', proposal_id: rowId('another') }, { contact_id: id(9), mailbox: 'krish', job: 'executor', proposal_id: rowId('another') }, { contact_id: id(9), mailbox: 'krish', job: 'morning', proposal_id: null }];
+  assert.equal(coldHistory({ context: ctx([], {}, { drafts: elsewhere }), capabilities: CAPS(), history: [], at: NOW }).read, true);
+});
+
+test('after 14 days of silence one follow-up is written with no open, to 28 days, and never says so', () => {
+  const quiet = (days, note = {}) => run(followCtx({ note: { created_at: ago((days + 1) * D), sent_at: ago(days * D), ...note }, open: { recipient_opened: false, first_recipient_opened_at: null } }));
+  for (const [days, n] of [[13, 0], [14, 1], [28, 1], [29, 0]]) assert.equal(quiet(days).counts.follow_ups, n, `${days} days`);
+  const p = quiet(14).rows[0].proposal;
+  assert.equal(/\bopened\b|click|track|heard|\breply\b/i.test(`${action(p).subject} ${action(p).body}`), false);
+  assert.equal(/opened/i.test(`${p.why} ${p.because} ${p.brief.join(' ')}`), false, 'the card does not claim an open either');
+  for (const k of ['replied_at', 'bounced_at', 'opted_out_at', 'binned_at']) assert.equal(quiet(14, { [k]: ago(D) }).counts.follow_ups, 0, k);
+});
+
+test("the pause his own note started does not stop its follow-up, and every other answer of his does", () => {
+  const with_ = rows => { const c = followCtx(); c.feedback = rows; return run(c).counts.follow_ups; };
+  const mine = { proposal_id: FIRST, state: 'done', carried_out: 'draft', decided_at: ago(5 * D), subject_ref: `contact:${id(1)}`, row: 'reach_out' };
+  assert.equal(with_([mine]), 1);
+  assert.equal(with_([mine, { ...mine, proposal_id: `${COLD_PREFIX}${'e'.repeat(32)}` }]), 0, 'another ask he carried out');
+  assert.equal(with_([mine, { ...mine, proposal_id: 'gmw-x', state: 'declined', carried_out: null, reason_code: 'wrong_person' }]), 0, 'a No');
+});
+
+test('no follow-up of either kind once the note is over 28 days old, and an old one takes none of the day\'s places', () => {
+  // Two old notes whose links were opened yesterday, and a new person: the day's one place goes to the new person.
+  const old = (n, days) => ({ ...sentNote({ contact_id: id(n), proposal_id: `${COLD_PREFIX}${String(n).repeat(32)}`, created_at: ago(days * D + H), sent_at: ago(days * D) }) });
+  const day = days => run(ctx([newPost(1), newPost(2), row(5)], { asset_opens: { links: [1, 2].map(n => opened({ proposal_id: `${COLD_PREFIX}${String(n).repeat(32)}`, first_recipient_opened_at: ago(D) })) } }, { drafts: [old(1, days), old(2, days)] }), { cap: 1 });
+  for (const [days, follow] of [[13, 1], [28, 1], [28.01, 0], [29, 0], [60, 0]]) {
+    const out = day(days);
+    assert.deepEqual([out.rows.length, out.counts.follow_ups], [1, follow], `${days} days`);
+    if (!follow) assert.equal(action(out.rows[0].proposal).recipient_contact_id, id(5));
+  }
 });
 
 test('a follow-up with nothing new since the note holds as cold_nothing_specific', () => {
@@ -396,11 +444,11 @@ const GOALS = ['Have a clear plan for driving partnerships and visibility for Mi
 const SERVED = ['1.6.0', '1.7.0', '1.8.0', '1.9.0', '1.38.0', '1.39.0'];
 const schema = JSON.parse(await readFile(new URL('../docs/control-center/engine-report.schema.json', import.meta.url), 'utf8'));
 const policy = JSON.parse(await readFile(new URL('../config/policy.json', import.meta.url), 'utf8'));
-async function dispatchOnce({ features = {}, served = SERVED, eligibility, recent = [], morningCheck, voiceCheck, rows = [row(1), row(2)] } = {}) {
+async function dispatchOnce({ features = {}, served = SERVED, eligibility, recent = [], morningCheck, voiceCheck, rows = [row(1), row(2)], drafts = [], feedback = [] } = {}) {
   const reports = [];
   const caps = { activation: { state: 'active', activated_on: '2026-10-18' }, schema_versions: served, features: { context: true, rows: true, network_routes: true, cold_email: true, mail_outcomes: true, recent_reports: true, ...features }, cold_email: CAPS().cold_email };
   const context = { schema_version: '1.39.0', engine_id: 'growth-mindmake', product_slug: 'mindmake', observed_at: NOW, coverage: [{ source: 'advisory', available: true, complete: true }],
-    records: { advisory: [], visibility: [], drafts: [], guests: [], deals: [], brief_takers: [] }, network: rows, amplifier_candidates: [], routes: Object.fromEntries(rows.map(r => [r.contact_id, route()])), feedback: [], research: [] };
+    records: { advisory: [], visibility: [], drafts, guests: [], deals: [], brief_takers: [] }, network: rows, amplifier_candidates: [], routes: Object.fromEntries(rows.map(r => [r.contact_id, route()])), feedback, research: [] };
   const cc = { recordAttempt: async () => {}, directive: async () => directiveFixture({ schema_version: '1.9.0', week_goals: GOALS }), capabilities: async () => caps,
     context: async () => ({ ok: true, context }), decisions: async () => [], recentReports: async () => recent,
     postReport: async rep => { reports.push(rep); return { replayed: false }; }, readReport: async () => reports.at(-1), ...(voiceCheck ? { voiceCheck } : {}) };
@@ -480,4 +528,14 @@ test('the served eligibility row is read by contact id, fields only, and a worke
   assert.deepEqual(servedEligibility({ id: '00000000-0000-4000-8000-000000000102' }, context), { country: 'US', email_domain: 'other.test', email_guessed: true });
   assert.deepEqual(servedEligibility({ id: '00000000-0000-4000-8000-000000000199' }, context), {});
   assert.deepEqual(servedEligibility({ id }, { records: {} }), {});
+});
+
+test("in the daily dispatch the drafts are matched as the context is read: today's cold drafts take their slots, a bounce pauses the lane, and an unknown note holds it", async () => {
+  const at = drafts => { const c = servedShape(ctx([], {}, { drafts })); return dispatchOnce({ eligibility: ELIGIBLE, drafts: c.records.drafts, feedback: c.feedback }); };
+  const slots = await at([6, 7].map(n => coldDraft(n, { proposal_id: `${COLD_PREFIX}${String(n).repeat(32)}`, created_at: ago(2 * H), sent_at: null })));
+  assert.equal(coldOf(slots.report).length, 1, 'three a day, two already drafted');
+  const paused = await at([coldDraft(1), coldDraft(2, { bounced_at: ago(D) })]);
+  assert.deepEqual([coldOf(paused.report).length, paused.report.holds.some(h => h.reason === 'cold_paused')], [0, true]);
+  const unknown = await dispatchOnce({ eligibility: ELIGIBLE, drafts: [{ ...coldDraft(1), proposal_id: rowId('gmx-nobody-knows') }] });
+  assert.deepEqual([coldOf(unknown.report).length, unknown.report.holds.some(h => h.reason === 'cold_history_unread')], [0, true]);
 });

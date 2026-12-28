@@ -1,5 +1,18 @@
 # Release state
 
+## The page behind each fact, one follow-up and skips, 28 December 2026
+
+- **Built and tested; none of it has met live data.** Three changes Krish approved, and three limits he then agreed to (docs/RULINGS.md, 28 December 2026).
+- **A fault found on the way.** A draft names its proposal by Control Center's own id, and the stages looked there for this engine's. So no earlier cold email and no morning draft was ever found again. The ids are now matched once, where the context is read (src/stages/own-ids.mjs).
+- **The pause after bounces now works.** When more than 3% of a week's cold emails bounce, the cold lane stops for seven days. On made-up people, one bounce among five, or among 33, stops it, and one among 34 does not; before, none of these stopped it.
+- **Follow-ups after an opened link** are written for the first time, from 3 to 28 days after the email. They come before new people for the day's three cold places. On a made-up day with one opened email from five days ago, one silent for 15 days, six opened 40 days ago and five new people, the lane writes two follow-ups and one new email, where before it wrote three new ones. When there are only old emails to follow up, all three places still go to new people.
+- **One follow-up after silence.** From 14 to 28 days after a note he sent, to people in his network (src/stages/silence.mjs, two a run at most, `features.follow_up`) and to cold contacts inside the cold lane's own three a day. The 28 days are one number for every kind of follow-up.
+- **Jonny's drafts are left alone** (`jonny_drafts.rewrite_unsent`, off). On a made-up day with six drafts waiting in his box, the whole report is the same, letter for letter, as before these changes.
+- **Skips are on** wherever Control Center can read them (`features.skips`, true since 28 December; src/stages/skips.mjs). The message he skipped is read back from this engine's last ten reports and sent again unchanged, but for a later expiry.
+- **Facts are off** (`proposal_facts.on`, src/stages/facts.mjs). Control Center takes them since 28 December, but only one kind of stored research can be quoted: a search result about the person, which holds the start of the page's own text and its day. Today only the cold lane asks for those, at most three a run. Switched on now, in the test runs that existed before this change, his own messages would fall from 91 to 74 and none would carry a fact, because those tests hold no such search. The four new test messages that have one all pass Control Center's own check. The search that would find a page for each fact is not built.
+- **The protocol copy** in docs/control-center/ is Control Center's bundle 1.64.0. It was compared with Control Center's main branch on 28 December and is the same, byte for byte.
+- **Evidence.** tests/own-ids.test.mjs, tests/facts-pages.test.mjs, tests/silence.test.mjs, tests/skips.test.mjs and tests/cold-lane.test.mjs, with forty-six deliberate breaks. A live run is still to be read.
+
 ## Three faults in the morning drafts, 27 December 2026
 
 - **An address from an old job.** Nothing compared the address on file with where the person works now. Control Center serves the website of each address, so one that is not their current company's own now leaves the route before any stage reads it (`withoutOldEmployer`). The run counts them as `address_elsewhere`. WhatsApp and X stay open, a missing company or website proves nothing, and an address they left themselves stays. It reads names, so a brand whose address is its parent's can be held wrongly.

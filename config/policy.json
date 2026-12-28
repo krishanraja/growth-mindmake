@@ -5,6 +5,8 @@
   "targets": { "held_intros_per_week": 10, "qualified_conversations_per_week": 5, "paid_proofs_first_30_days": 1 },
   "linkedin": { "own_profile": "https://www.linkedin.com/in/krish-raja", "rule": "His own public LinkedIn profile, the one place src/stages/ownposts.mjs reads his own posts from (GET-GOING 1.4, own-post-engagers). His own profile only: never anyone else's." },
   "limits": { "recommendations_per_run": 5, "contacts_per_snapshot": 100, "evidence_max_age_days": 90, "trigger_max_age_days": 30, "snapshot_max_age_hours": 24, "canon_max_age_days": 30, "cooldown_days": 14, "max_follow_ups": 1, "jonny_drafts_per_day": 10, "draft_backlog_bound": { "krish": null, "jonny": null } },
+  "jonny_drafts": { "rewrite_unsent": false, "ruled": "2026-12-28", "rule": "Whether an unsent pitch or invite already in Jonny's Gmail may be written again or replaced under its own id. Off: Krish agreed to \"leaving Jonny's drafts alone until Jonny agrees\". src/stages/own-ids.mjs reads it, and while it is off no stage can match a draft in Jonny's box to its proposal. Only Krish's word that Jonny agreed turns it on." },
+  "proposal_facts": { "on": false, "ruled": "2026-12-28", "rule": "Whether a message may carry the page, the copied sentence and the day behind each public fact (src/stages/facts.mjs). Off until the search that finds those pages exists: Control Center has said it takes facts since 28 December 2026, and its word alone switches nothing on." },
   "motions": ["warm", "intro", "cold", "follow_up"],
   "voice": "mixed",
   "send_authority": "none",

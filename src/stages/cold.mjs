@@ -3,6 +3,7 @@ import { coldVerdict, coldActionHold, briefTakers, SOURCE_LINE_MAX } from './com
 import { scoreProspect } from './qualify.mjs';
 import { lessons, refusedBy, mailOutcomes, actionFor, rowProposal, servesOf, seniorityOf, cleanName, firstName, hasFullName, fitTitleWithin, fitOf, factTest, firstSentence, angleLines, sourceLinks, cutClean, wholeRole, titleCase, BECAUSE_MAX, CARD_WHO_MAX, CARD_LINE_MAX, TITLE_MAX } from './rows.mjs';
 import { icpOf } from './signals.mjs';
+import { ownId, unmatched, withoutOwnPause } from './own-ids.mjs';
 import { circleFromNetwork } from './circle.mjs';
 import { companySites, companyReadOnFile, companyFacts, COMPANY_FACT_LABEL } from './company.mjs';
 import { BUILDING_LINE } from './openings.mjs';
@@ -70,6 +71,10 @@ export const COLD_BOUNCE_RATE = 0.03;
 export const COLD_COMPLAINTS = 3;
 /** A follow-up waits at least this many days after the note was sent. */
 export const FOLLOW_UP_AFTER_DAYS = 3;
+/** With no open to go on, silence is a reason too, from this many days after the note (Ruling, Krish, 2026-12-28). */
+export const COLD_SILENT_FROM_DAYS = 14;
+/** No follow-up of either kind, after an opened link or after silence, once the note is older than this (Ruling, Krish, 2026-12-28: "follow-ups only on messages from the last 28 days"). */
+export const FOLLOW_UP_UNTIL_DAYS = 28;
 /** Anyone written to from either box this recently gets no first cold note. */
 export const COLD_RECENT_DAYS = 14;
 /** An open Jonny pitch is one this recent with nothing yet become of it. */
@@ -82,7 +87,7 @@ export const FOLLOW_PREFIX = 'gmy-';
 /** The lane's day is New York's. */
 export const COLD_TIMEZONE = 'America/New_York';
 /** The holds this lane adds; a compliance hold keeps its own code behind `cold_`. */
-export const COLD_HOLDS = Object.freeze(['cold_nothing_specific', 'cold_excluded', 'cold_score_low', 'cold_history_unread', 'cold_daily_cap', 'cold_paused', 'cold_note_invalid']);
+export const COLD_HOLDS = Object.freeze(['cold_nothing_specific', 'cold_excluded', 'cold_score_low', 'cold_history_unread', 'cold_daily_cap', 'cold_paused', 'cold_note_invalid', 'cold_fact_no_page']);
 
 const DAY = 86400000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -131,7 +136,7 @@ export const SOURCE_LINES = Object.freeze({
 const LINK = /https?:\/\/\S+|\bwww\.\S+/gi;
 const FOOTER = /\bunsubscrib|\bopt[ -]?out\b|getting this because|\breply\s+stop\b|\bstop\s+to\s+(?:unsubscribe|opt|end)|\bregistered\s+(?:office|address)\b/i;
 const ASK_PHRASE = /\b(?:let me know|get in touch|book (?:a |some )?(?:time|call|slot)|grab (?:a |some )?time|schedule (?:a|some)|sign up|register (?:here|now)|click (?:here|the link)|reply (?:to|with|here)|hop on|jump on a call)\b/i;
-const MENTIONS_OPEN = /\b(?:you )?(?:opened|clicked)\b|\bsaw (?:that )?you (?:read|opened|looked)|\bread my (?:last )?(?:note|email)\b|\bopen(?:ed)? (?:my|the) (?:note|email|link)\b/i;
+export const MENTIONS_OPEN = /\b(?:you )?(?:opened|clicked)\b|\bsaw (?:that )?you (?:read|opened|looked)|\bread my (?:last )?(?:note|email)\b|\bopen(?:ed)? (?:my|the) (?:note|email|link)\b/i;
 
 /** The sentences of a body that ask something: a question, or a request in so many words. Pure. */
 export function asksIn(body) {
@@ -180,13 +185,15 @@ export function coldHistory({ context, capabilities, history, at }) {
   const line = list(context?.coverage).find(c => c?.source === 'drafts');
   if (line && (line.available === false || line.complete === false)) return { read: false, reason: 'drafts_incomplete' };
   if (!Array.isArray(history)) return { read: false, reason: 'reports_unread' };
-  const cold = drafts.filter(d => isColdId(d?.proposal_id));
+  // A note from his own box whose proposal is not known could be a cold one: unknown is never proof that nothing went wrong.
+  if (drafts.some(d => d?.mailbox !== 'jonny' && ['morning', 'row_press'].includes(d?.job) && unmatched(d))) return { read: false, reason: 'draft_unmatched' };
+  const cold = drafts.filter(d => isColdId(ownId(d)));
   if (cold.some(d => !UUID.test(String(d?.contact_id ?? '')))) return { read: false, reason: 'draft_without_person' };
   const today = nyDay(at), used = new Set();
   for (const d of cold) {
     const made = time(d.created_at);
     // A draft whose making is unread is counted as today's: unknown is never zero.
-    if (made === null || nyDay(made) === today) used.add(shortOf(d.proposal_id));
+    if (made === null || nyDay(made) === today) used.add(shortOf(ownId(d)));
   }
   for (const r of history) {
     const accepted = time(r?.accepted_at);
@@ -362,7 +369,7 @@ export function factLine(f) {
   return `I read this about your work: ${q(f.text)}`;
 }
 /** The card's line for one fact, a whole sentence. Pure. */
-function factCardLine(f) {
+export function factCardLine(f) {
   const q = t => (/[.!]$/.test(t) ? `"${t}"` : `"${t}".`);
   if (f.kind === 'signal') return 'They commented in public on a LinkedIn post about AI.';
   if (f.kind === 'post') return cutClean(`They wrote in a public post: ${q(f.text)}`, CARD_LINE_MAX);
@@ -386,7 +393,7 @@ const GAIN = 'One reply could be a first meeting with a leader who has not met M
 const FOOTER_NOTE = 'Control Center adds the footer you approved, with the one-click link and the STOP reply, and checks the whole note; you send it.';
 
 /** One cold note or follow-up as a REACH OUT row proposal, shaped as the dispatch finishes them. Pure. */
-export function coldProposal({ c, fact, action, score = null, follows = null, files, at, titleMax = TITLE_MAX, weekGoals = [], canon, research = [] }) {
+export function coldProposal({ c, fact, action, score = null, follows = null, opened = true, files, at, titleMax = TITLE_MAX, weekGoals = [], canon, research = [] }) {
   const name = c.name ?? '';
   const named = hasFullName(name);
   const kind = follows ? 'follow-up' : 'email';
@@ -399,7 +406,7 @@ export function coldProposal({ c, fact, action, score = null, follows = null, fi
   const angles = canon ? angleLines({ ask: 'cited', kind: null, name: name || 'them', c: {}, company: c.company ?? '', canon }) : [];
   const card = {
     who, known: KNOWN,
-    why: [factCardLine(fact), follows ? 'A follow-up after an open Control Center proved, with a fact new since the note.' : scored].map(l => cutClean(l, CARD_LINE_MAX)),
+    why: [factCardLine(fact), follows ? (opened ? 'A follow-up after an open Control Center proved, with a fact new since the note.' : 'A follow-up after 14 days with no answer on record, with a fact new since the note.') : scored].map(l => cutClean(l, CARD_LINE_MAX)),
     gain: [GAIN, ...(serves ? [cutClean(`It serves this week's goal: ${serves.replace(/[.!?]+$/, '')}.`, CARD_LINE_MAX)] : [])],
     angles: angles.length ? angles : [{ title: 'Build your AI brain', line: cutClean(`Open with what you read, then the brain door, in the site's words: "${canon?.brain ?? ''}"`, CARD_LINE_MAX) }],
     sources: sourceLinks({ research, id: c.id, domain: c.domain, company: c.company, extra: [{ label: fact.label, url: fact.url }] }),
@@ -410,7 +417,7 @@ export function coldProposal({ c, fact, action, score = null, follows = null, fi
     why: `${named ? name : 'Someone new'}${c.title ? `, ${c.title},` : ''} is outside his network. ${factCardLine(fact)} ${score ? `Scored ${score.score} (floor ${score.floor}): ${score.reasons.slice(0, 3).join('; ')}.` : ''} ${FOOTER_NOTE}`,
     because, brief, card, action, reach: REACH, kind: null,
     features: { sector: null, topic: 'ai_and_their_job', seniority: seniorityOf(c.title ?? '') }, serves, files,
-    evidence: [{ label: clean(fact.label).slice(0, 500), url: fact.url }], at,
+    evidence: [{ label: clean(fact.label).slice(0, 500), url: fact.url }], at, facts: fact.cite ? [fact.cite] : null,
   });
   const proposal_id = follows ? `${FOLLOW_PREFIX}${seal({ subject: c.id, follows }).slice(0, 32)}` : `${COLD_PREFIX}${seal({ subject: c.id, lane: 'cold' }).slice(0, 32)}`;
   return { ...p, proposal_id, close_condition: { event: 'outreach_sent', reference: follows ? 'reach_out:cold_follow_up' : 'reach_out:cold' } };
@@ -443,7 +450,7 @@ export function coldExclusions({ context, at, taken = new Set() }) {
   }
   const deals = new Set(list(context?.records?.deals).map(d => toKey(d?.contact_id)).filter(Boolean));
   const recent = new Set(drafts.filter(d => { const t = time(d?.created_at) ?? time(d?.sent_at); return t !== null && now - t <= COLD_RECENT_DAYS * DAY; }).map(d => toKey(d.contact_id)).filter(Boolean));
-  const touched = new Set(drafts.filter(d => String(d?.proposal_id ?? '').startsWith(COLD_PREFIX)).map(d => toKey(d.contact_id)).filter(Boolean));
+  const touched = new Set(drafts.filter(d => String(ownId(d) ?? '').startsWith(COLD_PREFIX)).map(d => toKey(d.contact_id)).filter(Boolean));
   const others = new Set([...taken].map(toKey).filter(Boolean));
   return { optedOut: new Set([...optedOut].map(toKey)), bounced, circle, jonny, deals, recent, touched, others };
 }
@@ -493,7 +500,7 @@ function researchFor(c, { research, sites, at }) {
  * to cold (servedEligibility: nothing yet); `replyClass` a draft's reply class
  * (none is served). Pure.
  */
-export function coldRows({ context, research = [], gate = null, canon = null, at, taken = new Set(), history = null, capabilities = null, files = [], titleMax = TITLE_MAX, weekGoals = [], cap = COLD_SLOTS_PER_DAY, eligibility = servedEligibility, replyClass = () => null }) {
+export function coldRows({ context, research = [], gate = null, canon = null, at, taken = new Set(), history = null, capabilities = null, files = [], titleMax = TITLE_MAX, weekGoals = [], cap = COLD_SLOTS_PER_DAY, eligibility = servedEligibility, replyClass = () => null, quotes = null }) {
   const held = [], rows = [], asks = [], wants = [];
   const counts = { read: 0, excluded: 0, held: 0, proposed: 0, follow_ups: 0, research_asked: 0, slots_used: 0, cap: 0, paused: false, history: 'read' };
   const perDay = capabilities?.cold_email?.per_day;
@@ -507,6 +514,9 @@ export function coldRows({ context, research = [], gate = null, canon = null, at
   const ex = coldExclusions({ context, at, taken });
   const sites = companySites(context);
   const past = coldHistory({ context, capabilities, history, at });
+  // Where a public fact needs its page (src/stages/facts.mjs), a note is written only from a sentence copied from one. Who qualifies is
+  // read as before, and a person with facts but no such sentence waits, with no further question asked for them.
+  const usable = (c, facts) => (quotes ? quotes({ id: c.id, name: c.name ?? '', company: c.company ?? '' }).map(q => ({ kind: 'research', text: q.quote, url: q.url, at: time(q.date), label: 'A public page about them', cite: q })) : facts);
   const pause = past.read ? coldPause(past.drafts, at, { replyClass }) : null;
   counts.paused = !!pause?.paused;
   counts.history = !past.read ? 'unread' : pause.unknown ? 'unproven' : 'read';
@@ -521,32 +531,39 @@ export function coldRows({ context, research = [], gate = null, canon = null, at
     opted_out: ex.optedOut.has(c.id), brief_taker: takers ? takers.has(`contact:${c.id}`) : undefined,
   }, gate); };
 
-  // One follow-up, after an open Control Center proved (protocol 1.38.0, features.follow_up and its receipts).
-  const follows = capabilities?.features?.follow_up === true && capabilities?.features?.receipts === true && list(capabilities?.schema_versions).includes(FOLLOW_UP_VERSION);
+  // One follow-up, after an open Control Center proved (protocol 1.38.0, features.follow_up and its receipts), or after 14 days of silence.
+  const follows = capabilities?.features?.follow_up === true && list(capabilities?.schema_versions).includes(FOLLOW_UP_VERSION);
   const people = new Map(coldCandidates({ context, research }).map(c => [c.id, c]));
   const followed = new Set();
   if (follows && past.read) {
     const links = list(context?.asset_opens?.links);
-    const followUps = new Set(past.drafts.filter(d => d.proposal_id.startsWith(FOLLOW_PREFIX)).map(d => toKey(d.contact_id)));
-    for (const d of past.drafts.filter(x => x.proposal_id.startsWith(COLD_PREFIX)).sort((a, b) => (time(a.sent_at) ?? 0) - (time(b.sent_at) ?? 0))) {
+    const followUps = new Set(past.drafts.filter(d => ownId(d).startsWith(FOLLOW_PREFIX)).map(d => toKey(d.contact_id)));
+    for (const d of past.drafts.filter(x => ownId(x).startsWith(COLD_PREFIX)).sort((a, b) => (time(a.sent_at) ?? 0) - (time(b.sent_at) ?? 0))) {
       const id = toKey(d.contact_id), sent = time(d.sent_at);
-      if (sent === null || time(at) - sent < FOLLOW_UP_AFTER_DAYS * DAY) continue;
+      // `follows` is Control Center's own id for the note, and anything else is refused.
+      if (!UUID.test(d.proposal_id) || sent === null || time(at) - sent < FOLLOW_UP_AFTER_DAYS * DAY) continue;
+      const quiet = time(at) - sent;
+      if (quiet > FOLLOW_UP_UNTIL_DAYS * DAY) continue;
       if (['replied_at', 'bounced_at', 'opted_out_at', 'binned_at'].some(k => d[k] != null) || followUps.has(id) || ex.deals.has(id)) continue;
       // A recipient's own open after the send, never his own click or a scanner's (protocol 1.29.0, features.receipts).
-      const opened = links.some(l => l?.proposal_id === d.proposal_id && l.recipient_opened === true && (time(l.first_recipient_opened_at) ?? -Infinity) > sent);
-      if (!opened) continue;
+      const opened = capabilities.features.receipts === true && links.some(l => l?.proposal_id === ownId(d) && l.recipient_opened === true && (time(l.first_recipient_opened_at) ?? -Infinity) > sent);
+      if (!opened && quiet < COLD_SILENT_FROM_DAYS * DAY) continue;
       const c = people.get(id) ?? { id, origins: new Set(), facts: [] };
       followed.add(id);
       counts.read++;
-      if (excludedBy(c, { ex, routes, takers, L, at, followUp: true })) { counts.excluded++; hold('cold_excluded'); continue; }
+      const LF = lessons(withoutOwnPause(context?.feedback, d), at, drafts, takers);
+      if (excludedBy(c, { ex, routes, takers, L: LF, at, followUp: true })) { counts.excluded++; hold('cold_excluded'); continue; }
       const prov = provenanceOf(c);
       const v = verdictOf(c, prov);
       if (!v.allowed) { hold(gateCode(v.holds[0])); continue; }
       if (laneHold) { hold(laneHold); continue; }
       // Only with a fact new since the note was sent.
-      const fact = specificFacts(c, { research, sites, at }).find(f => f.at !== null && f.at > sent);
+      const known = specificFacts(c, { research, sites, at });
+      const isNew = f => f.at !== null && f.at > sent;
+      const fact = usable(c, known).find(isNew);
+      if (!fact && known.some(isNew)) { hold('cold_fact_no_page'); continue; }
       if (!fact) { hold('cold_nothing_specific'); const r = researchFor(c, { research, sites, at }); if (r.request) asks.push(r.request); if (r.company) wants.push(r.company); continue; }
-      ready.push({ c, fact, prov, follows: d.proposal_id, score: null, rank: 0 });
+      ready.push({ c, fact, prov, follows: d.proposal_id, opened, score: null, rank: 0 });
     }
   }
 
@@ -571,7 +588,8 @@ export function coldRows({ context, research = [], gate = null, canon = null, at
     // 3. The lane's own history.
     if (laneHold) { hold(laneHold); continue; }
     // 4. Something specific, cited; else the desk is asked, inside a bounded round.
-    const fact = facts[0];
+    const fact = usable(c, facts)[0];
+    if (!fact && facts.length) { hold('cold_fact_no_page'); continue; }
     if (!fact) {
       hold('cold_nothing_specific');
       const r = researchFor(c, { research, sites, at });
@@ -589,7 +607,7 @@ export function coldRows({ context, research = [], gate = null, canon = null, at
     const action = coldAction({ c: r.c, fact: r.fact, sourceLine: sourceLine.slice(0, SOURCE_LINE_MAX), follows: r.follows });
     // 6. The note itself.
     if (coldNoteHold(action)) { hold('cold_note_invalid'); continue; }
-    const proposal = coldProposal({ c: r.c, fact: r.fact, action, score: r.score, follows: r.follows, files, at, titleMax, weekGoals, canon, research });
+    const proposal = coldProposal({ c: r.c, fact: r.fact, action, score: r.score, follows: r.follows, opened: r.opened, files, at, titleMax, weekGoals, canon, research });
     const sid = shortOf(proposal.proposal_id);
     if (!used.has(sid)) {
       if (used.size >= room) { hold('cold_daily_cap'); continue; }

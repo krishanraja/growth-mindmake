@@ -1,6 +1,7 @@
 import { seal, clean, DAY } from '../guards.mjs';
 import policy from '../../config/policy.json' with { type: 'json' };
-import { opening } from './openings.mjs';
+import { opening, quoteReason, readLine } from './openings.mjs';
+import { ownId, leftAlone } from './own-ids.mjs';
 import { lookupState } from './pitches.mjs';
 import { briefTakers } from './compliance.mjs';
 import { companySites, companyFactsFor } from './company.mjs';
@@ -130,18 +131,20 @@ export function reachOf(c, research) {
 // protocol: "A changed payload keeps the id and changes payload_sha256"). So a
 // pitch or invite whose draft is still unsent, unanswered and unbinned, made
 // in the last REISSUE_DAYS, is proposed again under its own id, inside the
-// run's caps: never a new id, never another recipient.
+// run's caps: never a new id, never another recipient. All of it only while
+// config/policy.json `jonny_drafts.rewrite_unsent` is on, which it is not
+// until Jonny agrees (Ruling, Krish, 2026-12-28; src/stages/own-ids.mjs).
 
 /** The proposal a feedback row answers: its `proposal_id`, else its own `id` (protocol 1.25.0: a draft's proposal_id names it). Pure. */
 export const feedbackId = f => (typeof f?.proposal_id === 'string' ? f.proposal_id : typeof f?.id === 'string' ? f.id : null);
 /** How old an unsent Jonny draft may be and still be redrafted. */
 export const REISSUE_DAYS = 30;
 /** Any of these on a draft means it has moved on, and it is never redrafted. */
-const MOVED_ON = ['sent_at', 'replied_at', 'booked_at', 'recorded_at', 'published_at', 'bounced_at', 'opted_out_at', 'binned_at'];
+export const MOVED_ON = ['sent_at', 'replied_at', 'booked_at', 'recorded_at', 'published_at', 'bounced_at', 'opted_out_at', 'binned_at'];
 /**
  * The proposal ids of Jonny's pitches and invites still waiting unsent in his
  * Gmail (`drafts` rows with `mailbox: jonny`, job `booked` or `guests`, and a
- * proposal id of this engine's), each mapped to its draft. One he declined
+ * proposal id of this engine's, by src/stages/own-ids.mjs), each mapped to its draft. One he declined
  * is left out. `at` bounds the age; with no time readable the draft is left
  * out. Pure.
  */
@@ -150,27 +153,52 @@ export function unsentJonny(drafts, feedback = [], at = null) {
   const now = Date.parse(at ?? '');
   const out = new Map();
   for (const d of Array.isArray(drafts) ? drafts : []) {
-    if (d?.mailbox !== 'jonny' || !['booked', 'guests'].includes(d.job) || typeof d.proposal_id !== 'string' || !/^gmp-[0-9a-f]{32}$/.test(d.proposal_id)) continue;
-    if (MOVED_ON.some(k => d[k] != null) || declined.has(d.proposal_id)) continue;
+    const own = ownId(d);
+    if (d?.mailbox !== 'jonny' || !['booked', 'guests'].includes(d.job) || !/^gmp-[0-9a-f]{32}$/.test(own ?? '')) continue;
+    if (MOVED_ON.some(k => d[k] != null) || declined.has(own)) continue;
     const made = Date.parse(d.created_at ?? '');
     if (Number.isFinite(now) && (!Number.isFinite(made) || now - made > REISSUE_DAYS * DAY)) continue;
-    out.set(d.proposal_id, d);
+    out.set(own, d);
   }
   return out;
 }
 
+/** The London day of a time, YYYY-MM-DD, or '' when it is no time. Pure. */
+export const londonDay = at => { const t = Date.parse(at ?? ''); return Number.isFinite(t) ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t)) : ''; };
+/**
+ * Everyone Krish skipped on his phone and who is still away, each contact id
+ * with the day they come back (protocol 1.64.0, `skipped_until` on the
+ * context's drafts; src/stages/skips.mjs drops the field where Control Center
+ * does not say it serves skips). A skip means "not now": nobody is written to
+ * before that day, and nothing else is learned from it. Pure.
+ */
+export function skippedPeople(drafts, at) {
+  const out = new Map(), today = londonDay(at);
+  for (const d of Array.isArray(drafts) ? drafts : []) {
+    const id = lc(d?.contact_id), until = d?.skipped_until;
+    if (id && today && typeof until === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(until) && until > today && until > (out.get(id) ?? '')) out.set(id, until);
+  }
+  return out;
+}
+
+/** The proposals of people he skipped whose day has come, with the draft still unsent: looked at again as for somebody new. Pure. */
+function backFromSkip(drafts, at) {
+  const today = londonDay(at);
+  return new Set((Array.isArray(drafts) ? drafts : []).filter(d => typeof d?.skipped_until === 'string' && d.skipped_until <= today && !leftAlone(d) && !MOVED_ON.some(k => d[k] != null) && typeof d.proposal_id === 'string').map(d => d.proposal_id));
+}
+
 export function lessons(feedback, at, drafts = [], takers = null) {
-  const now = Date.parse(at);
+  const now = Date.parse(at), back = backFromSkip(drafts, at);
   // A Jonny draft still unsent in his Gmail is redrafted under its own id, so its carried-out draft does not snooze its subject.
   const redraft = unsentJonny(drafts, feedback, at);
-  const L = { never: new Set(), notOnRow: new Set(), until: new Map(), floor: new Map(), audiences: new Set(), topics: new Set(), pitchOff: new Map() };
+  const L = { never: new Set(), notOnRow: new Set(), until: new Map(), floor: new Map(), audiences: new Set(), topics: new Set(), pitchOff: new Map(), skipped: skippedPeople(drafts, at) };
   // Anyone who asked not to be written to again is never proposed again, in any lane (ENGINE-PROTOCOL.md, the morning lane: "the suppression is yours as well").
   for (const s of mailOutcomes(drafts).optedOut) L.never.add(s);
   for (const s of takers ?? []) if (typeof s === 'string') L.never.add(s);
   const snooze = (s, days, from) => { const t = Date.parse(from ?? at) + days * DAY; if (t > now && t > (L.until.get(s) ?? 0)) L.until.set(s, t); };
   for (const f of Array.isArray(feedback) ? feedback : []) {
     const s = typeof f?.subject_ref === 'string' ? f.subject_ref : null;
-    if (f?.carried_out && s && !(f.carried_out === 'draft' && redraft.has(feedbackId(f)))) snooze(s, 30, f.decided_at);
+    if (f?.carried_out && s && !(f.carried_out === 'draft' && (redraft.has(feedbackId(f)) || back.has(f.id)))) snooze(s, 30, f.decided_at);
     if (f?.state !== 'declined') continue;
     if (s && f.row) L.notOnRow.add(`${f.row}|${s}`);
     const kind = f.amplifier_kind ?? null, sector = f.features?.sector ?? null, topic = f.features?.topic ?? null;
@@ -279,8 +307,9 @@ export function pitchOffReviews(feedback, at, { min = PITCH_OFF_REVIEW.min, days
 }
 
 /** Why a candidate is left out under what he has said, or null. */
-export function refusedBy(L, { subject, row, kind, sector, topic, band }, at) {
+export function refusedBy(L, { subject, row, kind, sector, topic, band, contact = null }, at) {
   if (L.never.has(subject)) return 'declined_person';
+  if (L.skipped?.has(lc(contact) ?? String(subject).replace(/^contact:/, '').toLowerCase())) return 'skipped_for_now';
   if (L.notOnRow.has(`${row}|${subject}`)) return 'declined_on_row';
   if ((L.until.get(subject) ?? 0) > Date.parse(at)) return 'snoozed';
   if (kind && ORDER[band] < (L.floor.get(kind) ?? 0)) return 'below_reach_floor';
@@ -1621,7 +1650,7 @@ export function rowProposalId({ row, ask, contactId, play = null, month = null }
   return `gmw-${seal(play ? { subject: contactId, row, play, month } : { subject: contactId, row, ask }).slice(0, 32)}`;
 }
 
-export function rowProposal({ row, ask, contactId, name, title, why, because, brief, card, action, reach, kind, features, serves, files, evidence, at, play = null, month = null }) {
+export function rowProposal({ row, ask, contactId, name, title, why, because, brief, card, action, reach, kind, features, serves, files, evidence, at, play = null, month = null, facts = null }) {
   return {
     proposal_id: rowProposalId({ row, ask, contactId, play, month }),
     title, why: clean(why).slice(0, 1000), kind: 'prepared', wall: 'send', channel: action.channel, amount_usd: 0,
@@ -1634,6 +1663,8 @@ export function rowProposal({ row, ask, contactId, name, title, why, because, br
     ...(Array.isArray(brief) && brief.length ? { brief: brief.map(l => cutClean(l, BRIEF_LINE_MAX)).filter(Boolean).slice(0, 6) } : {}),
     // 1.8.0: the full card a tap opens. Dispatch drops it for an older Control Center.
     ...(card ? { card } : {}),
+    // 1.64.0: the page, the words and the day behind each public fact, only where Control Center takes them (src/stages/facts.mjs).
+    ...(facts?.length ? { facts } : {}),
   };
 }
 
@@ -1647,7 +1678,7 @@ const KIND_NOUN = { investor: 'portfolio', ai_capital: 'investments', connector:
  * and from close ties gone quiet (network). Also the reach questions worth
  * asking: the top few with no cited figure, once a month each.
  */
-export function amplifierRows({ context, weekGoals, canon, files, at, titleMax = TITLE_MAX, fitFloor = FIT_FLOOR, wins = null, research: researchIn = null, openingsRequired = false, personRoutes = false, openingKind = 'question', dealCatchups = false, companyReads = false, angle = '' }) {
+export function amplifierRows({ context, weekGoals, canon, files, at, titleMax = TITLE_MAX, fitFloor = FIT_FLOOR, wins = null, research: researchIn = null, openingsRequired = false, personRoutes = false, openingKind = 'question', dealCatchups = false, companyReads = false, angle = '', quotes = null }) {
   const L = lessons(context.feedback, at, context.records?.drafts, briefTakers(context));
   // This run's research where the dispatch has it (the openings the desk wrote in this run), else the context's.
   const research = Array.isArray(researchIn) ? researchIn : Array.isArray(context.research) ? context.research : [];
@@ -1720,8 +1751,10 @@ export function amplifierRows({ context, weekGoals, canon, files, at, titleMax =
     // The company as its own record writes it ("NBCUniversal", never "Nbcuniversal").
     const company = companyAsWritten(c.current_company ?? c.contacts?.company ?? '', [c.who, c.hook, c.why_them]);
     const variant = (L.pitchOff.get(best.row) ?? 0) % WORDS[best.ask].length;
-    // The audience a host's show has, only where a cited figure counts its audience.
-    const audience = best.ask === 'appear' && reach.value && AUDIENCE.test(reach.basis) && !/\bfollowers?\b/i.test(reach.basis) ? `its ${reach.value.toLocaleString('en-GB')} ${reach.basis.split(',')[0]}` : '';
+    // Where a public fact needs its page (src/stages/facts.mjs), what a sentence copied from one says, or nothing said to be read.
+    const cited = quotes ? quotes({ id, name, company }).find(q => readLine(q, { name, company })) ?? null : null, line = cited ? readLine(cited, { name, company }) : null, read = cited;
+    // The audience a host's show has, only where a cited figure counts its audience; that figure is a summary's, with no page to quote.
+    const audience = !quotes && best.ask === 'appear' && reach.value && AUDIENCE.test(reach.basis) && !/\bfollowers?\b/i.test(reach.basis) ? `its ${reach.value.toLocaleString('en-GB')} ${reach.basis.split(',')[0]}` : '';
     const record = [c.who, c.hook, c.why_them].filter(x => typeof x === 'string');
     // The words are written after every candidate is ranked, best first, so a decision or an episode goes to the strongest email (below).
     const wordsFor = () => {
@@ -1733,11 +1766,12 @@ export function amplifierRows({ context, weekGoals, canon, files, at, titleMax =
         portfolio: portfolioNames(record), span: portfolioSpan(record) }, canon);
       // One thing from their own record, said to them, follows his opening line: the observation the ask rests on,
       // never the first sentence (Ruling, Krish, 2026-12-10).
+      if (quotes) return line ? { ...drafted, lines: [drafted.lines[0], line, ...drafted.lines.slice(1)] } : drafted;
       const did = youFact(record.join(' '), name);
       return did ? { ...drafted, lines: [drafted.lines[0], `Read that ${did}.`, ...drafted.lines.slice(1)] } : drafted;
     };
     const title = titleCase(cleanName(c.current_title ?? c.contacts?.title ?? c.headline ?? ''));
-    const card = cardFor({ c, id, name, title, company, ask: best.ask, kind: best.kind, reach, fit, serves: best.serves, canon, research, companyRow: companyOf.get(c.contacts?.company_domain) ?? null, at, show: best.ask === 'appear' ? show : '' });
+    const card = cardFor({ c, id, name, title, company, ask: best.ask, kind: best.kind, reach, fit, serves: best.serves, canon, research, companyRow: companyOf.get(c.contacts?.company_domain) ?? null, at, show: best.ask === 'appear' ? show : '', ...(read ? { lead: [quoteReason(read)] } : {}) });
     if (!card) {
       held.push('thin_card');
       if (profiles.length < 2) profiles.push({ c, name, company });
@@ -1757,7 +1791,7 @@ export function amplifierRows({ context, weekGoals, canon, files, at, titleMax =
       title: titleFor(best.ask, best.kind, name, company, titleMax, show),
       why: `${name}${company ? ` (${company})` : ''} reads as ${best.kind.replace('_', ' ')}: ${clean(c.current_title ?? c.headline ?? c.contacts?.title ?? '')}. Reach: ${reach.band === 'unknown' ? 'not yet known' : reach.band.replace('_', ' ')} (${reach.basis}). Mindmake fit ${fit} of 100. One ask: ${best.ask}.`,
       because: told.because, brief: told.brief, card,
-      action: actionFor(best.ch.channel, id, name, words), reach, kind: best.kind, features: best.features, serves: best.serves,
+      action: actionFor(best.ch.channel, id, name, words), reach, kind: best.kind, features: best.features, serves: best.serves, facts: read ? [read] : null,
       evidence: reach.source_url ? [{ label: clean(`Reach: ${reach.basis}, as of ${reach.as_of.slice(0, 10)}`).slice(0, 500), url: reach.source_url }] : [],
     }) });
     // Rank by a cited figure where it is worth one question: the strongest without one.
@@ -1822,13 +1856,18 @@ export function amplifierRows({ context, weekGoals, canon, files, at, titleMax =
     // Only where their own facts give none does one thing their company's own website says stand in, with its page on the card.
     const site = sites.get(id.toLowerCase()) ?? null;
     const siteFacts = site ? companyFactsFor({ site, research, at }) : [];
-    const op = opening({ id, name, card: n, why: card.why, research, required: openingsRequired, at, kind: openingKind, last: monthYear(n.email_last) ?? monthYear(n.contacts?.last_touch_at), company: siteFacts, angle });
+    // Where a public fact needs its page, the opening is written from a sentence copied from one, else from his own record alone:
+    // a post, a role change or a company site with no such sentence is a public fact it cannot show, so it is not the subject.
+    const read = quotes ? quotes({ id, name, company })[0] ?? null : null;
+    const theirs = quotes ? { ...n, facts: [], intent_summary: null } : n;
+    const reasons = quotes ? whyLines(theirs, { ask: 'relationship', quietSince: null, company: null, profile: null, at }) : card.why;
+    const op = opening({ id, name, card: theirs, why: reasons, quote: read, research, required: openingsRequired, at, kind: openingKind, last: monthYear(n.email_last) ?? monthYear(n.contacts?.last_touch_at), company: quotes ? [] : siteFacts, angle });
     const askScore = fit * (1 + Math.min(2, (Date.parse(at) - last) / (365 * DAY)));
     if (op.request) openingAsks.push({ score: askScore, request: op.request });
     if (op.source) card = cardFor({ ...cardArgs, extraSources: [op.source] }) ?? card;
-    if (op.hold === 'opening_no_fact' && companyReads && site && !siteFacts.length) companyWants.push({ site, score: askScore });
-    if (op.hold) { held.push(op.hold); continue; }
-    const specific = op.sentence ?? specificOf(n, { why: card.why }), history = historyOf(n, { why: card.why });
+    if (op.hold === 'opening_no_fact' && companyReads && !quotes && site && !siteFacts.length) companyWants.push({ site, score: askScore });
+    if (op.hold) { held.push(quotes && op.hold === 'opening_no_fact' ? 'fact_no_page' : op.hold); continue; }
+    const specific = op.sentence ?? specificOf(theirs, { why: reasons }), history = historyOf(n, { why: card.why });
     if (!specific) { held.push('nothing_specific'); continue; }
     const told = caseFor({ c: n, name, company, ask: 'relationship', kind: null, reach, fit, serves, at, deal });
     if (deal) dealCount += 1;
@@ -1844,6 +1883,7 @@ export function amplifierRows({ context, weekGoals, canon, files, at, titleMax =
       action: actionFor(ch.channel, id, name, WORDS.relationship[variant]({ specific, history, company, note: op.sentence && openingsRequired ? op.sentence : null })), reach,
       // A relationship has no topic: "Not my topic" is never asked of a tie.
       kind: null, features: { sector: null, topic: null, seniority: seniorityOf(n.current_title ?? n.contacts?.title) }, serves, evidence: [],
+      facts: read && op.sentence ? [read] : null,
     }) });
   }
   const month = at.slice(0, 7);

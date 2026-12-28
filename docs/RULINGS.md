@@ -474,3 +474,20 @@ On 26 December 2026 a planning session asked Krish, among other choices, whether
 - What it replaces, for those two kinds only: "Krish approves the exact finished external action" ("Approved execution", 22 October 2026) is met by his yes to the exact batch, and a cold email in an approved batch may be sent by the shared executor where "he sends from Gmail" ("The full-funnel engine", 13 November 2026) left the press to him. Those sections keep their words, as his record.
 - He approves a batch as written or declines it; it is never amended. A plan approval, a prepared draft or a network tier is still never send authority.
 - Nothing is sent as a batch until Control Center serves `features.batch_actions` and this engine proposes one (docs/GET-GOING.md M2). Volume caps, the cold lane's law and footer, and every wall but this one stay where they are.
+
+## Facts, follow-ups, skips (Ruling, Krish, 2026-12-28)
+
+On 28 December 2026 a session asked Krish for approval of "making the three changes in the Mindmake growth engine project (the page behind each fact, one follow-up after 14 days of silence, and skips)". He answered "yes". The terms below are how the session that asked him recorded them.
+
+- **The page behind each fact.** Where Control Center takes `facts` (protocol 1.64.0), a message from his own box carries, for each public fact in its words, the page, a sentence copied from it letter for letter and the day it was published. A fact with none leaves the message, or the person waits. Nothing is ever given a guessed source.
+- **One follow-up.** A note he sent that has no answer after 14 days may get one follow-up, and never a second. It needs something new since the note. It never says that a link was opened or that no answer came. He sends it.
+- **Skips.** Skip on his phone means "not now", never No. The message he skipped is kept as it is, nothing else is written to that person before the day they come back, and nothing is learned from it.
+- No limit, no spending and no rule about who may be written to changes. People in his network still hear only from him.
+
+## Three limits on facts and follow-ups (Rulings, Krish, 2026-12-28)
+
+On 28 December 2026 a session asked Krish: "Do you agree to all three for the Mindmake growth engine: a limit of 25 cents a day for searches that find the page behind each fact, follow-ups only on messages from the last 28 days, and leaving Jonny's drafts alone until Jonny agrees?" He answered "Yes". It approves nothing wider.
+
+- **Ruling (Krish, 2026-12-28): a limit of 25 cents a day for searches that find the page behind each fact.** It is a limit and never a target. The search is not built. Until it is, `proposal_facts.on` in config/policy.json is false and no message carries a fact's page, whatever Control Center says it takes.
+- **Ruling (Krish, 2026-12-28): follow-ups only on messages from the last 28 days.** It holds for both kinds of follow-up, after silence and after an opened link. An older message is never followed up and takes none of the day's cold places.
+- **Ruling (Krish, 2026-12-28): leaving Jonny's drafts alone until Jonny agrees.** `jonny_drafts.rewrite_unsent` in config/policy.json is false until Krish says Jonny has agreed. An unsent draft in Jonny's box is not written again, replaced or sent back after a skip. For his box only, this holds back what the ruling of 16 November 2026 allowed. New pitches and invites go to his box as they did before.

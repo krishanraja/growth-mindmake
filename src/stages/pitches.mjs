@@ -1,4 +1,5 @@
-import { opening } from './openings.mjs';
+import { opening, readLine } from './openings.mjs';
+import { ownId } from './own-ids.mjs';
 import { seal, clean, DAY } from '../guards.mjs';
 import { lessons, unsentJonny, feedbackId, refusedBy, firstName, givenParts, cleanName, monthYear, servesOf, leadFacts, fitTitleWithin, cutClean, knownWords, bandOf, actionFor, rowProposal, score, channelOf, KRISH_TITLE, OWN_SHOW, TOPICS, NOT_A_SOURCE, CARD_WHO_MAX, CARD_LINE_MAX, CARD_LINES, CARD_ANGLE_TITLE_MAX, CARD_SOURCES, BECAUSE_MAX, BRIEF_LINE_MAX, TITLE_MAX, OBJECTIVE, TOPIC_PITCH, EPISODE, EPISODES, AUDIENCE_OF, titleNaming, youFact, yourWork, pickUnused, plainWords } from './rows.mjs';
 import { showNoteRows } from './shownotes.mjs';
@@ -126,7 +127,7 @@ export function pitchHold(t, { L, pitched, at }) {
   const days = sinceLatest(t, at);
   if (days === null || days > QUIET_AFTER_DAYS) return 'quiet_show';
   if (pitched.has(t.id)) return 'already_pitched';
-  return refusedBy(L, { subject: `target:${t.id}`, row: 'visibility', kind: 'broadcaster', sector: null, topic: showTopic(t), band: 'unknown' }, at);
+  return refusedBy(L, { subject: `target:${t.id}`, row: 'visibility', kind: 'broadcaster', sector: null, topic: showTopic(t), band: 'unknown', contact: t.booking_contact_id }, at);
 }
 
 /** Whether a stage is a podcast to be a guest on, a stage to speak on, or neither. Pure. */
@@ -153,7 +154,7 @@ export function speakHold(t, { L, pitched, at }) {
   if (Number.isFinite(Date.parse(t.deadline_at ?? '')) && Date.parse(t.deadline_at) < now) return 'deadline_passed';
   if (Number.isFinite(Date.parse(t.event_start_at ?? '')) && Date.parse(t.event_start_at) < now) return 'event_passed';
   if (pitched.has(t.id)) return 'already_pitched';
-  return refusedBy(L, { subject: `target:${t.id}`, row: 'events', kind: 'ceo_educator', sector: null, topic: showTopic(t), band: 'unknown' }, at);
+  return refusedBy(L, { subject: `target:${t.id}`, row: 'events', kind: 'ceo_educator', sector: null, topic: showTopic(t), band: 'unknown', contact: t.booking_contact_id }, at);
 }
 
 /** How a stage ranks: the visibility standard's verdict, its weakest axis when judged, how soon its call closes while still open, and whether his buyer is in the room. Pure. */
@@ -386,7 +387,7 @@ export const inviteProposalId = contactId => `gmp-${seal({ subject: `contact:${c
 export function pitchedStages(context) {
   const out = new Set();
   const redraft = unsentJonny(context?.records?.drafts, context?.feedback, context?.observed_at ?? null);
-  const ours = d => typeof d?.visibility_target_id === 'string' && redraft.has(d.proposal_id) && [stageProposalId(d.visibility_target_id, 'pitch'), stageProposalId(d.visibility_target_id, 'speak')].includes(d.proposal_id);
+  const ours = d => typeof d?.visibility_target_id === 'string' && redraft.has(ownId(d)) && [stageProposalId(d.visibility_target_id, 'pitch'), stageProposalId(d.visibility_target_id, 'speak')].includes(ownId(d));
   for (const d of Array.isArray(context?.records?.drafts) ? context.records.drafts : []) if (typeof d?.visibility_target_id === 'string' && !ours(d)) out.add(d.visibility_target_id);
   for (const f of Array.isArray(context?.feedback) ? context.feedback : []) {
     const m = /^target:([0-9a-f-]{36})$/i.exec(f?.subject_ref ?? '');
@@ -1421,7 +1422,7 @@ function afterLookup(state, held) {
 /** A found route as it goes to Control Center: the subject, the route and the result it was read from. Holds an address: never written to a file or a fixture. Pure. */
 const foundRoute = (subject_ref, lane, state) => ({ subject_ref, lane, kind: state.route.kind, ...(state.route.kind === 'email' ? { address: state.route.address, basis: state.route.basis } : { url: state.route.url }), source_url: state.route.source_url, request_id: state.request_id });
 
-export function pitchRows({ context, weekGoals, canon, record = null, files, at, titleMax = TITLE_MAX, caps = PITCH_CAPS, showNotes = false, networkRoutes = false, wins = null, research = context?.research, shown = null, openingsRequired = false, openingKind = 'question', angle = '' }) {
+export function pitchRows({ context, weekGoals, canon, record = null, files, at, titleMax = TITLE_MAX, caps = PITCH_CAPS, showNotes = false, networkRoutes = false, wins = null, research = context?.research, shown = null, openingsRequired = false, openingKind = 'question', angle = '', quotes = null }) {
   const L = lessons(context?.feedback, at, context?.records?.drafts, briefTakers(context));
   const pitched = pitchedStages(context);
   const lanes = { ...LANES_ON, ...(caps.lanes ?? {}) };
@@ -1534,7 +1535,12 @@ export function pitchRows({ context, weekGoals, canon, record = null, files, at,
     if (op.hold) { inviteHeld.push(op.hold); return null; }
     return { ...x, open: op.sentence };
   }).filter(Boolean);
-  const openInvites = openFor(invites), openKrishInvites = openFor(krishInvites);
+  const openInvites = openFor(invites);
+  // Where a public fact needs its page (src/stages/facts.mjs), his own invite says only a sentence copied from one, or nothing public about them.
+  const openKrishInvites = quotes ? krishInvites.map(x => {
+    const who = { id: x.g.contact_id, name: guestName(x.g), company: people.get(x.g.contact_id)?.current_company ?? people.get(x.g.contact_id)?.contacts?.company ?? '' };
+    return { ...x, company: who.company, read: quotes(who).find(q => readLine(q, who)) ?? null };
+  }) : openFor(krishInvites);
   const inviteProposals = openInvites.map(({ g, standard, open }, i) => {
     const name = guestName(g);
     const show = inviteShow(g.invite_show, canon);
@@ -1616,9 +1622,9 @@ export function pitchRows({ context, weekGoals, canon, record = null, files, at,
     };
   });
   const krishRows = [
-    ...openKrishInvites.map(({ g, standard, open }) => krishInviteRow({ g, standard, canon, contact: people.get(g.contact_id) ?? null, routes, serves, files, at, titleMax, used: once, opening: open })),
-    ...krishPods.map(({ t }) => krishPitchRow({ t, kind: 'podcast', canon, contact: people.get(t.booking_contact_id) ?? null, routes, serves, files: usedFiles, at, titleMax, used: once })),
-    ...krishStages.map(({ t }) => krishPitchRow({ t, kind: 'stage', canon, contact: people.get(t.booking_contact_id) ?? null, routes, serves: speakServes, files: usedFiles, at, titleMax, used: once })),
+    ...openKrishInvites.map(({ g, standard, open, read, company }) => krishInviteRow({ g, standard, canon, contact: people.get(g.contact_id) ?? null, routes, serves, files, at, titleMax, used: once, opening: open, read, company })),
+    ...krishPods.map(({ t }) => krishPitchRow({ t, kind: 'podcast', canon, contact: people.get(t.booking_contact_id) ?? null, routes, serves, files: usedFiles, at, titleMax, used: once, sourced: !!quotes })),
+    ...krishStages.map(({ t }) => krishPitchRow({ t, kind: 'stage', canon, contact: people.get(t.booking_contact_id) ?? null, routes, serves: speakServes, files: usedFiles, at, titleMax, used: once, sourced: !!quotes })),
   ];
   if (pods.length > take.podcasts) held.push(...Array(pods.length - take.podcasts).fill('pitch_per_run_cap'));
   if (stages.length > take.stages) stageHeld.push(...Array(stages.length - take.stages).fill('pitch_per_run_cap'));
@@ -1637,8 +1643,8 @@ const emailWeight = (routes, id) => routes?.[id]?.email === 'verified' ? channel
  * so his Draft press drafts it into his own box, in his own words, signed
  * Krish, from the same facts Jonny's invite would have used. Pure.
  */
-export function krishInviteRow({ g, standard, canon, contact, routes, serves, files, at, titleMax = TITLE_MAX, used = { ideas: new Set() }, opening: open = null }) {
-  const name = guestName(g), f = firstName(name);
+export function krishInviteRow({ g, standard, canon, contact, routes, serves, files, at, titleMax = TITLE_MAX, used = { ideas: new Set() }, opening: open = null, read, company = '' }) {
+  const name = guestName(g), f = firstName(name), line = read ? readLine(read, { name, company }) : null;
   const show = inviteShow(g.invite_show, canon);
   const topic = guestTopic(g);
   const card = inviteCard({ g, name, show, topic, canon, contact, serves, weekly: INVITE_SHOWS[g.invite_show].weekly, by: 'krish' });
@@ -1650,8 +1656,8 @@ export function krishInviteRow({ g, standard, canon, contact, routes, serves, fi
     why: `${name} is in your own network, so you invite them yourself, not Jonny. The guest standard judged them ${standard === 'take' ? 'worth having' : 'a stretch'} for ${show.name}. One ask: a conversation on the show.`,
     because: because.length <= BECAUSE_MAX ? because : `In your network. You invite them.`,
     brief: [card.who, card.known, ...card.why.slice(0, 2), `The ask: you invite ${f} onto ${show.name}, from your own Gmail.`],
-    card, action: actionFor('email', g.contact_id, name, krishInviteWords({ show, page: evidencePages(g)[0] ?? null, g, name, idea: guestIdea(g, topic, used.ideas), opening: open })),
-    reach, kind: null, features: { sector: null, topic, seniority: null }, serves, evidence: [],
+    card, action: actionFor('email', g.contact_id, name, krishInviteWords({ show, name, idea: guestIdea(read === undefined ? g : {}, topic ?? roleTopic(g), used.ideas), ...(read === undefined ? { page: evidencePages(g)[0] ?? null, g, opening: open } : { page: null, opening: line }) })),
+    reach, kind: null, features: { sector: null, topic, seniority: null }, serves, evidence: [], facts: line ? [read] : null,
   }) };
 }
 
@@ -1661,14 +1667,16 @@ export function krishInviteRow({ g, standard, canon, contact, routes, serves, fi
  * email action with no mailbox, in his own words and signed Krish, about the
  * show or stage it names (target:<id>), so it is never pitched twice. Pure.
  */
-export function krishPitchRow({ t, kind, canon, contact, routes, serves, files, at, titleMax = TITLE_MAX, used = { episodes: new Set(), talks: new Set() } }) {
+export function krishPitchRow({ t, kind, canon, contact, routes, serves, files, at, titleMax = TITLE_MAX, used = { episodes: new Set(), talks: new Set() }, sourced = false }) {
   const name = cleanName(t.title), host = hostOf(t), topic = showTopic(t);
   const to = t.booking_contact_id, greet = cleanName(contact?.contacts?.full_name ?? '') || host || '';
   const podcast = kind === 'podcast';
   const ask = podcast ? null : speakingAsk(t), talk = podcast ? null : talkTitle(t, topic, used.talks);
   const known = (contact ? knownWords(contact) : '') || (podcast ? "The show's booking contact is in your own network, so you write to them yourself." : "The event's speaker contact is in your own network, so you write to them yourself.");
   const card = podcast ? pitchCard({ t, show: name, host, topic, canon, serves, at, known }) : speakCard({ t, event: name, ask, talk, topic, canon, serves, known });
-  const words = podcast ? krishPitchWords({ t, show: name, topic, canon, episode: pickUnused(EPISODES, topic, used.episodes) }) : krishSpeakWords({ t, event: name, ask, talk, topic, canon });
+  // Its audience, its closing day and the angle are public facts with no page to quote, so they leave the words where one is needed (src/stages/facts.mjs).
+  const said = sourced ? {} : t;
+  const words = podcast ? krishPitchWords({ t: said, show: name, topic, canon, episode: pickUnused(EPISODES, topic, used.episodes) }) : krishSpeakWords({ t: said, event: name, ask, talk, topic, canon });
   const reach = podcast ? reachOf(t, 'people in its audience, as Nova read it', 'a podcast audience not yet measured') : reachOf(t, 'people in its room, as Nova read it', "an event's room not yet measured");
   const row = podcast ? 'visibility' : 'events';
   const because = podcast ? 'Someone in your network books this show.' : 'Someone in your network books its speakers.';
