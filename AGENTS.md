@@ -73,7 +73,7 @@ Each is in docs/RULINGS.md word for word; a line here never replaces it. No line
 - Maven is free workshops for lead generation only (Ruling, Krish, 2026-11-18): each lesson closes on the media channel or the lead magnet.
 - The insight desk (Rulings, Krish, 2026-11-24): the ai-harness `insight-desk` skill, a thin adapter here; an idea is a plan, never a send.
 - One approval for a day's exact batch (Ruling, Krish, 2026-12-26): moves the approval wall for Jonny's pitches and cold emails only: one yes may release a day's exact batch of either, a receipt each, never his network.
-- Plain words about the number (Rulings, Krish, 2026-12-25): the gap, then the next step; a new plan is "a new route to the number"; never a grading word; no target, fact or wall moves.
+- Plain words about the number (Rulings, Krish, 2026-12-25): the gap, then the next step; a new plan is "a new route to the number"; never a grading word.
 - Facts, follow-ups, skips (Ruling, Krish, 2026-12-28): a public fact has its page or leaves; one follow-up after 14 silent days; a skip is never a No.
 - Three limits on facts and follow-ups (Rulings, Krish, 2026-12-28): 25 cents a day for page searches, facts off until then; no follow-up past 28 days; Jonny's unsent drafts wait until he agrees.
 
