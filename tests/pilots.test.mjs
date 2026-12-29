@@ -241,6 +241,10 @@ test("the one buyer leads a business in the canon's sectors: a founder of a coac
   assert.equal(canonBuyerSector(['Chief Commercial Officer of a radio network.'], buyer), true, 'a form of media counts');
   assert.equal(canonBuyerSector(['COO, Example Football Club'], buyer), true, 'a form of sport counts');
   assert.equal(canonBuyerSector(['Founder of a design studio'], buyer), true);
+  for (const text of ['Example Records', 'Independent music label', 'Runs a music production studio', 'Record label']) {
+    assert.equal(canonBuyerSector([text], buyer), false, text);
+  }
+  assert.equal(canonBuyerSector(['TV broadcaster with music shows'], buyer), true);
   assert.equal(canonBuyerSector(['Founder of a logistics company'], buyer), false);
   assert.equal(canonBuyerSector(['Multimedia hardware'], buyer), false, 'a whole word only');
   assert.equal(canonBuyerSector([null, ''], buyer), null, 'nothing on record is unknown, never a no');
@@ -951,4 +955,19 @@ test("a personal ask wins over a warm note to the same person in the same run, a
   const asks = withAsk.proposals.filter(isAskProposal);
   assert.deepEqual(asks.map(p => JSON.parse(p.exact_payload).recipient_contact_id), [id(101)], JSON.stringify(withAsk.holds));
   assert.ok(withAsk.proposals.some(p => p.proposal_id.startsWith(ASK_BATCH_PREFIX)));
+});
+
+test('the commercial or operating leader gate needs a decision maker, not just a department word', () => {
+  const buyer = parseBuyer({
+    northStar: '## Who this is for\n\nA commercial or operating leader who can move a decision on their own.',
+    canon: '## Who buys\n\n**Buyer groups.** CRO, or whoever owns revenue. Head of operations, or COO. President. Founder.'
+  });
+  for (const title of ['Operating Assistant', 'Revenue Analyst', 'Commercial Intern', 'Revenue Operations Associate',
+    'Executive Assistant to the President', 'Assistant to the Founder', 'Chief of Staff to the CRO']) {
+    assert.equal(canonBuyerTitle(title, buyer), false, title);
+  }
+  for (const title of ['Chief Commercial Officer', 'VP Revenue', 'Commercial Director', 'Operating Partner',
+    'Head of Operations', 'President', 'Founder', 'CRO', 'Chief Operating Officer']) {
+    assert.equal(canonBuyerTitle(title, buyer), true, title);
+  }
 });

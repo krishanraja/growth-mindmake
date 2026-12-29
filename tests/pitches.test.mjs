@@ -33,7 +33,8 @@ test('his track record is read from his own site\'s file, whole, or left out', a
   assert.equal(parseRecord("credentials: ['Public Speaker (The Example Hall)']"), 'He has spoken at The Example Hall.', 'the stage alone, never "the The"');
   assert.equal(parseRecord('export const nothing = {}'), null, 'nothing readable, nothing said');
   assert.equal(parseRecord("roles: [{ org: 'Example Co', detail: 'Grew revenue.' }]"), null, 'a detail that is not a clause he can follow is not used');
-  const read = await readRecord({ fetcher: async url => { assert.ok(String(url).endsWith(RECORD_PATH)); return new Response(RECEIPTS); } });
+  const read = await readRecord({ fetcher: async url => { assert.equal(url, 'https://raw.githubusercontent.com/krishanraja/krishraja-site/main/src/content/receipts.ts'); return new Response(RECEIPTS); } });
+  assert.equal(read?.file.repo, 'krishanraja/krishraja-site');
   assert.deepEqual(read, RECORD, 'named by the blob SHA of the file read this run');
   assert.equal(await readRecord({ fetcher: async () => new Response(RECEIPTS, { status: 404 }) }), null, 'a failed read is no record, whatever its body says');
   assert.equal(await readRecord({ fetcher: async () => { throw new Error('offline'); } }), null, 'unreadable leaves the record out; it never holds a pitch');

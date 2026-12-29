@@ -37,6 +37,16 @@ test('only from 14 to 28 days after the note', () => {
   for (const [days, n] of [[13, 0], [13.9, 0], [14, 1], [28, 1], [28.1, 0], [29, 0]]) assert.equal(run(base(days, { research: [search(2, [page(2, { published: '2026-12-27' })])] })).rows.length, n, `${days} days`);
 });
 
+test('Control Center reply codes rule out silence even before replied_at lands', () => {
+  for (const draft of [{ reply_class: 'call_yes' }, { reply_class: 'stop' }, { last_reply_at: ago(2) },
+    { reply_class_at: ago(2) }, { away_until: '2027-01-10' }, { left_company_at: ago(2) }]) {
+    const result = run(base(15, { draft }));
+    assert.equal(result.rows.length, 0);
+    assert.deepEqual(result.held, ['follow_up_answered']);
+  }
+  assert.equal(run(base(15, { draft: { reply_class: null, last_reply_at: null } })).rows.length, 1);
+});
+
 test('every hold there is still holds, by its own code; only the pause his own note started is passed', () => {
   const held = (context, over) => { const r = run(context, over); assert.equal(r.rows.length, 0, JSON.stringify(r.held)); return r.held[0]; };
   for (const k of ['replied_at', 'opted_out_at', 'bounced_at', 'binned_at', 'booked_at']) assert.equal(held(base(15, { draft: { [k]: ago(5) } })), 'follow_up_answered', k);
@@ -53,6 +63,8 @@ test('every hold there is still holds, by its own code; only the pause his own n
   const other = { ...asked(2), proposal_id: 'gmw-other', id: cc(77) };
   assert.equal(held(base(15, { feedback: [asked(2), { ...other, state: 'declined', carried_out: null, reason_code: 'wrong_person' }] })), 'declined_person');
   assert.equal(held(base(15, { feedback: [asked(2), { ...other, carried_out: 'message', decided_at: ago(3) }] })), 'snoozed', 'another ask he carried out since keeps its pause');
+  const missing = base(); missing.coverage = [];
+  assert.equal(held(missing), 'follow_up_mail_unread');
   const short = base(); short.coverage.find(c => c.source === 'drafts').complete = false;
   assert.equal(held(short), 'follow_up_mail_unread', 'a reply nobody read is not silence');
 });

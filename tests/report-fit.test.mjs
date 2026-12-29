@@ -39,3 +39,18 @@ test('holds past the cap leave one hold naming the reasons left out, with counts
   assert.deepEqual(out.at(-1), { reason: 'holds_truncated', detail: "3 more holds did not fit the report's 40: b 2, c 1." });
   assert.equal(fitHolds(holds.slice(0, 40)).length, 40);
 });
+
+test('a busy day keeps the warm buyer count and reasons visible alongside the meeting holds', () => {
+  const warm = 'Warm buyers (Advisory): 54 read, 0 written';
+  assert.ok(fitActivity([...filler(60), warm]).includes(warm));
+  const meeting = { reason: 'meetings_unanswered', detail: '1 rating missing' };
+  const waiting = { reason: 'pilot_note_waiting', detail: '2 openings due' };
+  const blocked = { reason: 'pilot_not_eligible', detail: '52 listed asks held for specific reasons' };
+  const all = [meeting, ...filler(49).map(detail => ({ reason: 'pitch_quiet_show', detail })), waiting, blocked];
+  const out = fitHolds(all);
+  assert.equal(out.length, HOLDS_MAX);
+  assert.equal(out[0], meeting);
+  assert.deepEqual(out.slice(-3, -1), [waiting, blocked]);
+  assert.match(out.at(-1).detail, /pitch_quiet_show 13/);
+  assert.equal(all.length, 52);
+});
