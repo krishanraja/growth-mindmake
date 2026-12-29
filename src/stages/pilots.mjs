@@ -716,8 +716,8 @@ export function pilotRows({ context, canon, research: researchIn = null, at, fil
 
 /** Why a warm buyer is held, in words, for the codes that each get a line of their own. */
 const PILOT_WHY = {
-  no_trigger: n => `${n} warm buyer${n === 1 ? '' : 's'} held with no cited reason to write now inside ${INTENT_LIVE_DAYS} days; the research desk is asked for one public, sourced fact, once a person a month and at most ${TRIGGER_ASKS_PER_DAY} a day, and again the next day when it could not run the question.`,
-  note_waiting: n => `${n} warm buyer${n === 1 ? '' : 's'} held until the research desk writes the one sentence on why now; asked this run.`,
+  no_trigger: n => `${n} warm buyer${n === 1 ? '' : 's'} held with no cited reason to write now inside ${INTENT_LIVE_DAYS} days. A regular run can request one public, sourced fact once a person a month and at most ${TRIGGER_ASKS_PER_DAY} a day. An unrun question can retry the next day.`,
+  note_waiting: n => `${n} warm buyer${n === 1 ? '' : 's'} held for one sentence on why now. A regular run can request it within the research limit.`,
   note_failed: n => `${n} warm buyer${n === 1 ? '' : 's'} held: the desk's sentence on why now did not pass the fixed rules, so no email, and never a template in its place.`,
   desk_closed: n => `${n} warm buyer${n === 1 ? '' : 's'} held: the research desk is not open this run, so no note could be written.`,
   batch_full: n => `${n} more warm buyer${n === 1 ? '' : 's'} wait${n === 1 ? 's' : ''} for a later run: at most ${MONDAY_BATCH} a run.`,
