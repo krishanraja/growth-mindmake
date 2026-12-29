@@ -320,7 +320,8 @@ export function readMeetings(context) {
     // The meeting person's tie, where Control Center serves it (features.meeting_ties, protocol 1.33.0): read loosely, null when absent or unreadable.
     const t = m.tie && typeof m.tie === 'object' ? m.tie : null;
     const tie = t ? { network_tier: typeof t.network_tier === 'string' ? t.network_tier.slice(0, 40) : null, known_since: typeof t.known_since === 'string' && Number.isFinite(Date.parse(t.known_since)) ? t.known_since : null } : null;
-    meetings.push({ meeting_id: m.meeting_id, contact_id: contact, held_at: m.held_at, good: m.good, good_at: m.good_at ?? null, origin_path: known ? path : 'unknown', tie });
+    meetings.push({ meeting_id: m.meeting_id, contact_id: contact, held_at: m.held_at, good: m.good, good_at: m.good_at ?? null, origin_path: known ? path : 'unknown', tie,
+      ...(m.origin_ref != null ? { origin_ref: typeof m.origin_ref === 'string' && REF.test(m.origin_ref) ? m.origin_ref : 'unknown' } : {}) });
   }
   // A replay can repeat delivered rows without changing the source's own count.
   const mismatch = cov.rows !== undefined && cov.rows !== context.meetings.length && cov.rows !== meetings.length;
