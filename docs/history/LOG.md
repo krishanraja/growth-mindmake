@@ -6,6 +6,12 @@ The dated records of this engine's sessions, newest first. NOW.md names this fil
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-29, to keep the session pack under 36 KB; newest first.
 
+- Ranking uses classified engagement and keeps one strongest outcome per note or show. A meeting follows a prior action with a matching send for a draft. A settled personal ask can break a tie between equally fresh buyer prospects within the existing sector and eligibility rules. (2026-12-29)
+
+## 2026-12-29: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-29, to keep the session pack under 36 KB; newest first.
+
 - A warm buyer waiting for a note no longer appears as a new research request on a source refresh. The regular run still checks the evidence and the daily limit. (2026-12-29)
 - Mindmake reads the answer codes Control Center already serves before lifting similar pitches or notes. Known refusals, away messages, bounces and opt-outs earn no reply credit. A rated meeting follows its recorded proposal and cannot credit a later action or an unsent draft. (2026-12-29)
 

@@ -40,7 +40,7 @@ Building. The [meeting report update](docs/RELEASE.md) is on main. See [how to r
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-29): Check the next regular report against research receipts before counting a note as ready for Krish.
+- Next (2026-12-29): Compare the next run with its recorded bookings and settled ask references. Untagged payments confer no credit.
 - Waiting on Jonny: sending or binning those drafts.
 - Waiting on Krish: signing the current week's spec on their list, which also names the drafts and the canon review; whether sourcing gets a seat in the research round; deleting the Analytics rule that counts page views as `brief_submit`; adding dimensions `brief_route` and `brief_step`.
 - North Star check (2026-12-29): holds.
