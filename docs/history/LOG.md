@@ -6,6 +6,13 @@ The dated records of this engine's sessions, newest first. NOW.md names this fil
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-29, to keep the session pack under 36 KB; newest first.
 
+- A warm buyer waiting for a note no longer appears as a new research request on a source refresh. The regular run still checks the evidence and the daily limit. (2026-12-29)
+- Mindmake reads the answer codes Control Center already serves before lifting similar pitches or notes. Known refusals, away messages, bounces and opt-outs earn no reply credit. A rated meeting follows its recorded proposal and cannot credit a later action or an unsent draft. (2026-12-29)
+
+## 2026-12-29: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-29, to keep the session pack under 36 KB; newest first.
+
 - Speaking pitches read the renamed site. Buyer checks reject department words and music labels alone. A partial mailbox read or reply code blocks a silence follow-up. Busy reports keep the warm buyer count and the reasons people wait. (2026-12-29)
 
 ## 2026-12-28: older NOW.md lines
