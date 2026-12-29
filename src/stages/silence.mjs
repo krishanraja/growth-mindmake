@@ -85,7 +85,7 @@ export function silentRows({ context, capabilities, canon, research = [], at, fi
   if (!due.length) return { rows, held };
   // What became of his mail must be served and whole: a reply nobody read is not silence.
   const line = list(context?.coverage).find(c => c?.source === 'drafts');
-  if (capabilities.features.mail_outcomes !== true || (line && (line.available === false || line.complete === false))) return { rows, held: due.map(() => 'follow_up_mail_unread') };
+  if (capabilities.features.mail_outcomes !== true || line?.available !== true || line.complete !== true) return { rows, held: due.map(() => 'follow_up_mail_unread') };
   const feedback = list(context?.feedback), asked = new Map(feedback.filter(f => typeof f?.id === 'string').map(f => [f.id, f]));
   const people = new Map(coldCandidates({ context, research }).map(c => [c.id, c])), sites = companySites(context);
   const routes = Object.fromEntries(Object.entries(context?.routes ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
@@ -95,7 +95,9 @@ export function silentRows({ context, capabilities, canon, research = [], at, fi
   for (const d of due) {
     const id = lc(d.contact_id), sent = time(d.sent_at), note = asked.get(d.proposal_id), own = silentId(d.proposal_id);
     const hold = code => held.push(code);
-    if (['replied_at', 'booked_at', 'opted_out_at', 'bounced_at', 'binned_at'].some(k => d[k] != null)) { hold('follow_up_answered'); continue; }
+    // The reply ledger can have an answer before the older mailbox sweep sets replied_at.
+    if (['replied_at', 'booked_at', 'opted_out_at', 'bounced_at', 'binned_at', 'reply_class',
+      'reply_class_at', 'last_reply_at', 'come_back_after', 'away_until', 'left_company_at'].some(k => d[k] != null)) { hold('follow_up_answered'); continue; }
     if (routes[id]?.in_network !== true) { hold('follow_up_outside_network'); continue; }
     if (!['verified', 'unchecked'].includes(routes[id].email)) { hold('follow_up_no_address'); continue; }
     // Which of its own proposals the note was: unknown, or itself a follow-up, and there is no second one.

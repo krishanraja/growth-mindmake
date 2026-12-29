@@ -157,7 +157,7 @@ export function canonBuyerTitle(title, buyer) {
  */
 export const SECTOR_FORMS = Object.freeze({
   media: ['media', 'broadcast', 'broadcaster', 'broadcasting', 'publisher', 'publishers', 'publishing', 'newspaper', 'newspapers', 'magazine', 'magazines', 'news', 'television', 'tv', 'radio', 'streaming', 'podcasting', 'audio'],
-  entertainment: ['entertainment', 'film', 'films', 'studio', 'studios', 'music', 'records', 'label', 'gaming', 'games', 'theatre', 'theater', 'live events', 'production', 'productions'],
+  entertainment: ['entertainment', 'film', 'films', 'studio', 'studios', 'gaming', 'games', 'theatre', 'theater', 'live events', 'production', 'productions'],
   sport: ['sport', 'sports', 'football', 'soccer', 'rugby', 'cricket', 'basketball', 'baseball', 'hockey', 'tennis', 'golf', 'athletics', 'league', 'club', 'esports'],
   arts: ['arts', 'art', 'gallery', 'galleries', 'museum', 'museums', 'orchestra', 'opera', 'ballet', 'culture', 'cultural'],
   creative: ['creative', 'creatives', 'design', 'content', 'creator', 'creators', 'animation', 'fashion'],
@@ -178,7 +178,10 @@ export function canonBuyerSector(texts, buyer) {
   if (!named.length || !text) return null;
   // Who a vendor sells to is not its sector: "a platform for publishers" is ad tech, not media. The customer clause after
   // a vendor's noun is set aside before the words are read.
-  const own = text.replace(VENDOR_CUSTOMERS, ' ');
+  // Music is outside v1. Keep independent evidence such as a TV broadcaster,
+  // but don't let the word "studio" or "publisher" in a music business qualify it.
+  const business = text.replace(VENDOR_CUSTOMERS, ' ');
+  const own = named.includes('music') ? business : business.replace(/\b(?:music|recording)(?:[ -]+(?:production|productions|studio|studios|publishing|publisher|publishers|streaming|label|labels|entertainment))+\b/gi, ' ');
   const t = ` ${own.toLowerCase().replace(/[^a-z]+/g, ' ')} `;
   return named.some(w => (SECTOR_FORMS[w] ?? [w]).concat(w).some(f => t.includes(` ${f} `)));
 }
@@ -189,7 +192,14 @@ export function canonBuyerGroup(title, buyer) {
   // A vice president is no president: the canon's "President" group means the one at the top (language, not strategy).
   const t = ` ${title.toLowerCase().replace(/[^a-z]+/g, ' ')} `.replace(/ vice president /g, ' vp ');
   const has = w => t.includes(` ${w} `) || Boolean(TITLE_LONG_FORMS[w] && t.includes(` ${TITLE_LONG_FORMS[w]} `));
-  return buyer.groups.find(g => g.alternatives.some(words => words.every(has)))?.label ?? null;
+  // An assistant's title can name the decision maker they support. A department
+  // alone also says nothing about who owns the decision ("Revenue Analyst").
+  if (/\b(?:assistant|chief of staff) (?:to|for)\b/.test(t)) return null;
+  const leads = /\b(?:chief|head|director|vp|svp|evp|avp|president|partner|founder|owner|lead|leader)\b/.test(t);
+  return buyer.groups.find(g => g.alternatives.some(words => {
+    if (words.length === 1 && ['commercial', 'operating', 'revenue'].includes(words[0]) && !leads) return false;
+    return words.every(has);
+  }))?.label ?? null;
 }
 
 /**
@@ -261,7 +271,7 @@ export async function readCanon({ fetcher = fetch, timeoutMs = 15000 } = {}) {
 
 // ── Krish's track record, from krishraja.com's own repository ──────────────
 // A podcast pitch says who Krish is in what his own site publishes this run,
-// never from memory. krishanraja/krish-raja is krishraja.com; its
+// never from memory. krishanraja/krishraja-site is krishraja.com; its
 // src/content/receipts.ts holds every figure the site may show, each sourced
 // in project-documentation/FACTS.md. Only two things are read: the first
 // role's first sentence (where he grew what), and the stage he has spoken on.
@@ -271,9 +281,9 @@ export async function readCanon({ fetcher = fetch, timeoutMs = 15000 } = {}) {
 // src/stages/unnamed.mjs); the ruling keeps the proof by writing the company
 // as a national media group at its source.
 
-export const RECORD_REPO = 'krishanraja/krish-raja';
+export const RECORD_REPO = 'krishanraja/krishraja-site';
 export const RECORD_PATH = 'src/content/receipts.ts';
-const RECORD_RAW = 'https://raw.githubusercontent.com/krishanraja/krish-raja/main/';
+const RECORD_RAW = `https://raw.githubusercontent.com/${RECORD_REPO}/main/`;
 
 /** One plain sentence of his track record from receipts.ts, or null. Pure. */
 export function parseRecord(text) {

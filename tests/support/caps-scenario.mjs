@@ -64,7 +64,7 @@ export function capsContext() {
 /** The fixture's canon, track record and week goals, built with the modules given. */
 export function capsKit({ parseCanon, blobSha, parseRecord }) {
   const canon = { ...parseCanon({ northStar: NORTH_STAR, canon: CANON }), files: [{ repo: 'krishanraja/mindmake', path: 'project-documentation/00_NORTH_STAR.md', sha: blobSha(NORTH_STAR) }, { repo: 'krishanraja/mindmake', path: 'project-documentation/01_CANON.md', sha: blobSha(CANON) }] };
-  const RECORD = { line: parseRecord(RECEIPTS), file: { repo: 'krishanraja/krish-raja', path: 'src/content/receipts.ts', sha: blobSha(RECEIPTS) } };
+  const RECORD = { line: parseRecord(RECEIPTS), file: { repo: 'krishanraja/krishraja-site', path: 'src/content/receipts.ts', sha: blobSha(RECEIPTS) } };
   return { canon, RECORD, GOALS };
 }
 

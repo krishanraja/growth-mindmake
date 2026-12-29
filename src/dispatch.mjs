@@ -534,7 +534,7 @@ export function assetsHold(a, { allowed = false } = {}) {
 export const ACTIVITY_MAX = 40, HOLDS_MAX = 40;
 // The lines a full report must still carry: the gap line, the AI answers and kits, the switch's lines and the crew's
 // (later runs count proof runs from the crew's lines). Audit gm-2, 14 November 2026: the cap had cut the AI-answer lines.
-export const KEPT_LINE = /^(?:Gap: |Sends this (?:London )?week: |Forecast: |Money path: |Market watch: |Day batches: |Answer pages: |Source refresh\. |Meeting coverage |AI answers|AI-answer kits|Switch (?:readiness|route): |Crew (?:lints|checks), |Cold lane: |Recovery plays?:? |Consensus map: |Sentiment counts )/;
+export const KEPT_LINE = /^(?:Gap: |Warm buyers |Sends this (?:London )?week: |Forecast: |Money path: |Market watch: |Day batches: |Answer pages: |Source refresh\. |Meeting coverage |AI answers|AI-answer kits|Switch (?:readiness|route): |Crew (?:lints|checks), |Cold lane: |Recovery plays?:? |Consensus map: |Sentiment counts )/;
 // The ported standards' one line each, in shadow beside Control Center's own verdicts (plan section 12).
 export const STANDARD_LINE = /^(?:Guest standard|Visibility standard|Room scoring|Pilot machine|Outreach briefs|Ingest gate|Focus playbooks|Suppression|Places and questions), in shadow: |^(?:guestsShadow|visibilityShadow|roomsShadow|pilotsShadow|briefsShadow|qualifyShadow|playsShadow|suppressionShadow|placesShadow): /;
 
@@ -563,9 +563,17 @@ export function fitActivity(lines, max = ACTIVITY_MAX) {
 /** Fit the holds into `max`: over it, the last place names the reasons left out, with counts (audit gm-9). Pure. */
 export function fitHolds(holds, max = HOLDS_MAX) {
   if (holds.length <= max) return holds;
-  const left = holds.slice(max - 1), counts = {};
+  // A busy pitch queue used to hide how many warm buyers were blocked and why.
+  // Keep each buyer summary in place by dropping later ordinary holds first.
+  const drop = new Set();
+  for (let i = holds.length - 1; i >= 0 && holds.length - drop.size >= max; i--) {
+    if (!holds[i].reason.startsWith('pilot_') && !STANDING_HOLDS.has(holds[i].reason)) drop.add(i);
+  }
+  const kept = [], left = [];
+  holds.forEach((hold, i) => (drop.has(i) || kept.length >= max - 1 ? left : kept).push(hold));
+  const counts = {};
   for (const h of left) counts[h.reason] = (counts[h.reason] ?? 0) + 1;
-  return [...holds.slice(0, max - 1), { reason: 'holds_truncated', detail: `${left.length} more holds did not fit the report's ${max}: ${Object.entries(counts).map(([r, n]) => `${r} ${n}`).join(', ')}.` }];
+  return [...kept, { reason: 'holds_truncated', detail: `${left.length} more holds did not fit the report's ${max}: ${Object.entries(counts).map(([r, n]) => `${r} ${n}`).join(', ')}.` }];
 }
 
 /** Build the report envelope exactly as engine-report.schema.json, then check it against that schema. */

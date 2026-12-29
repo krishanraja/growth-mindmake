@@ -495,8 +495,8 @@
       "id": "canon-buyer-any-word",
       "what": "a title is a buyer when it shares any one word with a group, so a portfolio analyst reads as a portfolio owner",
       "file": "src/stages/canon.mjs",
-      "find": "return buyer.groups.find(g => g.alternatives.some(words => words.every(has)))?.label ?? null;",
-      "replace": "return buyer.groups.find(g => g.alternatives.some(words => words.some(has)))?.label ?? null;",
+      "find": "return words.every(has);",
+      "replace": "return words.some(has);",
       "tests": [
         "tests/pilots.test.mjs"
       ]
@@ -2603,7 +2603,7 @@
       "id": "silent-answered",
       "what": "a follow-up goes to somebody who answered",
       "file": "src/stages/silence.mjs",
-      "find": "    if (['replied_at', 'booked_at', 'opted_out_at', 'bounced_at', 'binned_at'].some(k => d[k] != null)) { hold('follow_up_answered'); continue; }\n",
+      "find": "    if (['replied_at', 'booked_at', 'opted_out_at', 'bounced_at', 'binned_at', 'reply_class',\n      'reply_class_at', 'last_reply_at', 'come_back_after', 'away_until', 'left_company_at'].some(k => d[k] != null)) { hold('follow_up_answered'); continue; }\n",
       "replace": "",
       "tests": ["tests/silence.test.mjs"]
     },
@@ -2659,7 +2659,7 @@
       "id": "silent-mail-unread",
       "what": "a follow-up goes out when his mail could not be read whole",
       "file": "src/stages/silence.mjs",
-      "find": "if (capabilities.features.mail_outcomes !== true || (line && (line.available === false || line.complete === false)))",
+      "find": "if (capabilities.features.mail_outcomes !== true || line?.available !== true || line.complete !== true)",
       "replace": "if (false)",
       "tests": ["tests/silence.test.mjs"]
     },
