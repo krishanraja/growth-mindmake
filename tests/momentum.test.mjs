@@ -179,9 +179,9 @@ test('a reply, a booking or a good meeting lifts what is like it, capped, never 
   assert.match(winsLine(none), /nothing is lifted yet/);
   const context = {
     records: { visibility: [show(1), show(2)], drafts: [{ visibility_target_id: id(401), replied_at: '2026-10-20T00:00:00Z' }, { visibility_target_id: id(402), booked_at: '2026-10-21T00:00:00Z', replied_at: '2026-10-19T00:00:00Z' }, { visibility_target_id: id(402), booked_at: '2026-10-22T00:00:00Z' }] },
-    feedback: [{ subject_ref: `contact:${id(9)}`, carried_out: true, amplifier_kind: 'connector', features: { sector: 'media', topic: null } }, { subject_ref: `contact:${id(10)}`, carried_out: false, amplifier_kind: 'investor', features: {} }]
+    feedback: [{ subject_ref: `contact:${id(9)}`, proposal_id: 'gmr-connector', carried_out: true, amplifier_kind: 'connector', features: { sector: 'media', topic: null } }, { subject_ref: `contact:${id(10)}`, carried_out: false, amplifier_kind: 'investor', features: {} }]
   };
-  const meetings = [{ contact_id: id(9), good: true, held_at: '2026-10-23T10:00:00Z' }, { contact_id: id(10), good: true, held_at: '2026-10-23T10:00:00Z' }];
+  const meetings = [{ contact_id: id(9), origin_ref: 'proposal:gmr-connector', good: true, held_at: '2026-10-23T10:00:00Z' }, { contact_id: id(10), good: true, held_at: '2026-10-23T10:00:00Z' }];
   const w = wins({ context, meetings, at: AT });
   assert.deepEqual(w.counts, { replies: 1, bookings: 1, note_replies: 0, note_bookings: 0, good_meetings: 1 }, 'one show once; a meeting counts only after a row he carried out');
   assert.equal(w.lift({ kind: 'podcast' }), 1.3);
@@ -190,7 +190,7 @@ test('a reply, a booking or a good meeting lifts what is like it, capped, never 
   assert.equal(w.lift({ kind: 'investor' }), 1, 'a meeting with no row he carried out lifts nothing');
   assert.match(winsLine(w), /1 pitch answered, 1 booked, 0 notes from his box answered, 0 booked, 1 good meeting/);
   // Outside the window, or after now, counts nothing.
-  assert.equal(wins({ context, meetings: [{ contact_id: id(9), good: true, held_at: '2026-01-01T00:00:00Z' }], at: AT }).counts.good_meetings, 0);
+  assert.equal(wins({ context, meetings: [{ contact_id: id(9), origin_ref: 'proposal:gmr-connector', good: true, held_at: '2026-01-01T00:00:00Z' }], at: AT }).counts.good_meetings, 0);
   // The lift reaches the rank: a show of a kind that answered scores higher than the same show without it.
   const t = show(3);
   assert.ok(pitchScore(t, AT, w) > pitchScore(t, AT));
@@ -281,4 +281,48 @@ test('a reply to an approved exact email the executor sent from his box is a win
   const feedback = [{ proposal_id: 'gmr-x', subject_ref: `contact:${id(31)}`, amplifier_kind: 'operator', features: {} }];
   const drafts = [{ job: 'executor', proposal_id: 'gmr-x', sent_at: '2026-10-18T00:00:00Z', replied_at: '2026-10-20T00:00:00Z' }];
   assert.equal(wins({ context: { records: { visibility: [], drafts }, feedback }, at: AT }).counts.note_replies, 1);
+});
+
+test('reply outcomes from Control Center cannot turn a refusal, opt-out or an automatic response into demand', () => {
+  const feedback = [{ proposal_id: 'gmr-example', amplifier_kind: 'connector', features: { sector: 'media' } }];
+  const score = (fields, show = false) => {
+    const draft = { ...(show ? { visibility_target_id: id(401) } : { job: 'morning', proposal_id: 'gmr-example' }),
+      replied_at: '2026-10-20T00:00:00Z', ...fields };
+    const visibility = [{ id: id(401), type: 'podcast', title: 'Leadership for media owners' }];
+    return wins({ context: { records: { visibility, drafts: [draft] }, feedback }, at: AT });
+  };
+  for (const show of [true, false]) {
+    for (const reply_class of ['negative', 'stop', 'out_of_office', 'left_company', 'automatic', 'sensitive', 'not_now', 'other', 'unknown']) {
+      assert.equal(score({ reply_class }, show).any, false, reply_class);
+    }
+    for (const field of ['opted_out_at', 'bounced_at', 'away_until', 'left_company_at']) {
+      assert.equal(score({ [field]: '2026-10-21T08:00:00Z' }, show).any, false, field);
+    }
+    assert.equal(score({ reply_from: 'auto' }, show).any, false);
+    for (const reply_class of ['interested', 'call_yes', 'question', 'referral']) {
+      assert.equal(score({ reply_class }, show).any, true, reply_class);
+    }
+    assert.equal(score({ reply_class: 'not_now', booked_at: '2026-10-22T12:00:00Z' }, show).counts[show ? 'bookings' : 'note_bookings'], 1);
+  }
+});
+
+test('a rated meeting credits its recorded proposal, never a later or unsent note to the same contact', async () => {
+  const { readMeetings } = await import('../src/stages/meetings.mjs');
+  const meeting = { meeting_id: 'mtg_' + '1'.repeat(32), contact_id: id(21), held_at: '2026-10-23T10:00:00Z',
+    good: true, good_at: '2026-10-23T11:00:00Z', origin_path: 'partner', origin_ref: 'proposal:gmr-right' };
+  const read = readMeetings({ observed_at: AT, meetings: [meeting], coverage: [{ source: 'meetings', available: true, complete: true }] });
+  const right = { proposal_id: 'gmr-right', subject_ref: 'contact:' + id(21), amplifier_kind: 'operator', carried_out: 'copied', decided_at: '2026-10-18T10:00:00Z' };
+  const wrong = { ...right, proposal_id: 'gmr-other', amplifier_kind: 'investor' };
+  const score = (feedback, drafts = []) => wins({ context: { feedback, records: { drafts } }, meetings: read.meetings, at: AT });
+  assert.equal(score([wrong, right]).lift({ kind: 'investor' }), 1);
+  assert.equal(score([wrong, right]).lift({ kind: 'operator' }), 1.3);
+  assert.equal(score([wrong]).any, false);
+  assert.equal(score([{ ...right, decided_at: '2026-10-24T10:00:00Z' }]).any, false);
+  const withoutRef = { ...read.meetings[0], origin_ref: null };
+  for (const origin_path of ['existing-relationship', 'inbound', 'unknown', null]) {
+    assert.equal(wins({ context: { feedback: [right] }, meetings: [{ ...withoutRef, origin_path }], at: AT }).any, false, 'a contact match cannot stand in for a missing proposal source');
+  }
+  const draft = { ...right, carried_out: 'draft' };
+  assert.equal(score([draft]).any, false);
+  assert.equal(score([draft], [{ proposal_id: right.proposal_id, sent_at: '2026-10-22T10:00:00Z' }]).counts.good_meetings, 1);
 });

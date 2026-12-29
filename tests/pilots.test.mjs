@@ -638,7 +638,7 @@ test('on the protocol stand-in: the desk writes the note in the same run, the ro
   const { directiveFixture } = await import('./support/engine-protocol-service.mjs');
   const { readFile } = await import('node:fs/promises');
   const policy = JSON.parse(await readFile(new URL('../config/policy.json', import.meta.url), 'utf8'));
-  const run = async ({ voice = {}, rows = [listed(1), listed(2, { intent_evidence: null })], found = null } = {}) => {
+  const run = async ({ voice = {}, rows = [listed(1), listed(2, { intent_evidence: null })], found = null, kind } = {}) => {
     const reports = [], batches = [], checked = [];
     const ctx = { schema_version: '1.9.0', engine_id: 'growth-mindmake', product_slug: 'mindmake', observed_at: AT, coverage: [{ source: 'advisory', available: true, complete: true }], ...warmContext({ rows, people: [person(1), person(2)] }) };
     const cc = {
@@ -649,10 +649,14 @@ test('on the protocol stand-in: the desk writes the note in the same run, the ro
       voiceCheck: async ({ text }) => { checked.push(text); return { hard: Object.entries(voice).filter(([k]) => text.includes(k)).map(([, rule]) => ({ rule })) }; },
       decisions: async () => [], postReport: async r => { reports.push(r); return { replayed: false }; }, readReport: async () => reports.at(-1),
     };
-    const result = await runDispatch({ cc, source: async () => { throw Error('Retired source must not run'); }, policy, registry: {}, attemptId: 'gma-pilots-live-1', clock: () => AT,
+    const result = await runDispatch({ cc, source: async () => { throw Error('Retired source must not run'); }, policy, registry: {}, attemptId: 'gma-pilots-live-1', kind, clock: () => AT,
       canonReader: async () => canon, wordFiles: async () => [{ repo: 'krishanraja/growth-mindmake', path: 'src/stages/pilots.mjs', sha: 'c'.repeat(40) }], recordReader: async () => null });
     return { result, report: reports[0], batches, checked };
   };
+  const refresh = await run({ kind: 'merge-123' });
+  assert.deepEqual(refresh.batches, []);
+  assert.match(refresh.report.holds.find(h => h.reason === 'pilot_note_waiting').detail, /regular run/);
+  assert.doesNotMatch(refresh.report.holds.find(h => h.reason === 'pilot_note_waiting').detail, /asked this run/);
   const { result, report, batches, checked } = await run();
   assert.equal(result.status, 'succeeded');
   const asked = batches.flat();
