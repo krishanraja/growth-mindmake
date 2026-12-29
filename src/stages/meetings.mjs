@@ -8,6 +8,7 @@
  * last week's count, which he answers with "Change it first" and his typed
  * totals. An unanswered or unamended ask is never read as zero.
  */
+import { beforeMeeting } from './own-ids.mjs';
 import { stageKind } from './pitches.mjs';
 import { rowProposalId } from './rows.mjs';
 
@@ -505,8 +506,10 @@ export function originCandidates({ meetings, context, paths = PATHS }) {
       const kind = stageKind(target);
       if (kind) return { path: kind === 'podcast' ? 'podcast' : 'guest-seat', origin_ref: ref('target', target.id) };
     }
-    const done = list(context?.feedback).filter(f => lc(f?.subject_ref) === `contact:${c}` && (f?.carried_out || f?.state === 'done' || f?.state === 'approved'))
-      .sort((a, b) => String(b.decided_at ?? '').localeCompare(String(a.decided_at ?? '')))[0];
+    const done = list(context?.feedback)
+      .map(row => ({ row, proof: beforeMeeting(row, c, heldAt.get(c), list(records.drafts)) }))
+      .filter(x => x.proof)
+      .sort((a, b) => Number(b.proof.booked) - Number(a.proof.booked) || b.proof.at - a.proof.at)[0]?.row;
     if (done) {
       // A REACH OUT press names its ask by its id; a cold note counts as cold outbound only where Control Center takes that path.
       const traced = done.row === 'reach_out' ? reachOutPath(done.proposal_id, c) : null;
@@ -539,7 +542,11 @@ export function originCandidates({ meetings, context, paths = PATHS }) {
     ...list(records.advisory).filter(a => a?.person && typeof a.contact_id === 'string').map(a => ({ ...a.person, contact_id: a.contact_id }))];
   const heldAt = new Map(), ties = new Map();
   for (const m of meetings) if (m?.contact_id && m.tie && typeof m.tie === 'object') ties.set(m.contact_id, [...(ties.get(m.contact_id) ?? []), m.tie]);
-  for (const m of meetings) { const t = Date.parse(m?.held_at ?? ''); if (m?.contact_id && Number.isFinite(t) && !(heldAt.get(m.contact_id) <= t)) heldAt.set(m.contact_id, t); }
+  for (const m of meetings) {
+    if (m?.good !== null || m.origin_path !== null) continue;
+    const t = Date.parse(m.held_at ?? '');
+    if (m.contact_id && Number.isFinite(t) && !(heldAt.get(m.contact_id) <= t)) heldAt.set(m.contact_id, t);
+  }
   const out = [], seen = new Set();
   // A meeting with nobody filed for it yet has no one to trace; it stays unknown at his tap.
   const open = [...meetings].filter(m => m.good === null && m.origin_path === null && m.contact_id !== null).sort((a, b) => Date.parse(a.held_at) - Date.parse(b.held_at));

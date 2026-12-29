@@ -1,3 +1,4 @@
+import { ASK_REF } from './asks.mjs';
 import { DAY, clean } from '../guards.mjs';
 import { canonBuyerTitle, canonBuyerSector, offerFindings } from './canon.mjs';
 import { shadowLine } from './visibility.mjs';
@@ -173,18 +174,43 @@ export function isHunterCard(notes) {
 
 const stamp = v => { const t = Date.parse(v ?? ''); return Number.isFinite(t) ? t : null; };
 
+// Only settled receipts from the existing per-ask read. A matched sector
+// breaks equal trigger dates, never a gate, and never changes a sending limit.
+function paidSectors(context, people, companies, buyer, at) {
+  const sectors = new Set(), notes = new Map(), now = stamp(at);
+  const records = context?.records;
+  if (!Array.isArray(records?.revenue_events) || !Array.isArray(records.drafts) || now === null ||
+      context.coverage?.some?.(r => ['revenue_events', 'drafts'].includes(r?.source) && (!r.available || !r.complete))) return sectors;
+  for (const d of records.drafts) {
+    if (d?.job !== 'lane_a' || !ASK_REF.test(d.ask_ref)) continue;
+    notes.set(d.ask_ref, notes.has(d.ask_ref) ? null : d);
+  }
+  for (const event of records.revenue_events) {
+    const d = notes.get(event?.ask_ref), paid = stamp(event?.paid_at), sent = stamp(d?.sent_at);
+    if (!d || !UUID.test(d.contact_id) || sent === null || paid === null || paid < sent || paid > now || paid < now - WRITTEN_LATELY_DAYS * DAY) continue;
+    const domain = people.get(key(d.contact_id))?.contacts?.company_domain;
+    const sector = key(companies.get(domain)).trim();
+    if (domain && canonSector(sector, buyer)) sectors.add(sector);
+  }
+  return sectors;
+}
+
 /**
  * api/pilot-deals/monday.ts: the Monday five. Listed rows of a pipeline ask
  * kind, never a hunter card, freshest trigger first with no trigger last,
- * then the longest listed, at most MONDAY_BATCH. The id breaks a tie the
+ * then an optional paid-sector tie break, then longest listed, at most MONDAY_BATCH. The id breaks a tie the
  * database left unordered. Pure.
  */
-export function mondayBatch(rows, batch = MONDAY_BATCH) {
+export function mondayBatch(rows, batch = MONDAY_BATCH, paidFit = null) {
   return (Array.isArray(rows) ? rows : [])
     .filter(r => r?.state === 'listed' && PIPELINE_ASK_KINDS.includes(r.ask_kind) && !isHunterCard(r.notes))
     .sort((a, b) => {
       const ta = stamp(a.trigger_found_at), tb = stamp(b.trigger_found_at);
       if (ta !== tb) return ta === null ? 1 : tb === null ? -1 : tb - ta;
+      if (paidFit) {
+        const difference = Number(paidFit(b)) - Number(paidFit(a));
+        if (difference) return difference;
+      }
       const la = stamp(a.listed_at) ?? Infinity, lb = stamp(b.listed_at) ?? Infinity;
       return la - lb || String(a.id).localeCompare(String(b.id));
     })
@@ -589,19 +615,24 @@ function peopleOf(context) {
  * Returns { rows: [{ score, proposal }], held: [reason], research: [request],
  * counts }. Pure.
  */
-export function pilotRows({ context, canon, research: researchIn = null, at, files = [], titleMax = TITLE_MAX, lane = { on: true, max: PER_ROW }, taken = new Set(), required = false, kind = 'question', weekGoals = [], fitFloor, companyReads = false, quotes = null } = {}) {
+export function pilotRows({ context, canon, revenueByRef = false, research: researchIn = null, at, files = [], titleMax = TITLE_MAX, lane = { on: true, max: PER_ROW }, taken = new Set(), required = false, kind = 'question', weekGoals = [], fitFloor, companyReads = false, quotes = null } = {}) {
   const rows = [], held = [], requests = [], profiles = [];
   // This run's research where the dispatch has it, else the context's.
   const research = Array.isArray(researchIn) ? researchIn : Array.isArray(context?.research) ? context.research : [];
   const counts = { read: 0, rows: 0, waiting: 0, no_trigger: 0, asked: 0 };
   const advisory = Array.isArray(context?.records?.advisory) ? context.records.advisory : [];
-  const listed = mondayBatch(advisory.filter(r => ['buyer', 'intro'].includes(r?.ask_kind)), Infinity);
+  const people = peopleOf(context);
+  const companyKind = new Map((Array.isArray(context?.companies) ? context.companies : []).filter(c => typeof c?.domain === 'string').map(c => [c.domain, typeof c.kind === 'string' ? c.kind : null]));
+  const paid = revenueByRef ? paidSectors(context, people, companyKind, canon?.buyer, at) : new Set();
+  const paidFit = r => r.ask_kind === 'buyer' && paid.has(key(companyKind.get(people.get(key(r.contact_id))?.contacts?.company_domain)).trim());
+  const listed = mondayBatch(advisory.filter(r => ['buyer', 'intro'].includes(r?.ask_kind)), Infinity, paid.size ? paidFit : null);
   // Never a second note to someone Advisory already holds: a person with any row past listed (drafted, sent, replied, booked, closed) is not written to.
   const inFlight = new Set(advisory.filter(r => typeof r?.contact_id === 'string' && r.state !== 'listed').map(r => key(r.contact_id)));
-  counts.read = listed.length;
+
   const max = Math.min(MONDAY_BATCH, lane?.on === false ? 0 : Number.isInteger(lane?.max) ? lane.max : PER_ROW);
+  counts.read = listed.length;
   if (!listed.length || !max || !canon?.ask?.label || !canon?.ask?.url) return { rows, held, research: requests, counts };
-  const people = peopleOf(context), titles = titlesOf(context), routes = context?.routes ?? {};
+  const titles = titlesOf(context), routes = context?.routes ?? {};
   const L = lessons(context?.feedback, at, context?.records?.drafts, briefTakers(context)), jonny = jonnyOpen(context), takenIds = new Set([...taken].map(key)), written = writtenTo(context, at);
   // A profile question is keyed by the month as the amplifier rows key theirs (UTC), so the two never send one question twice.
   const month = String(at).slice(0, 7), seen = new Set();
@@ -610,8 +641,6 @@ export function pilotRows({ context, canon, research: researchIn = null, at, fil
   const hold = reason => held.push(reason);
   // Plan item A2: the company site Control Center serves for a person, read by the desk for a buyer with no reason to write (src/stages/company.mjs).
   const sites = companySites(context), companyWants = [];
-  // What kind of business each company is, as Control Center classed it, read for the buyer's sector.
-  const companyKind = new Map((Array.isArray(context?.companies) ? context.companies : []).filter(c => typeof c?.domain === 'string').map(c => [c.domain, typeof c.kind === 'string' ? c.kind : null]));
   for (const row of listed) {
     const id = row.contact_id;
     if (typeof id !== 'string' || !UUID.test(id) || seen.has(key(id))) continue;
