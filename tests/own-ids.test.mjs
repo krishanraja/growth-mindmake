@@ -35,7 +35,7 @@ test("with the switch on, a pitch waiting in Jonny's box is found again by the e
 });
 
 test('a waiting draft written again passes the limit he set, a note he got an answer to counts, and an ask is followed, all by the own id', () => {
-  const read = asRead({ feedback: [], records: { drafts: [draft(own('gmw-', 1), { replied_at: '2026-12-27T12:00:00Z', sent_at: '2026-12-26T12:00:00Z' }), draft(own('gmw-', 2)), draft(own('gmq-', 3), { job: 'row_press', sent_at: '2026-12-26T12:00:00Z' })] } });
+  const read = asRead({ feedback: [], records: { drafts: [draft(own('gmw-', 1), { reply_class: 'question', replied_at: '2026-12-27T12:00:00Z', sent_at: '2026-12-26T12:00:00Z' }), draft(own('gmw-', 2)), draft(own('gmq-', 3), { job: 'row_press', sent_at: '2026-12-26T12:00:00Z' })] } });
   const email = p => ({ proposal_id: p, exact_payload: JSON.stringify({ version: 2, channel: 'email', mailbox: 'krish', subject: 's', body: 'b' }) });
   assert.deepEqual([...backlogStop({ proposals: [email(own('gmw-', 2)), email(own('gmw-', 9))], drafts: read.records.drafts, bounds: { krish: 1 } }).held], [own('gmw-', 9)]);
   assert.equal(wins({ context: read, at: NOW }).counts.note_replies, 1);

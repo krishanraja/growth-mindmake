@@ -975,3 +975,20 @@ test('the commercial or operating leader gate needs a decision maker, not just a
     assert.equal(canonBuyerTitle(title, buyer), true, title);
   }
 });
+
+test('a settled personal ask can break a warm buyer tie only with a timely unique receipt in a canon sector', async () => {
+  const { pilotRows } = await import('../src/stages/pilots.mjs');
+  const ask_ref = 'ask_0000000000000001';
+  const paid = { ask_ref, paid_at: daysAgo(8) };
+  const note = { job: 'lane_a', contact_id: id(103), ask_ref, sent_at: daysAgo(10) };
+  const first = ({ drafts = [note], revenue_events = [paid], rows = [listed(1), listed(2)], enabled = true, blocked = false } = {}) => {
+    const context = warmContext({ rows, people: [person(1), person(2, blocked ? { sells_competing_services: true } : {}), person(3)], records: { drafts, revenue_events } });
+    context.companies = ['data', 'media', 'media'].map((kind, i) => ({ domain: 'works' + (i+1) + '.test', kind }));
+    return pilotRows({ context, canon, at: AT, ...live, revenueByRef: enabled }).research[0]?.subject_ref;
+  };
+  assert.equal(first(), 'contact:' + id(102));
+  for (const override of [{ revenue_events: null }, { enabled: false }, { blocked: true }, { drafts: [{ ...note, sent_at: null }] },
+    { drafts: [note, { ...note, contact_id: id(104) }] }, { revenue_events: [{ ...paid, paid_at: daysAgo(12) }] },
+    { revenue_events: [{ ...paid, paid_at: daysAgo(-1) }] }, { revenue_events: [{ ...paid, ask_ref: 'ask_0000000000000002' }] },
+    { rows: [listed(1, { trigger_found_at: daysAgo(1) }), listed(2)] }]) assert.equal(first(override), 'contact:' + id(101));
+});

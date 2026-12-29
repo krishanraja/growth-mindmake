@@ -178,8 +178,8 @@ test('a reply, a booking or a good meeting lifts what is like it, capped, never 
   assert.equal(none.lift({ kind: 'podcast', topic: 'leadership' }), 1);
   assert.match(winsLine(none), /nothing is lifted yet/);
   const context = {
-    records: { visibility: [show(1), show(2)], drafts: [{ visibility_target_id: id(401), replied_at: '2026-10-20T00:00:00Z' }, { visibility_target_id: id(402), booked_at: '2026-10-21T00:00:00Z', replied_at: '2026-10-19T00:00:00Z' }, { visibility_target_id: id(402), booked_at: '2026-10-22T00:00:00Z' }] },
-    feedback: [{ subject_ref: `contact:${id(9)}`, proposal_id: 'gmr-connector', carried_out: true, amplifier_kind: 'connector', features: { sector: 'media', topic: null } }, { subject_ref: `contact:${id(10)}`, carried_out: false, amplifier_kind: 'investor', features: {} }]
+    records: { visibility: [show(1), show(2)], drafts: [{ visibility_target_id: id(401), sent_at: '2026-10-18T00:00:00Z', reply_class: 'question', replied_at: '2026-10-20T00:00:00Z' }, { visibility_target_id: id(402), sent_at: '2026-10-18T00:00:00Z', booked_at: '2026-10-21T00:00:00Z', replied_at: '2026-10-19T00:00:00Z' }, { visibility_target_id: id(402), sent_at: '2026-10-18T00:00:00Z', booked_at: '2026-10-22T00:00:00Z' }] },
+    feedback: [{ subject_ref: `contact:${id(9)}`, proposal_id: 'gmr-connector', decided_at: '2026-10-18T10:00:00Z', carried_out: 'message', amplifier_kind: 'connector', features: { sector: 'media', topic: null } }, { subject_ref: `contact:${id(10)}`, carried_out: false, amplifier_kind: 'investor', features: {} }]
   };
   const meetings = [{ contact_id: id(9), origin_ref: 'proposal:gmr-connector', good: true, held_at: '2026-10-23T10:00:00Z' }, { contact_id: id(10), good: true, held_at: '2026-10-23T10:00:00Z' }];
   const w = wins({ context, meetings, at: AT });
@@ -262,8 +262,8 @@ test("an answer or a booked call on one of his own notes (morning, row_press) li
     { proposal_id: 'gmr-c', subject_ref: `contact:${id(23)}`, amplifier_kind: 'connector', features: {} }
   ];
   const drafts = [
-    { job: 'morning', proposal_id: 'gmr-a', replied_at: '2026-10-20T00:00:00Z' },
-    { job: 'row_press', proposal_id: 'gmr-b', replied_at: '2026-10-19T00:00:00Z', booked_at: '2026-10-21T00:00:00Z' },
+    { job: 'morning', proposal_id: 'gmr-a', sent_at: '2026-10-18T00:00:00Z', reply_class: 'interested', replied_at: '2026-10-20T00:00:00Z' },
+    { job: 'row_press', proposal_id: 'gmr-b', sent_at: '2026-10-18T00:00:00Z', replied_at: '2026-10-19T00:00:00Z', booked_at: '2026-10-21T00:00:00Z' },
     { job: 'guests', proposal_id: 'gmr-c', replied_at: '2026-10-20T00:00:00Z' },
     { job: 'morning', proposal_id: 'gmr-unknown', replied_at: '2026-10-20T00:00:00Z' },
     { job: 'morning', proposal_id: 'gmr-a', booked_at: '2026-01-01T00:00:00Z' }
@@ -279,7 +279,7 @@ test("an answer or a booked call on one of his own notes (morning, row_press) li
 
 test('a reply to an approved exact email the executor sent from his box is a win of his own note (job executor, I-03)', () => {
   const feedback = [{ proposal_id: 'gmr-x', subject_ref: `contact:${id(31)}`, amplifier_kind: 'operator', features: {} }];
-  const drafts = [{ job: 'executor', proposal_id: 'gmr-x', sent_at: '2026-10-18T00:00:00Z', replied_at: '2026-10-20T00:00:00Z' }];
+  const drafts = [{ job: 'executor', proposal_id: 'gmr-x', reply_class: 'question', sent_at: '2026-10-18T00:00:00Z', replied_at: '2026-10-20T00:00:00Z' }];
   assert.equal(wins({ context: { records: { visibility: [], drafts }, feedback }, at: AT }).counts.note_replies, 1);
 });
 
@@ -287,7 +287,7 @@ test('reply outcomes from Control Center cannot turn a refusal, opt-out or an au
   const feedback = [{ proposal_id: 'gmr-example', amplifier_kind: 'connector', features: { sector: 'media' } }];
   const score = (fields, show = false) => {
     const draft = { ...(show ? { visibility_target_id: id(401) } : { job: 'morning', proposal_id: 'gmr-example' }),
-      replied_at: '2026-10-20T00:00:00Z', ...fields };
+      sent_at: '2026-10-18T00:00:00Z', replied_at: '2026-10-20T00:00:00Z', ...fields };
     const visibility = [{ id: id(401), type: 'podcast', title: 'Leadership for media owners' }];
     return wins({ context: { records: { visibility, drafts: [draft] }, feedback }, at: AT });
   };
@@ -324,5 +324,24 @@ test('a rated meeting credits its recorded proposal, never a later or unsent not
   }
   const draft = { ...right, carried_out: 'draft' };
   assert.equal(score([draft]).any, false);
-  assert.equal(score([draft], [{ proposal_id: right.proposal_id, sent_at: '2026-10-22T10:00:00Z' }]).counts.good_meetings, 1);
+  assert.equal(score([draft], [{ proposal_id: right.proposal_id, contact_id: id(21), sent_at: '2026-10-22T10:00:00Z' }]).counts.good_meetings, 1);
+});
+
+test('reply timestamps alone never lift rank, and a later booking wins once in either order', () => {
+  for (const show of [true, false]) {
+    const d = { job: 'morning', sent_at: '2026-10-19T10:00:00Z', replied_at: '2026-10-20T10:00:00Z',
+      ...(show ? { visibility_target_id: id(401) } : { proposal_id: 'gmr-x' }) };
+    const score = drafts => wins({ context: { records: { visibility: [{ id: id(401), type: 'podcast', title: 'Invented show' }], drafts },
+      feedback: [{ proposal_id: 'gmr-x', amplifier_kind: 'connector' }] }, at: AT });
+    assert.equal(score([d]).any, false);
+    assert.match(winsLine(score([d])), /no classification/);
+    const reply = { ...d, reply_class: 'question' };
+    assert.equal(score([{ ...reply, sent_at: '2026-10-23T10:00:00Z' }]).any, false);
+    const booking = { ...d, booked_at: '2026-10-21T10:00:00Z' };
+    for (const rows of [[reply, booking], [booking, reply]]) {
+      const w = score(rows);
+      assert.equal(w.counts[show ? 'bookings' : 'note_bookings'], 1);
+      assert.equal(w.counts[show ? 'replies' : 'note_replies'], 0);
+    }
+  }
 });

@@ -758,7 +758,7 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, ref
     rows: [...amplifiersFirst.rows, ...waits(signalRows({ context: ctx, research, weekGoals: directive.week_goals, canon, files, at, titleMax, coldLane: coldOn })).rows, ...(pitchedFirst?.krishRows ?? [])],
     openings: [...amplifiersFirst.research, ...(pitchedFirst?.openings ?? [])].filter(isOpening), proposals: pitchedFirst?.proposals ?? [],
   });
-  const pilotArgs = (r, taken) => ({ context: ctx, canon, research: r, at, files, titleMax, lane: caps.rows.reach_out, taken, required: openingsRequired, kind: openingKind, weekGoals: directive.week_goals, fitFloor: caps.fit_floor, companyReads, quotes: quotesOf(r) });
+  const pilotArgs = (r, taken) => ({ context: ctx, canon, revenueByRef: capabilities?.features?.revenue_by_ref === true, research: r, at, files, titleMax, lane: caps.rows.reach_out, taken, required: openingsRequired, kind: openingKind, weekGoals: directive.week_goals, fitFloor: caps.fit_floor, companyReads, quotes: quotesOf(r) });
   const pilotsFirst = pilotRows(pilotArgs(research, othersFirst));
   // The cold lane's first pass: what it would ask the desk for, so its research joins this run's bounded round.
   const coldFirst = coldOn ? coldRows(coldArgs(research, new Set([...othersFirst, ...othersThisRun({ rows: pilotsFirst.rows })]))) : null;

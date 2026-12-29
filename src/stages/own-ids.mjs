@@ -52,3 +52,20 @@ export const unmatched = d => typeof d?.proposal_id === 'string' && d.proposal_i
  * against the note's own follow-up. Every other answer of his still is. Pure.
  */
 export const withoutOwnPause = (feedback, draft) => list(feedback).map(f => (f && (f.id === draft?.proposal_id || (ownId(draft) !== null && f.proposal_id === ownId(draft))) ? { ...f, carried_out: null } : f));
+
+/** Evidence that a particular action preceded a meeting. The draft must have
+ * reached the same contact, even when multiple approaches used one mailbox. */
+export function beforeMeeting(row, contact, held, drafts) {
+  if (!row?.carried_out || !row.proposal_id || row.subject_ref?.toLowerCase?.() !== 'contact:' + contact ||
+      !Number.isFinite(held) || !(Date.parse(row.decided_at) <= held)) return null;
+  let at = Date.parse(row.decided_at), sent = false, booked = false;
+  for (const d of drafts) {
+    if (ownId(d) !== row.proposal_id || d.contact_id?.toLowerCase?.() !== contact) continue;
+    const when = Date.parse(d.sent_at), booking = Date.parse(d.booked_at);
+    if (!(when <= held)) continue;
+    sent = true;
+    at = Math.max(at, when);
+    if (booking >= when && booking <= held) booked = true;
+  }
+  return row.carried_out === 'draft' && !sent ? null : { at, booked };
+}

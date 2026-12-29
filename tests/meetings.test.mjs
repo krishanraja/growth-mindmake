@@ -232,8 +232,8 @@ test('where an unanswered meeting came from is read from the engine\'s own recor
       advisory: [{ id: 'p1', contact_id: cid(6), visibility_target_id: null, guest_id: null }]
     },
     feedback: [
-      { proposal_id: 'gm-row-partner', row: 'partners', subject_ref: `contact:${cid(4)}`, state: 'approved', carried_out: 'draft', decided_at: '2026-10-27T09:00:00Z' },
-      { proposal_id: 'gm-row-signal', row: 'reach_out', amplifier_kind: 'signal', subject_ref: `contact:${cid(5)}`, state: 'approved', carried_out: 'message', decided_at: '2026-10-27T09:00:00Z' },
+      { proposal_id: 'gm-row-partner', row: 'partners', subject_ref: `contact:${cid(4)}`, state: 'approved', carried_out: 'message', decided_at: '2026-10-22T09:00:00Z' },
+      { proposal_id: 'gm-row-signal', row: 'reach_out', amplifier_kind: 'signal', subject_ref: `contact:${cid(5)}`, state: 'approved', carried_out: 'message', decided_at: '2026-10-22T09:00:00Z' },
       { proposal_id: 'gm-row-declined', row: 'partners', subject_ref: `contact:${cid(8)}`, state: 'declined', carried_out: null, decided_at: '2026-10-27T09:00:00Z' }
     ],
     network: [{ contact_id: cid(7) }, { contact_id: cid(9) }, { contact_id: cid(10) }]
@@ -269,6 +269,7 @@ test('a REACH OUT meeting is traced by the ask its press carried out: an introdu
     press(34, rowProposalId({ row: 'reach_out', contactId: cid(34), play: 'warm_ask', month: '2026-10' })),
     press(35, rowProposalId({ row: 'reach_out', ask: 'introduce', contactId: cid(99) }))
   ] };
+  context.records.drafts = context.feedback.map((f, i) => ({ proposal_id: f.proposal_id, contact_id: cid(31 + i), sent_at: '2026-10-27T10:00:00Z' }));
   const meetings = [31, 32, 33, 34, 35].map(n => mtg(n));
   const now = Object.fromEntries(originCandidates({ meetings, context }).map(x => [x.contact_id, x.path]));
   assert.equal(now[cid(31)], 'multiplier-intro');
@@ -381,4 +382,20 @@ test("Control Center's week target stands only for the week it was read for; a s
   };
   assert.match(await gap('2026-11-02'), / of 3 this week/, "this week's reading is Control Center's");
   assert.match(await gap('2026-10-26'), / of 5 this week/, "last week's reading gives way to the ladder's rung for 2 November");
+});
+
+test('a verified booking beats a later press, but an approval, unsent draft or post-meeting action earns no source', async () => {
+  const { asRead } = await import('./support/own-ids.mjs');
+  const contact_id = cid(31);
+  const action = { proposal_id: 'gmr-earlier', subject_ref: 'contact:' + contact_id, row: 'partners', state: 'approved', carried_out: 'draft', decided_at: '2026-10-21T10:00:00Z' };
+  const press = { ...action, proposal_id: 'gmr-other', carried_out: 'message', decided_at: '2026-10-27T10:00:00Z' };
+  const note = { job: 'morning', contact_id, proposal_id: action.proposal_id, sent_at: '2026-10-22T10:00:00Z', booked_at: '2026-10-24T10:00:00Z' };
+  const source = (feedback, drafts = []) => originCandidates({ meetings: [mtg(31)], context: asRead({ feedback, records: { drafts } }) })[0]?.origin_ref;
+  assert.equal(source([press, action], [note]), 'proposal:gmr-earlier');
+  assert.equal(source([action]), undefined);
+  assert.equal(source([action], [{ ...note, contact_id: cid(39) }]), undefined);
+  assert.equal(source([action], [{ ...note, sent_at: '2026-10-29T10:00:00Z' }]), undefined);
+  assert.equal(source([{ ...press, carried_out: null }]), undefined);
+  assert.equal(source([{ ...press, decided_at: '2026-10-29T10:00:00Z' }]), undefined);
+  assert.equal(source([press, action], [{ ...note, booked_at: null }]), 'proposal:gmr-other');
 });
