@@ -6,6 +6,13 @@ The dated records of this engine's sessions, newest first. NOW.md names this fil
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-30, to keep the session pack under 36 KB; newest first.
 
+- The daily run can now ask Control Center to search for a public page about each person it is about to write to, inside the limit of 25 cents a day, and count in its report how many people got a sentence that can be copied from a page and why the rest did not. No message changes while this is only counted. The run also accepts a report that Control Center kept without one of its facts. Control Center's half is live since 29 December, so the next daily run makes the first searches. It has been tested on made-up people only. (2026-12-30)
+- 2026-12-30 Krish agreed on 28 December 2026 to a limit of 25 cents a day for these searches. They run for one week with facts still off, so that he decides on a real count.
+
+## 2026-12-30: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-30, to keep the session pack under 36 KB; newest first.
+
 - The shared protocol copy now describes weekly Observatory coverage, current research and the public counts boundary. (2026-12-30)
 
 ## 2026-12-29: older NOW.md lines
