@@ -40,7 +40,7 @@ Building. The [meeting report update](docs/RELEASE.md) is on main. See [how to r
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-30): Read the first live run's "Pages behind facts" line, let it run for a week, then put the "Pages behind facts" line in front of Krish and ask whether to switch facts on.
+- Next (2026-12-30): Re-check the sources in docs/EVIDENCE.md, which passed its 30-day re-check date.
 - Waiting on Jonny: sending or binning those drafts.
 - Waiting on Krish: signing the current week's spec on their list, which also names the drafts and the canon review; whether sourcing gets a seat in the research round; deleting the Analytics rule that counts page views as `brief_submit`; adding dimensions `brief_route` and `brief_step`.
 - North Star check (2026-12-30): holds.

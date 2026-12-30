@@ -1,3 +1,0 @@
-Status: The growth engine's documents now describe Mindmake as mindmake's own canon does: one buyer, one door, AI Immersion and the 30-day Sprint, and the live lead magnet names. The Talk link in personal notes points at mindmake.co/?talk=1, because the old /talk page is retired; the switch that would use it is still off. Signals and the circle lane now look at entertainment, sport, arts and creative work as well as media. The December rulings kept in mindmake have a pointer in docs/RULINGS.md.
-Next: Re-check the sources in docs/EVIDENCE.md, which passed its 30-day re-check date.
-North Star check (2026-12-30): holds.

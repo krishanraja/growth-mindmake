@@ -6,6 +6,12 @@ The dated records of this engine's sessions, newest first. NOW.md names this fil
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-30, to keep the session pack under 36 KB; newest first.
 
+- The growth engine's documents now describe Mindmake as mindmake's own canon does: one buyer, one door, AI Immersion and the 30-day Sprint, and the live lead magnet names. The Talk link in personal notes points at mindmake.co/?talk=1, because the old /talk page is retired; the switch that would use it is still off. Signals and the circle lane now look at entertainment, sport, arts and creative work as well as media. The December rulings kept in mindmake have a pointer in docs/RULINGS.md. (2026-12-30)
+
+## 2026-12-30: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-30, to keep the session pack under 36 KB; newest first.
+
 - The daily run can now ask Control Center to search for a public page about each person it is about to write to, inside the limit of 25 cents a day, and count in its report how many people got a sentence that can be copied from a page and why the rest did not. No message changes while this is only counted. The run also accepts a report that Control Center kept without one of its facts. Control Center's half is live since 29 December, so the next daily run makes the first searches. It has been tested on made-up people only. (2026-12-30)
 - 2026-12-30 Krish agreed on 28 December 2026 to a limit of 25 cents a day for these searches. They run for one week with facts still off, so that he decides on a real count.
 
