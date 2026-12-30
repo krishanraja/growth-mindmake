@@ -1,7 +1,7 @@
 ---
 repo: krishanraja/growth-mindmake
 product: Mindmake growth engine
-as_of: 2026-12-29
+as_of: 2026-12-30
 head: 850cd5f
 lifecycle: building
 production_url: none
@@ -22,7 +22,7 @@ Mindmake's growth engine: relationships, introductions, researched named outreac
 
 Leaders with a decision to make can meet Krish through someone they trust. His verdict and the source of each meeting show which introductions deserve follow-up.
 
-## Where it is right now (as of 2026-12-29)
+## Where it is right now (as of 2026-12-30)
 
 <!-- north-star-state {"week_of":"2026-12-21","week_target":1,"current":0,"current_as_of":"2026-11-08","current_source":"good_meetings, latest measured report","urgency":5,"urgency_reason":"no movement for 14 days"} --> **North Star number: U5, stalled.** Good meetings a week: 0 at the last measured reading (8 November 2026), against 1 this week and 20 by 29 March 2027. Everything else pauses unless it moves the number.
 
@@ -40,10 +40,10 @@ Building. The [meeting report update](docs/RELEASE.md) is on main. See [how to r
 
 ## What is next and what is waiting on Krish
 
-- Next (2026-12-29): Compare the next run with its recorded bookings and settled ask references. Untagged payments confer no credit.
+- Next (2026-12-30): Check the protocol copy line on the next routine report. No publishing or spending decision changed.
 - Waiting on Jonny: sending or binning those drafts.
 - Waiting on Krish: signing the current week's spec on their list, which also names the drafts and the canon review; whether sourcing gets a seat in the research round; deleting the Analytics rule that counts page views as `brief_submit`; adding dimensions `brief_route` and `brief_step`.
-- North Star check (2026-12-29): holds.
+- North Star check (2026-12-30): holds.
 
 ### Existing integration gates to retain
 

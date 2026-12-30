@@ -2,6 +2,12 @@
 
 The dated records of this engine's sessions, newest first. NOW.md names this file as its history log; scripts/check-drift.mjs fails when it is missing. The completion record stays docs/RELEASE.md.
 
+## 2026-12-30: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-30, to keep the session pack under 36 KB; newest first.
+
+- The shared protocol copy now describes weekly Observatory coverage, current research and the public counts boundary. (2026-12-30)
+
 ## 2026-12-29: older NOW.md lines
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-29, to keep the session pack under 36 KB; newest first.
