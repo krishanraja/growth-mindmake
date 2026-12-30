@@ -1,5 +1,14 @@
 # Release state
 
+## The search for the page behind a fact, 28 December 2026
+
+- **On from the first daily run after 30 December 2026.** Control Center's half went live on 29 December. No live search has been made yet.
+- **What it does** (src/stages/factsearch.mjs). For each person a finished message from Krish's own box goes to, it asks Control Center for one search, never twice in 30 days, inside the 25 cents a day Control Center holds. The report counts how many people were searched, how many got a sentence copied from a page, and why the rest did not.
+- **Nothing in a message changes.** The answers are kept apart from every lane while `proposal_facts.on` is false. After a week the count is Krish's to decide on.
+- **Reading a report back.** A report Control Center kept without one fact is checked against the digest it kept, and may differ from the one sent by left-out facts only.
+- **Not known.** How many people get a sentence. No live search has been made.
+- **Evidence.** tests/fact-search.test.mjs and tests/own-ids.test.mjs, with twenty deliberate breaks.
+
 ## The page behind each fact, one follow-up and skips, 28 December 2026
 
 - **Built and tested; none of it has met live data.** Three changes Krish approved, and three limits he then agreed to (docs/RULINGS.md, 28 December 2026).
@@ -9,7 +18,7 @@
 - **One follow-up after silence.** From 14 to 28 days after a note he sent, to people in his network (src/stages/silence.mjs, two a run at most, `features.follow_up`) and to cold contacts inside the cold lane's own three a day. The 28 days are one number for every kind of follow-up.
 - **Jonny's drafts are left alone** (`jonny_drafts.rewrite_unsent`, off). On a made-up day with six drafts waiting in his box, the whole report is the same, letter for letter, as before these changes.
 - **Skips are on** wherever Control Center can read them (`features.skips`, true since 28 December; src/stages/skips.mjs). The message he skipped is read back from this engine's last ten reports and sent again unchanged, but for a later expiry.
-- **Facts are off** (`proposal_facts.on`, src/stages/facts.mjs). Control Center takes them since 28 December, but only one kind of stored research can be quoted: a search result about the person, which holds the start of the page's own text and its day. Today only the cold lane asks for those, at most three a run. Switched on now, in the test runs that existed before this change, his own messages would fall from 91 to 74 and none would carry a fact, because those tests hold no such search. The four new test messages that have one all pass Control Center's own check. The search that would find a page for each fact is not built.
+- **Facts are off** (`proposal_facts.on`, src/stages/facts.mjs). Control Center takes them since 28 December, but only one kind of stored research can be quoted: a search result about the person, which holds the start of the page's own text and its day. Today only the cold lane asks for those, at most three a run. Switched on now, in the test runs that existed before this change, his own messages would fall from 91 to 74 and none would carry a fact, because those tests hold no such search. The four new test messages that have one all pass Control Center's own check. The search that finds a page for each fact came after (above).
 - **The protocol copy** in docs/control-center/ is Control Center's bundle 1.64.0. It was compared with Control Center's main branch on 28 December and is the same, byte for byte.
 - **Evidence.** tests/own-ids.test.mjs, tests/facts-pages.test.mjs, tests/silence.test.mjs, tests/skips.test.mjs and tests/cold-lane.test.mjs, with forty-six deliberate breaks. A live run is still to be read.
 

@@ -469,6 +469,7 @@
         "src/stages/cold.mjs",
         "src/stages/own-ids.mjs",
         "src/stages/facts.mjs",
+        "src/stages/factsearch.mjs",
         "src/stages/skips.mjs",
         "src/stages/silence.mjs",
         "src/stages/meetings.mjs",

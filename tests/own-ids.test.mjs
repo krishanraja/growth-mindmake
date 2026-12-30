@@ -95,3 +95,11 @@ test("a person he skipped keeps Jonny's waiting draft just as it is: not sent ag
     assert.deepEqual([toOld(report.proposals).length, reads.filter(r => r !== report.run_id).length, report.holds.some(h => h.reason === 'skipped_message_not_found')], [0, 0, false], until);
   }
 });
+
+test('nobody a pitch from Jonny\'s box goes to is searched for the page behind a fact', async () => {
+  const asked = [], research = async l => { asked.push(...l); return l.map(r => ({ ...r, status: 'empty', answer: null, evidence: [], requested_at: NOW, answered_at: NOW })); };
+  const { report } = await dispatchOnce({ context: { ...jonnyDay(), fact_searches: { state: 'ready', searches_left: 16, asked: [] } }, versions: LIVE.versions, features: { ...LIVE.features, fact_searches: true, research: true }, research });
+  assert.ok(report.proposals.some(p => p.wall === 'send' && JSON.parse(p.exact_payload).mailbox === 'jonny'), 'there are pitches for his box');
+  assert.deepEqual(asked.filter(r => r.request_id.startsWith('fact:')), []);
+  assert.match(report.activity.map(a => a.line).join('\n'), /Pages behind facts since 2026-12-28: 0 searched, 0 with a sentence to use \(0 in his own voice\)\. This run: 0 searched, 0 with one\./);
+});
