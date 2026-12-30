@@ -126,7 +126,7 @@ export function directiveFixture(changes = {}) {
  * (1.62.0, "One approval for a day's emails"): each email is claimed once by its action id across every batch, a contact id in
  * `inside` is held as `network_is_krish`, and `outcomes` gives an action id another state than `verified`.
  */
-export async function startProtocolService({ token = STAND_IN_TOKEN, directive = directiveFixture(), decisions = [], activatedOn = '2026-10-18', active = true, recorded = true, credits = false, foundRoutes = null, activation = null, engineState = false, research = null, divergent = null, actions = null, now = '2026-10-27T09:00:00.000Z' } = {}) {
+export async function startProtocolService({ token = STAND_IN_TOKEN, directive = directiveFixture(), decisions = [], activatedOn = '2026-10-18', active = true, recorded = true, credits = false, foundRoutes = null, activation = null, engineState = false, research = null, divergent = null, actions = null, now = '2026-10-27T09:00:00.000Z', earlier = null } = {}) {
   const reports = new Map(), attempts = new Map(), requests = [], faults = [], researchStore = new Map(), journal = new Map(), sends = [];
   const base = '/api/growth/engines/mindmake/';
   const server = createServer(async (req, res) => {
@@ -141,7 +141,9 @@ export async function startProtocolService({ token = STAND_IN_TOKEN, directive =
     const i = faults.findIndex(f => f.method === req.method && f.route === route);
     if (i >= 0) { const [f] = faults.splice(i, 1); if (f.drop) { req.socket.destroy(); return; } reply(f.status, f.body ?? { error: 'synthetic_fault' }); return; }
     if (route === null) { reply(404, { error: 'not_found' }); return; }
-    if (req.method === 'GET' && route === 'capabilities') { reply(200, { schema_version: foundRoutes ? '1.18.0' : credits ? '1.16.0' : '1.2.0', schema_versions: ['1.0.0', '1.1.0', '1.2.0', ...(credits ? ['1.16.0'] : []), ...(foundRoutes ? ['1.18.0'] : []), ...(engineState ? ['1.20.0'] : [])], engine_id: 'growth-mindmake', product_slug: 'mindmake', idempotency: true, activation: { state: activation ?? (active ? 'active' : 'inactive'), activated_on: activatedOn }, features: { ...(credits ? { credits: true } : {}), ...(foundRoutes ? { found_routes: true } : {}), ...(divergent ? { divergent: true } : {}), ...(actions ? { exact_actions: true } : {}) } }); return; }
+    if (req.method === 'GET' && route === 'capabilities') { reply(200, { schema_version: foundRoutes ? '1.18.0' : credits ? '1.16.0' : '1.2.0', schema_versions: ['1.0.0', '1.1.0', '1.2.0', ...(credits ? ['1.16.0'] : []), ...(foundRoutes ? ['1.18.0'] : []), ...(engineState ? ['1.20.0'] : [])], engine_id: 'growth-mindmake', product_slug: 'mindmake', idempotency: true, activation: { state: activation ?? (active ? 'active' : 'inactive'), activated_on: activatedOn }, features: { ...(earlier ? { earlier_answers: true } : {}), ...(credits ? { credits: true } : {}), ...(foundRoutes ? { found_routes: true } : {}), ...(divergent ? { divergent: true } : {}), ...(actions ? { exact_actions: true } : {}) } }); return; }
+    // features.earlier_answers: the fixture answers what Krish already decided about each question asked.
+    if (req.method === 'POST' && route === 'earlier' && earlier) { reply(200, { ok: true, answers: earlier(body.questions) }); return; }
     if (req.method === 'GET' && route === 'directive') { reply(200, directive); return; }
     if (req.method === 'GET' && route === 'decisions') { reply(200, { ok: true, decisions }); return; }
     if (route === 'attempts' && req.method === 'POST') {
