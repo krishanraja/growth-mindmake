@@ -1,4 +1,4 @@
-# The growth engine protocol, version 1.64.0
+# The growth engine protocol, version 1.66.0
 
 Every growth engine reports into Control Center through this one protocol, and Control Center pushes each engine its next move through it ([ADR-038](https://github.com/krishanraja/control-center/blob/main/docs/DECISIONS/038-one-protocol-for-growth-engines.md)). It replaces the per-engine receivers the handoffs asked for. The engines are:
 
@@ -35,6 +35,31 @@ The strategist specialist is not Control Center's in-app strategist. The in-app 
 ## Versions
 
 Control Center only ever adds within 1.x: a new minor version adds fields, never removes or changes one, and every older 1.x report is still taken. So:
+
+1.66.0 takes a venture engine's reply kit: the public facts, the notes on tone
+and the wordings that answers to its product's emails may use
+(`features.reply_kit`; below, "The reply kit"). It is a strategy proposal named
+`rkit-<id>`, and one yes from Krish covers the whole kit as it is written. The
+flag is false until Krish turns on the replies to a kind of email, and a live
+kit is refused until then. The rule that chooses the times an answer offers is
+published too (below, "Free times"). No report field changes; a kit is refused
+in a report older than 1.66.0.
+
+1.65.0 tells an engine what became of its own emails. `GET decisions` carries
+`draft_outcomes`: for each email Control Center drafted or sent for you, the
+dates it was sent, answered or bounced, a code for what the answer meant, and
+the day the person asked you to come back on (`features.draft_outcomes`;
+below, "What became of your emails"). It never carries a word anybody wrote, a
+name, a subject or an address. growth-mindmake reads the same codes on
+`records.drafts` (`features.reply_classes`), and three specialists read their
+own part of the counts in the directive as `reply_counts`
+(`features.reply_counts`). A version 2 email may be one of two new kinds:
+`come_back`, one more note on the day a person named, and `referral`, one note
+to the person somebody named (`features.come_back`, `features.referral`;
+below, "Two notes that act on an answer"). Every one of these flags is false
+until Krish turns on the replies to a kind of email, and the last two until he
+also turns on second notes. No report field changes; an action of either new
+kind is refused in a report older than 1.65.0.
 
 1.64.0 adds two things for the outreach messages on Krish's phone, both for
 growth-mindmake (Ruling, Krish, 2026-12-28; the design is
@@ -535,6 +560,31 @@ evidence cannot establish a verified paid proof. Missing coverage is unknown.
 Recognition, distribution, efficiency and free-pilot measures remain unknown until
 their native sources record complete evidence; never infer them from drafts.
 
+**What became of your emails (1.65.0, `features.draft_outcomes`).** Three reads look alike and answer three different questions:
+
+| The question | Where the answer is |
+|---|---|
+| Was this email sent? | The receipt of the action or of the day's batch |
+| What became of each email I wrote? | `draft_outcomes` on `GET decisions`, for every engine, its own emails only |
+| How is Mindmake doing in total? | `GET outcomes`, growth-mindmake's totals |
+
+`GET decisions?since=<time>` carries `draft_outcomes`, one row for each email of yours that something has happened to since then, and `draft_outcomes_complete`, false when there were more than 1,000. When the record could not be read, `draft_outcomes` is null and `draft_outcomes_complete` is false: that means unknown, never "nobody answered". Your decisions still arrive. While `features.draft_outcomes` is false, neither field is there.
+
+| Field | What it holds |
+|---|---|
+| `proposal_id`, `action_id` | Your own ids: the proposal, and the email inside a day's batch or null |
+| `note_ref`, `reply_ref` | What a `come_back` names in `follows`, and what a `referral` names in `referral_ref` |
+| `sent_at`, `replied_at`, `bounced_at`, `opted_out_at` | When each happened, or null |
+| `reply_class`, `reply_from` | What the last answer meant, as one of twelve codes, and who it came from (`recipient`, `colleague`, `cc` for somebody copied in, `new_thread` for a new email, or `auto` for a machine) |
+| `come_back_after`, `date_source`, `away_until` | The day to write again, whose choice that day was (`theirs`, `default` or `his`), and the day somebody is back |
+| `referred`, `referral_ref`, `referral_state`, `referred_contact_id` | Whether they named somebody else, and how far that has come. The state `written` is not sent yet |
+| `answer_state` | How far Krish's own answer has come. Nothing prepares one yet, so it is `none` |
+| `unknown` | Why a null is not known. With no reason here, a null date means that it has not happened |
+
+`unknown` is `not_followed` (nobody reads the answers to that kind of email), `migration_pending` (the database does not hold it yet) or `job_has_no_rule` (growth-legibility's drafted invitations, until Krish decides how they are counted). There is never a word anybody wrote, a name, a subject or an address.
+
+**Counts.** `reply_counts` in the directive goes to three specialists, each its own part: the AI-answers specialist reads which topics people ask about, the strategist reads what answers meant and why people said no, and the internal-auditor reads how the desk itself runs. growth-mindmake's `GET outcomes` carries `replies`, the counts for its own venture. A count of people under five is only ever `under_5`, so nobody's own answer can be recognised. `{ "available": false }` means that the counts could not be read.
+
 **What came of each email** (no version, `features.proposal_outcomes`,
 growth-legibility). `GET /api/growth/engines/legibility/outcomes` returns
 `{ ok, outcomes: { observed_at, since, proposals[], coverage[] } }`, one row for
@@ -607,8 +657,8 @@ an exact human-approved external action and a real independently verified receip
 |---|---|---|
 | `GET /api/growth/engines/<slug>/capabilities` | | `{ schema_version, schema_versions, protocol_bundle: { version, bundle_sha256 }, autonomy, engine_id, product_slug, idempotency: true, activation: { state, activated_on }, features[, research: { kinds, per_day }] }`; `research` only for an engine the research desk is open to (below) |
 | `GET /api/growth/engines/<slug>/directive[?date=YYYY-MM-DD]` | | `{ ok, chosen_by: 'rule'\|'krish', directive }` |
-| `POST /api/growth/engines/<slug>/reports` | header `Idempotency-Key: <run_id>`, body a report | `{ accepted: true, run_id, payload_sha256, replayed[, found_routes][, circle][, instruction_acks] }`; `found_routes` (1.18.0) only when the report carried routes, `circle` (1.19.0) only when it carried people, `instruction_acks` (1.20.0) only when a live report carried acks: `{ applied, unknown, stale }` (below) |
-| `GET /api/growth/engines/<slug>/reports/<run_id>` | | `{ accepted: true, run_id, payload_sha256, mode, accepted_at, report }`, or 404 |
+| `POST /api/growth/engines/<slug>/reports` | header `Idempotency-Key: <run_id>`, body a report | `{ accepted: true, run_id, payload_sha256, replayed[, found_routes][, circle][, instruction_acks][, facts_dropped, kept_sha256] }`; `facts_dropped` and `kept_sha256` (1.64.0) only when a public fact was left out (below); `found_routes` (1.18.0) only when the report carried routes, `circle` (1.19.0) only when it carried people, `instruction_acks` (1.20.0) only when a live report carried acks: `{ applied, unknown, stale }` (below) |
+| `GET /api/growth/engines/<slug>/reports/<run_id>` | | `{ accepted: true, run_id, payload_sha256[, sent_sha256], mode, accepted_at, report }`, or 404; `sent_sha256` (1.64.0) only when a public fact was left out: then `payload_sha256` is the digest of the report as it is kept |
 | `GET /api/growth/engines/<slug>/reports?recent=<n>` (1.10.0, `features.recent_reports`) | | `{ ok: true, reports: [{ run_id, accepted_at, status, activity }] }`: the engine's own latest live reports, newest first, `n` from 1 to 10, never the proposals or the full payload, so an engine counts its own proof runs without a ledger of its own |
 | `POST /api/growth/engines/<slug>/attempts` | an attempt | `{ ok: true, attempt[, replayed] }` |
 | `GET /api/growth/engines/<slug>/attempts/<attempt_id>` | | `{ ok: true, attempt }`, or 404 |
@@ -640,6 +690,11 @@ The context, outcomes, prepare-action and execute routes are above, under 1.3.0.
 | `batch_actions` | 1.62.0 | growth-mindmake, once the batch executor is switched on; false for every engine until then: a go-live may carry a day's exact emails (below, "One approval for a day's emails") |
 | `money_counts` | 1.62.0 | growth-mindmake, where the context is served: `GET context` carries `records.money_counts` (below, "Module sales and retainers") |
 | `proposal_outcomes` | none | growth-legibility: `GET outcomes` says what came of each of its drafted emails (below, "What came of each email") |
+| `draft_outcomes` | 1.65.0 | every engine, once Krish has turned on the replies to a kind of email: `GET decisions` carries `draft_outcomes` (below, "What became of your emails") |
+| `reply_classes` | 1.65.0 | growth-mindmake, at the same time: an answered row of `records.drafts` carries the codes of its answer (below, "What became of your emails") |
+| `reply_counts` | 1.65.0 | the AI-answers specialist, the strategist and the internal-auditor, at the same time: the directive carries `reply_counts`, each its own part (below, "What became of your emails") |
+| `come_back`, `referral` | 1.65.0 | growth-mindmake and growth-legibility, once Krish has also turned on second notes: a version 2 email may be of these kinds (below, "Two notes that act on an answer") |
+| `reply_kit` | 1.66.0 | every venture engine, once Krish has turned on the replies to a kind of email and approved kits can be kept: a report may carry a kit (below, "The reply kit") |
 | `lapsed_asks` | 1.61.0 | every engine: `GET decisions` carries `lapsed` |
 | `unnamed_meeting_times` | 1.61.0 | growth-mindmake, where the context is served: the `meetings` coverage line may carry `unnamed_held_at` (below) |
 | `lane_a`, `revenue_by_ref` | 1.60.0 | growth-mindmake alone: `GET context` carries `lane_a` and `records.revenue_events`, a send off the rows may be a Lane A note and a strategy call its batch approval (below, "Lane A: his personal asks") |
@@ -688,6 +743,7 @@ The context, outcomes, prepare-action and execute routes are above, under 1.3.0.
 | `follow_up` | 1.37.0 | Mindmake, where the context is served: a version 2 email action may be `kind: follow_up` with `follows` (below, "One follow-up on proof of an open") |
 | `proposal_facts` | 1.64.0 | Mindmake, where the context is served: a proposal behind the `send` wall may carry `facts` (below, "The public facts behind a message"). Not `facts`, which since 1.10.0 is the typed facts on a person's row |
 | `skips` | 1.64.0 | Mindmake, where the context is served and the table of skips can be read: each `drafts` row's `skipped_until` can hold a day (below, "A person he skipped on his phone"). While it is false, `skipped_until` is always null and says nothing |
+| `fact_searches` | 2026-12-28, no version, a capability | growth-mindmake, where the context is served and these searches can be counted: a `search` whose `request_id` starts `fact:` finds the page behind a fact, under 25 cents a day (below, "Finding the page behind a fact"). While it is false, send none |
 | `edit_outcomes` | 1.38.0 | Mindmake, where the context is served: each `drafts` row carries `edit_class`, `kept_share` and `subject_changed` (below, "What he changed before sending") |
 | `cold_email` | 1.39.0 | Mindmake, where the server holds the link's secret and the sender line: a version 2 email action in his own box may be `cold`; the capabilities carry `cold_email: { footer_sha256, one_click, stop_reply, unsubscribe_headers, retention_days }` (below, "Cold email") |
 | `call_prep` | 1.40.0 | Mindmake, where the checker is wired in: a report may carry `call_prep`, shown on the meeting's card in Pipeline (below, "Call prep on the meeting in Pipeline") |
@@ -771,6 +827,13 @@ Ruling (Krish, 2026-12-03): calls are dated and scored, and Make Your Mind Up st
 - `{ "status": "ok", "scope": "full", "run_id", "reported_at", "reading" }` to an engine whose repository is on `PRIVATE_ENGINE_REPOS`;
 - `{ "status": "ok", "scope": "counts", ... }` to every other engine: `as_of`, the domains and movers without `summary` or `note`, the series, and `calls_summary` with only `open`, `due`, `resolved` and `not_checkable`. No call text and no score ever reach a public engine;
 - `{ "status": "none", "reason": "no_reading_yet" }` before the first reading, and `{ "status": "not_read", "reason" }` when it could not be read.
+
+**News and research in `ai_trends.reading`** (optional). Check `status`, `scope`, `reported_at` and `as_of` before use. An absent field means unknown. Never use a missing or failed reading as evidence of inactivity.
+
+- Both scopes may include weekly `news`. Only the Observatory submits it, when `trend_read.reading_accepts` includes `news`. The [report schema](engine-report.schema.json) gives its shape. `stories` counts the deduplicated archive, `dated` the subset with publication dates and `selections` inspiration counted separately. At the UTC `cutoff`, `published` and `seen` measure publication and first intake of overlapping stories. In each, `types` maps a kind to [recent seven days, preceding seven days]. Totals must match `recent` and `prior`. Check `comparable` and tag coverage (`tagged`, `tagged_prior`) before comparing. Never add the clocks. `shifts`, `sequences` and `pairings` count leads to check. They establish neither cause nor demand.
+- Both scopes may include live `discovery`. `active` counts visible ideas from the last 14 days including earlier comparisons. `open` counts the subset with research briefs, including holds. `revised` counts briefs with updates and `held` those overturned. These sets overlap. `reports` counts distinct original evidence IDs across the cards, excluding later additions.
+- Only full scope can include `research[]`. Each item has `question`, `why`, `decision`, `challenge`, `rival`, `check`, `watch`, `evidence[]` (id, title, date, url) and `changes[]` (change, reason, date, url). Hold on `overturns`. Resolve the objection on `weakens`. Verify the originals even on `strengthens`. Keep private text out of public output. Get format treatments from authorised idea reads.
+- Control Center adds `discovery` and `research` when reading the latest live report. Never submit either in a report. Consult the [trends route guide](https://github.com/krishanraja/control-center/blob/main/docs/app/everywhere/trends.md) for the separate Observatory-only research write and the signed-in Content view.
 
 **Calls**, on `POST /api/trends/ai-observatory` beside observations and measurements (`features.trend_calls`): `{ "calls": [ ... ] }`, at most 50, each
 
@@ -1311,6 +1374,8 @@ Ruling (Krish, 2026-10-27): "The number counts any good meeting: he marks it goo
 
 **Free times (1.34.0, `features.free_times`; integration plan I-05, decision D5).** Ruling (Krish, 2026-11-14): "I do not want to restrict time zones." The same calendar read keeps Krish's free windows, and the context carries them as `free_times`: `{ tz: "UTC", hours: null, days: [{ date, windows: [{ start, end }] }] }`, the next 10 UTC days from today, every day listed (weekends too, and a busy day with no windows), each window 30 minutes or more, split at UTC midnight, from the next quarter hour. There is no home time zone and no working-hours window (`hours` is null). A block is busy when it is a timed or all-day event on any of his calendars that is not cancelled, not marked free and not declined by him; a block with nobody else in it is busy too. Times only: never a name, an address, a title or a calendar id. It is null, with its reason in `coverage` (source `free_times`: `free_times_never_read`, `free_times_stale` past 36 hours, `free_times_unread`), never an empty week it cannot vouch for; `complete` is false when one of his calendars did not answer (`calendar_not_all_read`), so a window may be busy on the calendar that was not read. Where you offer times in a draft, pick slots inside the recipient's own working hours when you know their zone, and name the zone; when you do not, offer a choice and name the zone you wrote them in. Nothing here touches a calendar event, and nothing new is polled.
 
+**How Control Center chooses the times in an answer (1.66.0).** Use the same rule when you offer times, so nobody is offered two different sets (`offerSlots` in `src/lib/replyTimes.ts`). Two or three half-hour times: one a day, on weekdays, on the hour or the half hour, at least 24 hours away, turning between the first and the second half of the day. When you know the person's clock, between 09:00 and 17:00 on it; when you do not, between 14:00 and 18:00 in London. Name the zone the times are written in. A time that is already in another open answer is left out. With fewer than two times, or when one of his calendars did not answer, offer none.
+
 **One follow-up on proof of an open (1.37.0, `features.follow_up`; integration plan I-26, decision D17).** A version 2 email action in Krish's own box may be `kind: "follow_up"` with `follows`, the proposal id of the morning note it follows (from the context's `drafts`), to the same person. It is the one exception to the 14-day rule: Control Center drafts it into his morning drafts, past the fortnight hold, only when its own rows prove all of these (`api/_followUp.ts`, `followUpProof`): the note was sent at least 3 days ago, it has no reply, opt-out or bounce, its link's first recipient-class open (`asset_opens`, `features.receipts`) came after the send, and no other follow-up names it. It never trusts your claim. A null recipient class is no proof: the follow-up is held as `follow_up_unproven`, counted and never drafted; the other holds are `follow_up_no_note`, `follow_up_wrong_person`, `follow_up_not_sent`, `follow_up_too_soon`, `follow_up_answered`, `follow_up_already` and `follow_up_unread`. Its words never say the link was opened (held as `follow_up_says_opened`): the licence is still a new fact, a requested deliverable, a reply or an agreed next step, and the open only ranks it. One a note; people with an open deal stay out, as for every morning draft. His send stays his.
 
 **A follow-up when nobody answered (no version; Ruling, Krish, 2026-12-28).** Silence is a second proof, in the same shape: `kind: "follow_up"` with `follows`. It counts when the note was sent at least 14 days ago and Control Center, in the last hour, read the whole conversation in Krish's own mailbox and found no message from anyone but him, there or from any address on that person's record. It looks for notes sent up to 28 days ago, during his morning, so propose one while the note is 14 to 28 days old and keep it pending for at least a day. It counts only while a phone with the new outreach screens has been in use in the last 7 days; until then it is `follow_up_unproven`, held and never drafted. An answer from anyone, from any address, is `follow_up_answered`. A second message he wrote himself is `follow_up_already`. An opened link needs the same fresh look too, else it is `follow_up_unread` and is tried again. The words never say that he saw no answer from tracking, or that a link was opened.
@@ -1322,9 +1387,13 @@ Ruling (Krish, 2026-10-27): "The number counts any good meeting: he marks it goo
 - `quote`: one sentence copied from that page letter for letter, 20 to 400 characters. It is a sentence of the page's, not yours: compare it with the page's own words before you send it.
 - `date`: the day the page was published, `YYYY-MM-DD`, at most one day after the report's `observed_at`.
 
-What is refused with a 400 naming the field, and never repeating the words: more than six items or an empty list, an unknown key, any of the rules above, `facts` on any other wall or in a report older than 1.64.0, and a claim or quote that holds an email address however the @ is written, a telephone number, a street address or a word about somebody's health. A refusal is for the whole report, as everywhere in this protocol, so check your facts first and leave a bad one out. The health rule is wide on purpose: a hospital's own job title fails it.
+Refused with a 400 that names the field: an empty list or more than six items, an unknown key, `facts` on any other wall, and `facts` in a report older than 1.64.0.
 
-What happens next: `facts` are kept with the proposal as you sent them. When the day's people are chosen, Control Center opens each page itself and looks for the quote, word for word, on a page that also holds the person's full name or their company's name. One broken fact fails the check for that person: `page_unread`, `quote_not_there`, `not_about_them` or `no_date`. A pass says only "Similar words were found on this page", never that a fact is true. With no `facts`, the older look runs instead: a similar sentence is searched for behind each of the card's reasons.
+Any other fault costs only that one fact. The report is accepted and kept without it, and the answer carries `facts_dropped: [{ proposal_id, field, why }]`, where `field` is for example `proposals[0].facts[1].quote` and the words are never repeated. `why` is one of `length` (a claim or a quote too short or too long), `private` (an email address however the @ is written, a telephone number in figures or in words, a street address, or something about somebody's private life: their health, a divorce or a death, their children, an arrest, being sued or bankrupt, losing a job, what they earn, their religion, their sexual orientation, their politics or how they vote, a trade union), `link` (no public `https` page, or one that carries an address or a number), `social_site`, `internal_link` (inside a private network, a name that spells such an address, a bare number address or a port), `unreadable_link` (the page reader would never open it), `day` (no day) and `after_report`. The private rule is wide on purpose, so "real anxiety about AI" fails it: check your facts first, and leave a bad one out of the message's words too. The proposal as it is kept carries `facts_dropped`, the number of its facts that were left out, which is Control Center's own note and is refused in a report you send. Its message is then never read as checked: the fact may still be in the words, so Krish sees "Not checked: facts on public pages", also when every other quote was found.
+
+A report that lost a fact has another digest than the one you sent. The answer's `payload_sha256` stays yours, and `kept_sha256`, there only then, is the digest of the report as it is kept. `GET .../reports/<run_id>` answers that report with `payload_sha256` equal to `kept_sha256`, and your own digest as `sent_sha256`. So hold a report you read back against `kept_sha256` when there is one. Sending the same report again is still a replay and gets the same answer.
+
+What happens next: the facts that stay are kept with the proposal as you sent them. When the day's people are chosen, Control Center opens each page itself and looks for the quote, word for word, on a page that also holds the person's full name or their company's name. One broken fact fails the check for that person: `page_unread`, `quote_not_there`, `not_about_them` or `no_date`. A pass says only "Similar words were found on this page", never that a fact is true. With no `facts`, the older look runs instead: a similar sentence is searched for behind each of the card's reasons.
 
 **A person he skipped on his phone (1.64.0, `features.skips`; Ruling, Krish, 2026-12-28).** **Skip** on his phone means "not now": the person is away for 14 days and then comes back, if the message is still worth sending. Each row of the context's `drafts` carries `skipped_until`, the day they come back, `YYYY-MM-DD`, or null. A skip belongs to the person, so every draft to them carries it. The day stays there after it has passed, so you can see that they are back. It is null when he did not skip them, and null again once he ended it, because then you have his No: a second Skip and **End this** both arrive as `declined` with `reason_code: other`. **End this** ends that one message; after a second Skip, Control Center shows him no message to that person again, whatever you propose.
 
@@ -1335,6 +1404,24 @@ While `skipped_until` is after today:
 3. Never count it as a No, and learn nothing from it.
 
 From that day on, look at the reason again as for somebody new, and rewrite the message or withdraw it when it is out of date. Coverage carries a line with source `skips` while the table is there. When that read failed it says `available: false`, and every `skipped_until` is null without meaning anything: then change nothing for anybody he may have skipped. Only a message that has a draft in his Gmail has a row here, so a skipped WhatsApp or X message is not told to you. A draft's `proposal_id`, like `follows`, is Control Center's own id for the proposal, a UUID, which is the `id` of its row in `feedback`; the id you gave it is that row's `proposal_id`.
+
+**Two notes that act on an answer (1.65.0, `features.come_back`, `features.referral`).** A version 2 email in Krish's own box may be of two more kinds, from growth-mindmake and growth-legibility only. Never in Jonny's box, and never in a day's batch.
+
+- **`kind: "come_back"`** is one more note to somebody who asked to be written to later, on or after the day they named. It carries `follows`, the `note_ref` of the email they answered.
+- **`kind: "referral"`** is one note to the person somebody named in their answer, after Krish has added that person himself. It carries `referral_ref`, the `reply_ref` of the answer that named them. To somebody outside his network it also carries the `cold` mark ("Cold email", above).
+
+Control Center never trusts the claim. It reads its own records when it offers the note to him and once more just before it drafts one (`api/_comeBack.ts`). A `come_back` needs all of these: the first note left his own box and went to the same person, their last answer meant "not now", the day has come, they have not opted out, bounced, booked a call or written again, he has not closed the conversation, and no other note already comes back to them. A `referral` needs an answer that names somebody, that person added by him, and no other note to them for the same answer. When the person named the day themselves, the note may go although his last one is less than 14 days old. When Control Center chose the day because they named none, or when he has written to them since, the 14 days hold as usual.
+
+What holds one: `follow_notes_off`, `reply_note_unread`, `come_back_no_note`, `come_back_wrong_person`, `come_back_not_asked`, `come_back_too_soon`, `come_back_over`, `come_back_already`, `referral_not_found`, `referral_wrong_person`, `referral_not_ready`, `referral_needs_cold` and `referral_already`. A `follow_up` gains one too: `follow_up_away`, while the person is away. Every other hold on a person still applies. What passes is drafted into his Gmail with his other morning notes, or waits for his press. Nothing is sent without him.
+
+**The reply kit (1.66.0, `features.reply_kit`).** Control Center writes the answers to people who write back, and it never shows you what they wrote. A kit is how you help: what an answer about your product may say, approved once.
+
+- **How you send it.** One proposal: `proposal_id` `rkit-<id>`, wall `strategy`, no stage, no amount, no row. Its `exact_payload` is this JSON, at most 8,000 characters: `{ "version": 1, "kind": "reply_kit", "facts": [{ "id", "text", "source_url", "topic" }], "tone_lines": [], "templates": [{ "kind", "text" }] }`.
+- **Facts.** At most 40, each one line of at most 240 characters with the public https page that says it. `topic` is `price`, `proof`, `timing`, `security`, `how_it_works`, `who_else`, `fit` or `other`. A question about a topic is answered only from facts on that topic. A price reaches somebody only when it stands in a fact he approved.
+- **Tone.** At most five lines of 200 characters.
+- **Templates.** At most one for each of `call_times`, `interested_short`, `later` and `referral_thanks`. Code fills `{first}`, `{zone}`, `{times}`, `{booking}`, `{month}` and `{named}`. `call_times` needs `{times}`, and `later` needs `{month}`. A template is refused when it has another place, breaks a limit an answer must keep, or does not pass the voice check on the channel `email`.
+- **His answer.** Clear approves the whole kit as written and ends the one before it for your product. He cannot amend it. Purge turns it down. Both reach you in `GET decisions` like any other answer. A kit you change is a new ask.
+- **What you never put in it:** a person, an address, anything somebody wrote to him, or a fact that no public page says.
 
 **What he changed before sending (1.38.0, `features.edit_outcomes`; integration plan I-27, decision D18).** When a morning draft in Krish's own box is first seen sent, Control Center reads that one sent message in memory and compares it with your approved words, with the quoted thread, his signature and every link (the swapped SendLinks link too) removed from both. It keeps three facts on the draft, and the context's `drafts` carries them: `edit_class` (`unchanged`: 98% or more of your words kept in order and almost nothing added inside them; `touched`: 60% or more kept; `rewritten`: less), `kept_share` (0 to 1, two places) and `subject_changed` (true or false). Each is null when unknown: before the send, for a draft sent before 1.36.0, or when either message could not be read. No word of either message is stored or served: classes and counts only. Read it in shadow first; a rank change built on it waits on a signed week spec.
 
@@ -1347,7 +1434,7 @@ Control Center holds the tools; the engine decides what to look up. `POST /api/g
 - `kind` is `search` (an Exa web search: up to five results, each `{ title, url, snippet, published }`) or `question` (a Perplexity answer with its citations), or one of the three LinkedIn signal kinds below.
 - `query` is at most 400 characters and never carries an address or a phone number; `why` says what the answer decides.
 - Each `request_id` is answered once: the same id replays its stored answer, and the same id with different words is 409.
-- Status is `answered`, `empty`, `failed` or `over_cap`. Each engine's caps count only its own requests (1.13.0); Mindmake's are per day: 120 searches (about $0.0025 each) and 40 questions (about $0.001 each), from measured unit costs, raised from 40 and 20 on 2026-10-31 (Krish: "Raise the daily lookup"); 6 `posts` (up to $0.02 each), 3 `post_engagers` (up to $0.08 each) and 8 `person_route` (up to $0.01 each), from the Apify actors' published prices, each run also capped in dollars at Apify; 150 `write` (about $0.0015 each, 2026-11-06). Every kind at its cap is about $1.01 a day; `company_read` (20) and `email_check` (40) cost nothing. Over the cap nothing runs; ask again tomorrow under a new id. `GET .../capabilities` carries `research: { kinds, per_day }`.
+- Status is `answered`, `empty`, `failed` or `over_cap`. Each engine's caps count only its own requests (1.13.0); Mindmake's are per day: 120 searches (counted at $0.0025 each, an assumption nobody has measured) and 40 questions (about $0.001 each), from measured unit costs, raised from 40 and 20 on 2026-10-31 (Krish: "Raise the daily lookup"); 6 `posts` (up to $0.02 each), 3 `post_engagers` (up to $0.08 each) and 8 `person_route` (up to $0.01 each), from the Apify actors' published prices, each run also capped in dollars at Apify; 150 `write` (about $0.0015 each, 2026-11-06). Every kind at its cap is about $1.01 a day; `company_read` (20) and `email_check` (40) cost nothing. Over the cap nothing runs; ask again tomorrow under a new id. `GET .../capabilities` carries `research: { kinds, per_day }`.
 
 **Signals** (Krish, 2026-10-26: people who comment on posts like "AI's next job casualty could be your boss" are worth reaching, "but only if they're the right types of ICP: worried executives, as opposed to AI people"; the voices he follows "are talking to the people I want to talk to"; "the growth engine needs to think about those types of signals and relevant signals from the ICPs I want, and bring them to me for action"). Which signals matter, which posts to read and which commenter is his buyer are yours. Control Center only collects:
 
@@ -1359,6 +1446,25 @@ Control Center holds the tools; the engine decides what to look up. `POST /api/g
 - `email_check` (2026-11-15, plan item A2; no version, a capability): `query` is `contact:<id>`, never an address. Control Center checks the addresses it holds for that contact: each one's kind (a work address at the company's own domain, a personal mail service, a shared inbox, another organisation's domain) and whether its domain takes mail, read from DNS, where only a definite answer says it takes none and anything else is unknown. The answer names kinds and verdicts and never an address. It is a free first pass, not the paid deliverability check behind `routes.email`. Free; 40 a day.
 - `podcasts` (2026-11-18, no version, a capability: `research.kinds` lists it where served): `query` is topic words or a show's name, at most 200 characters, never a link, an address or a number. Control Center runs one Podchaser search on its own key and answers up to 25 shows, each `{ title, url, snippet, published }`: the show's Podchaser page, and in `snippet` its host or publisher, episode count, latest episode date, categories, newest episode titles and description, with any address or long number removed. It is paid in Podchaser's prepaid points, from your own `podchaser` share in the directive's `credits`: Control Center reserves 450 points before the search and settles it at the cost Podchaser names (one search of 25 shows measured 426 points), through `growth_credit_spends`, so `remaining_for_you` stays true. A share that cannot cover a search runs nothing and answers `over_cap` with why. Served to growth-mindmake (20 a day) and growth-makeyourmindup (10 a day, its only kind). Ruling (Krish, 2026-11-18): growth-mindmake takes care of all prospecting and growth for Mindmake and growth-makeyourmindup for makeyourmindup, and all Podchaser attention goes to those two engines, so Control Center no longer searches Podchaser on its own (its ten-minute sweep is retired). The Podchaser connector's own requests are a separate pool, spent by your credits session.
 - `GET .../research[/<request_id>]` reads them back, and the next context carries the last 14 days.
+
+**Finding the page behind a fact (2026-12-28, `features.fact_searches`, no version, a capability; growth-mindmake only).** Ruling (Krish, 2026-12-28): at most 25 cents a day for searches that find the page behind each fact. Send an ordinary `search` whose `request_id` starts `fact:` and whose `subject_ref` is `contact:<id>`, the person the fact is about. Without that person, or with another kind, the whole call is 400. The evidence is that of any search: up to five results, each with `url`, `published` and the first 600 characters of the page in `snippet`.
+
+- **The money.** The most one search can cost ($0.015) is written down before it is made, in one step of the database, and what the search really cost takes its place. When the next one would pass $0.25 for the UTC day it is not made. A run that dies, or a provider that fails, goes on counting at the most.
+- **The number.** They count among your 120 searches a day, which are not more than before. One person is asked about once in 30 days, whether something was found or not. A search the provider turned down, or one that was refused here, does not count as asking.
+- **A refusal is a code in `answer`**, with no evidence and nothing spent:
+
+| `answer` | `status` | What it means |
+|---|---|---|
+| `money_spent` | `over_cap` | Today's 25 cents cannot cover one more |
+| `searches_spent` | `over_cap` | Today's 120 searches are used |
+| `asked_lately` | `over_cap` | This person was asked about in the last 30 days |
+| `count_unread` | `failed` | What was spent today could not be read, so nothing was asked. The person may count as asked |
+| `not_ready` | `failed` | Control Center's database file for this is not applied yet |
+| `not_finished` | `failed` | The search was started and its answer was never written down, or is being made now |
+
+As with every lookup, the same `request_id` gets the same stored answer, so ask again under a new one.
+
+- **What is left today** is in the context as `fact_searches`: `{ state, resets_at, limit_usd, left_usd, most_usd_each, searches_left, ask_again_after_days, asked }`. `state` is `ready`, `not_ready` or `count_unread`; ask nothing unless it is `ready`. `searches_left` is how many are sure to be let through, and there may be room for more once the real costs are in. `asked` lists everybody asked about in the last 30 days as `contact:<id>`. When it could not be read, the figures and `asked` are null, never a zero.
 
 ### Routes found in answered lookups (1.18.0, `features.found_routes`)
 
