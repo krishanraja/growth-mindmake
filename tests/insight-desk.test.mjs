@@ -55,7 +55,9 @@ test('the fixed rules refuse what the skill refuses', () => {
 test('the thesis may be argued only from evidence that may be stated as fact', () => {
   const ids = thesisEvidenceIds(evidence);
   for (const id of ['E1', 'E2', 'E3']) assert.ok(ids.has(id));
-  assert.ok(!ids.has('E7'), 'verify first is never quoted');
+  const marked = evidence.replace(/^(\| E3 \|.*)$/m, '$1 **Verify first.**');
+  assert.notEqual(marked, evidence);
+  assert.ok(!thesisEvidenceIds(marked).has('E3'), 'verify first is never quoted');
   for (const id of ['E11', 'E12']) assert.ok(!ids.has(id), 'the direction of travel is never stated as fact');
   assert.deepEqual(adapterErrors(fixture, adapter, evidence), []);
   const assumed = copy(); assumed.chosen_insight = 1;
