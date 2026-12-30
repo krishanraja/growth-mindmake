@@ -6,6 +6,12 @@ The dated records of this engine's sessions, newest first. NOW.md names this fil
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-30, to keep the session pack under 36 KB; newest first.
 
+- Before each report goes, this engine asks Control Center what Krish already decided about its questions. A strategy question he said No to under the same title, or one already waiting for him, is not asked again. Everything else goes as before, and one line in the report says what was left out and what could not be checked. (2026-12-30)
+
+## 2026-12-30: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-30, to keep the session pack under 36 KB; newest first.
+
 - Every row in docs/EVIDENCE.md was checked against its source on 30 December 2026. Four figures moved to their newest edition (E2, E8, E10, E12), E7 may now be quoted because Charter's own report was read, and the limits on the others are fuller. The unused free pilot block is gone from config/policy.json; no code read it. (2026-12-30)
 
 ## 2026-12-30: older NOW.md lines
