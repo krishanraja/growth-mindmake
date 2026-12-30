@@ -6,7 +6,7 @@ It serves the North Star directly: leaders who arrive already asking for the bra
 
 ## The buyer and the desire
 
-The buyer is a founder, principal or commercial leader who owns an important decision and can expense the work. Nobody expenses fear. Frame the desire as the leader's own ambition: better judgement at scale, a commercial choice made with confidence, a system they own. From the corpus's motive map ("Cashvertising"), the honest motives here are status and competence, autonomy, and protection of the business. Never manufacture a threat, agitate pain or imply the reader is falling behind ("Fear versus ethics").
+The buyer is one person: the commercial or operating leader of a PE or VC backed media, entertainment, sport, arts or creative business, who owns an important decision and can expense the work. Nobody expenses fear. Frame the desire as the leader's own ambition: better judgement at scale, a commercial choice made with confidence, a system they own. From the corpus's motive map ("Cashvertising"), the honest motives here are status and competence, autonomy, and protection of the business. Never manufacture a threat, agitate pain or imply the reader is falling behind ("Fear versus ethics").
 
 "Demand before prose" and "Reader before product" (Final Operating Doctrine 1 and 2) already match the engine: a verified buying moment, real relationship or expressed problem must exist before anything is drafted. Copy never rescues a missing trigger. If the brief is weak, return `blocked`, not a better sentence.
 
@@ -55,10 +55,10 @@ Use Reeves's form ("The USP test") as a private check, not recipient copy:
 
 > For [leader in this decision], [capability] provides [canon description] because [cleared reason to believe].
 
-The two capabilities and their reviewed descriptions are fixed by the canon pinned in the frozen growth contract:
+The current words are Mindmake's canon (00_NORTH_STAR.md). The frozen growth contract still pins the older ones until Krish reviews it:
 
-- **Build your AI brain:** "Your taste, standards and judgement, running as a system you own."
-- **Build your AI business:** "Your pricing, positioning and team rebuilt for AI, then tested with real buyers."
+- **Build your AI brain:** "Put your taste and judgement to work on your next call."
+- **Build your AI business:** "Make, share and earn from your work with AI." What the brain leads to since 28 November 2026, not a second door.
 
 The big idea, chosen by Krish on 17 November 2026: **"AI makes strong judgement stronger and weak judgement weaker. Mindmake builds the strong kind."** Its reasons to believe are the evidence IDs in docs/EVIDENCE.md; "institutional brains replace leaders" is never written as fact.
 
@@ -136,7 +136,7 @@ Training-only, certification-only or task automation requests route elsewhere ra
 | Others | Introductions and referrals with two opt-ins; a future selling partner |
 | Paid media | Excluded |
 
-The free AI brief and the decision aids are the existing lead magnets in the corpus's sense: they diagnose, help on their own and bridge to the paid proof. Mindmake owns the brief. No lists, no paid acquisition, no generic sequences.
+The free AI brief and the decision aids are the existing lead magnets in the corpus's sense: they diagnose, help on their own and bridge to the paid proof. Mindmake owns the brief. No bought lists without his yes, no paid acquisition, no generic sequences.
 
 ## Money model as framing only
 

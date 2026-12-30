@@ -24,6 +24,6 @@ From 09-privacy-and-suppression.md, Suppression wins:
 
 ## Sources
 
-- docs/playbooks/01-network-and-introductions.md, "Prepare a warm thought": sha256 805a597c1806beda
-- docs/playbooks/01-network-and-introductions.md, "Follow the relationship": sha256 805a597c1806beda
+- docs/playbooks/01-network-and-introductions.md, "Prepare a warm thought": sha256 714e4b74d03ede84
+- docs/playbooks/01-network-and-introductions.md, "Follow the relationship": sha256 714e4b74d03ede84
 - docs/playbooks/09-privacy-and-suppression.md, "Suppression wins": sha256 ac03abcf01d131d3

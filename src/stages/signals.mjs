@@ -59,8 +59,8 @@ const SELLER = /\b(consultant|consulting|coach|coaching|trainer|keynote speaker|
 const WORRY = /\b(worr\w*|concern\w*|anxi\w*|scar\w*|fear\w*|uncertain\w*|unsure|don'?t know|do not know|no idea|not sure|keeps? me up|struggl\w*|how do (we|i|you)|what does (this|it) mean|replac\w*|redundan\w*|los(e|ing)|threat\w*|pressure|my board|our board|my team|our team|my managers|middle managers?|our people|my job|jobs?)\b/gi;
 /** The words of someone with an answer to sell. */
 const EXPERT = /\b(we built|i built|we have built|our (agents?|platform|tool|product|solution)|dm me|link in|my course|book a call|check out|we help|sign up|webinar|my newsletter|subscribe)\b/i;
-/** The Horizon's buyer: PE or VC backed media, adtech or data leaders (00_NORTH_STAR.md). */
-const HORIZON = /\b(media|adtech|ad tech|advertising|publish\w*|broadcast\w*|data|marketing|private equity|pe-backed|vc-backed|portfolio company)\b/i;
+/** The Horizon's buyer: PE or VC backed media, entertainment, sport, arts or creative leaders (00_NORTH_STAR.md), with the adtech and data rooms he already knows. */
+const HORIZON = /\b(media|entertainment|sports?|arts|creative|film|music|adtech|ad tech|advertising|publish\w*|broadcast\w*|data|marketing|private equity|pe-backed|vc-backed|portfolio company)\b/i;
 
 /** Whether a commenter is his buyer, and how strongly. Null when they are not. */
 export function icpOf(person, comment) {

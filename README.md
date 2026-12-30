@@ -91,6 +91,7 @@ Commercial language is pinned to reviewed Mindmake North Star and canon revision
 | [Evidence register](docs/EVIDENCE.md) | Every outside figure the engine may quote, with its source and date |
 | [Commercial plan](docs/COMMERCIAL-PLAN.md) | The route from a first meeting to paid work |
 | [Drive library](docs/DRIVE.md) | Where files are kept in Drive and Canva, and how they are named |
+| [Calls session](docs/CALLS-SESSION.md) | Writing up each call he holds. Not scheduled until Control Center has a private place for the notes |
 | [Credits session](docs/CREDITS-SESSION.md) | The daily session that spends the prepaid credits |
 | [Codex task card](docs/codex/TASK-CARD.md) | Handing one bounded task to Codex |
 | [Source corpus](_corpus/README.md) | The original material Krish supplied, kept unedited |

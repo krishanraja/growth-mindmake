@@ -37,8 +37,8 @@ appearances; use Mindmake for reusable proof and institutional recognition.
 In-person opportunities are London and New York; virtual opportunities are
 global. Ten held 30-minute intro meetings per week remains the target.
 Valuable appearances and executive sessions may need additional founder time.
-Five qualified conversations weekly and one paid proof in the original first
-30 days remain separate targets. The recognition targets ruled on 27 October are
+Five qualified conversations weekly and one paid proof in the first 30 days
+were the original targets; that window has closed. The recognition targets ruled on 27 October are
 in config/policy.json (`recognition`): two podcasts booked a week and one stage
 confirmed a fortnight. Missing coverage is unknown.
 
@@ -131,7 +131,7 @@ channels with mass audiences on growing with AI. In the protocol these are
   - *gain*: what a yes gets him by the ask, a number only with its source,
     ending on the goal it serves word for word;
   - *angles*: one to three, each titled in the canon's own words this run
-    (the brain door, the business door, the homepage's intern to chief
+    (the brain door, the business line, the homepage's intern to chief
     of staff line, Make Your Mind Up, the main ask) and tied to their record.
     A line the canon no longer carries is not offered;
   - *sources*: the pages the facts came from, at most six; never a profile,
@@ -559,7 +559,8 @@ them to me for action."
   not knowing what it means), and never an AI person (someone who builds,
   sells or teaches AI), a consultant, coach or speaker selling to the same
   buyer, or someone whose comment pitches an answer. The Horizon's buyer, a
-  PE or VC backed media, adtech or data leader, ranks first.
+  PE or VC backed media, entertainment, sport, arts or creative leader, ranks
+  first.
 - **What he gets.** A REACH OUT row whose note opens with what they said and
   names the post, then Mindmake in the canon's words and the canon's main ask
   with its one link. One message, one ask, no sequence, sent only by him.

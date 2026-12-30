@@ -25,7 +25,7 @@ Do not claim an outside-in read describes the business from inside. Its framing 
 - The free publication for someone who is curious and not ready to start.
 - A concrete reply or consultation next step already earned in an ongoing conversation.
 
-An introduction permission request belongs to the introduction playbook. A private CTRL invitation belongs to Krish alone. Do not combine routes or add a public diary link. Keep consultation timing in a personal exchange.
+An introduction permission request belongs to the introduction playbook. CTRL is used with a client inside the 30-day Sprint and is never offered on its own. Do not combine routes or add a public diary link. Keep consultation timing in a personal exchange.
 
 ## Prepare for manual review
 
@@ -37,7 +37,7 @@ After Krish manually sends, record the observed action in Control Center with th
 
 A follow-up needs a new useful fact, requested deliverable, actual reply or agreed next step. It reflects the person's words without leaking private material. Each follow-up gets its own draft and exact-action review. No "checking in", manufactured deadline, guilt, repeated CTA or silent channel switch.
 
-Do not recreate the brief service's results and fourteen-day follow-up. A requested human reply is a separate individually reviewed action. Silence is not a trigger for automatic further contact.
+Do not recreate the brief service's results and fourteen-day follow-up. A requested human reply is a separate individually reviewed action. Silence never triggers an automatic send. After 14 silent days one follow-up may be drafted, with something new to say, and never past 28 days (Ruling, Krish, 2026-12-28).
 
 ## Reject the draft when
 

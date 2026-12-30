@@ -76,7 +76,7 @@ export const CLICHES = Object.freeze([
   'Podcast and stage pitches sent by an assistant',
   'Cold, named and researched email to leaders with a buying moment',
   'Inbound from a free brief on the website',
-  'A free "Who decided?" judgement audit as a lead magnet',
+  'A free "Measure your AI judgement" audit as a lead magnet',
   'Selling $59 parts of a leader\'s AI brain',
   'Post more on LinkedIn',
   'Host a webinar'

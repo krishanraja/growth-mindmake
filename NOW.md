@@ -24,7 +24,7 @@ Leaders with a decision to make can meet Krish through someone they trust. His v
 
 ## Where it is right now (as of 2026-12-30)
 
-<!-- north-star-state {"week_of":"2026-12-21","week_target":1,"current":0,"current_as_of":"2026-11-08","current_source":"good_meetings, latest measured report","urgency":5,"urgency_reason":"no movement for 14 days"} --> **North Star number: U5, stalled.** Good meetings a week: 0 at the last measured reading (8 November 2026), against 1 this week and 20 by 29 March 2027. Everything else pauses unless it moves the number.
+<!-- north-star-state {"week_of":"2026-12-21","week_target":1,"current":0,"current_as_of":"2026-11-08","current_source":"good_meetings, latest measured report","urgency":5,"urgency_reason":"no movement for 14 days"} --> **North Star number: U5, needs a new route.** Good meetings a week: 0 at the last measured reading (8 November 2026), against 1 this week and 20 by 29 March 2027. Everything else pauses unless it moves the number.
 
 Building. The [meeting report update](docs/RELEASE.md) is on main. See [how to read the week](docs/OPERATIONS.md#meeting-coverage).
 

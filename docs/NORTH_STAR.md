@@ -2,11 +2,13 @@
 
 Status: Current
 Owner: Krish Raja
-Last verified: 2026-12-21
+Last verified: 2026-12-30
 
-> Near term, by 29 March 2027: every paid proof starts from a warm path or a room, never a list, and leaders arrive already asking for the brain because someone they trust told them.
+> Near term, by 29 March 2027: every paid proof starts from a warm path or a room, never a bought list, and leaders arrive already asking for the brain because someone they trust told them.
 >
 > North Star, by March 2027: this engine plus a selling partner fill a full quarter of paid proofs in advance, and Krish's only selling job is the conversation itself.
+
+Good meetings lead to paid work, which becomes the cash Mindmake counts.
 
 Set by Krish on 18 October 2026. It is not reached yet. It is what every session in this repository works toward.
 

@@ -6,6 +6,8 @@ Set: 16 November 2026 (docs/RULINGS.md, "The lead generation plan of 16 November
 
 This page is the strategy on one page. It links the playbooks instead of repeating them. The number it serves is in docs/NORTH_STAR.md: good meetings a week, each marked good by Krish and traced to its path.
 
+The path to money is one line: outreach leads to a reply or a free brief, then a meeting Krish marks good, then AI Immersion or the 30-day Sprint, which becomes cash collected, Mindmake's own number. Brain modules are $59 sales straight from the page: cash too, counted in mindmake-kits, never as meetings.
+
 ## The thesis
 
 **AI makes strong judgement stronger and weak judgement weaker. Mindmake builds the strong kind** (Ruling, Krish, 2026-11-17). Every lane argues it. A leader who hands their judgement to AI may not notice: professionals follow AI even when it is wrong, and people who trust it more think less critically. A leader who keeps it gets faster and better. What a leader must keep: judgement, standards, reading the numbers, and directing AI to bring complex information together for clarity and speed of thought. The proof, with dates and limits, is in docs/EVIDENCE.md; nothing is quoted without its source.
@@ -36,7 +38,7 @@ Hosted rooms stay guest seats only this year, except the free Maven workshops, w
 Interest is a reply, a free brief, or a kit bought by a senior buyer (that last trigger only on his yes). Then:
 
 1. **Who is this?** Control Center resolves the person to one LinkedIn profile, where name, current company and role all agree. If any doubt remains it stops and asks Krish, with the candidates. It never guesses.
-2. **A proposal that knows them.** What we read about the person and the company, each fact with its source; the three decisions likely costing them most, labelled as our reading; what an AI brain would do for each; a thirty-day proof shaped to their case, with no price.
+2. **A proposal that knows them.** What we read about the person and the company, each fact with its source; the three decisions likely costing them most, labelled as our reading; what an AI brain would do for each; a 30-day Sprint shaped to their case, with no price.
 3. **A PDF worth forwarding,** in Mindmake's own design, reaching them as a tracked per-person link.
 4. **A reply in his voice,** in the same thread, with the link and his Calendly link, waiting in his Gmail for his review and his send.
 5. **The meeting,** tapped good after it and traced to its path.

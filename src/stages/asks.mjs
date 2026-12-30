@@ -6,8 +6,8 @@
  *
  * What this module owns, and only this:
  *   - The batch's shape and its checks. The batch itself (the recipients, the
- *     notes and the approved offer lines: the fee, the deliverable and the
- *     credit rule) is private. It never enters this public repository: it
+ *     notes and the approved offer lines: the deliverable and the credit
+ *     rule, never a price) is private. It never enters this public repository: it
  *     comes from Control Center's context (`lane_a`, served behind
  *     features.lane_a) or, in a session on his own computer, from the ignored
  *     runtime/lane-a/asks.json. Nothing here logs or reports a word of it.
@@ -17,7 +17,7 @@
  *     that may travel in a link.
  *   - Reply-only until the M2 phase-2 rulings merge. A note carries no link
  *     at all while TALK_LINK_ON is false or the offer is not ruled; once both
- *     hold, the one link it may carry is mindmake.co/talk?from=ask&a=<ref>,
+ *     hold, the one link it may carry is mindmake.co/?talk=1&from=ask&a=<ref>,
  *     exactly. Anything else is held, never rewritten.
  *   - The proposals: one send a note (his box, never Jonny's), and one
  *     batch approval with its send window, which lists each note's digest.
@@ -42,15 +42,17 @@ export const ASK_LANE = 'lane_a';
 export const ASKS_MAX = 15;
 /** The lane runs at most this many days from the Monday of the spec that turns it on. */
 export const ASK_LANE_DAYS = 14;
+/** An amount of money. A note never carries one: price stays out until the buyer raises it (Rulings, Krish, 2026-12-17 and 2026-12-30). */
+export const ASK_PRICE = /[$£€]\s?\d|\b\d[\d,.]*\s?(?:usd|gbp|eur|dollars?|pounds?|euros?)\b/i;
 /** A send window is at most this long: the pass bar is fifteen sent within three days of his approval. */
 export const ASK_WINDOW_MAX_DAYS = 3;
 /**
- * The switch for the /talk link. Off: every note asks only for a reply. It
+ * The switch for the Talk link, which opens the note on the homepage (the /talk page retired on 17 December 2026). Off: every note asks only for a reply. It
  * turns on only in the change that merges the M2 phase-2 rulings, and even
  * then a note links only while the offer read says it is ruled (talkLinkOn).
  */
 export const TALK_LINK_ON = false;
-export const TALK_URL = 'https://mindmake.co/talk';
+export const TALK_URL = 'https://mindmake.co/?talk=1';
 // Not `gma-`: that prefix already names campaign exact-email proposals and dispatch attempt ids (src/dispatch.mjs, src/cli.mjs).
 export const ASK_PREFIX = 'gmq-';
 export const ASK_BATCH_PREFIX = 'gmab-';
@@ -92,7 +94,7 @@ export function askRef({ batch, contactId }) {
 /** The one link a note may carry once the link is on. Pure. */
 export function talkLink(ref) {
   if (!ASK_REF.test(String(ref))) throw new Error('An ask link carries an opaque ask_ref only');
-  return `${TALK_URL}?from=ask&a=${ref}`;
+  return `${TALK_URL}&from=ask&a=${ref}`;
 }
 
 /** Whether a note may link to /talk: the switch on and the offer ruled (the M2 phase-2 rulings merged). Pure. */
@@ -117,7 +119,8 @@ export function linksIn(text) {
  */
 export function askLinkHold(body, ref, { talkOn = false } = {}) {
   const links = linksIn(body);
-  const talk = links.some(l => /mindmake\.co\/talk\b/i.test(l)) || /mindmake\.co\/talk\b/i.test(String(body ?? ''));
+  const TALK = /mindmake\.co\/(?:talk\b|\?talk=1)/i;
+  const talk = links.some(l => TALK.test(l)) || TALK.test(String(body ?? ''));
   if (!talkOn) return talk ? 'ask_talk_link_before_ruling' : links.length ? 'ask_link_before_ruling' : null;
   if (!links.length) return 'ask_talk_link_missing';
   if (links.length > 1 || links[0] !== talkLink(ref)) return 'ask_link_not_talk';
@@ -130,7 +133,7 @@ export function askLinkHold(body, ref, { talkOn = false } = {}) {
  * per-note check is askRows'. The reason never quotes the batch. Pure.
  *
  *   { version: 1, lane: 'lane_a', batch: '<id>',
- *     approved_lines: [the fee or first-instalment line, the deliverable line, the credit line],
+ *     approved_lines: [the deliverable line, the credit line],
  *     send_window: { opens_at, closes_at },
  *     asks: [{ contact_id, order: 'past_client' | 'network', subject, body }] }
  */
@@ -202,8 +205,8 @@ export function laneHold({ caps, batch, at }) {
  * signed spec's `asks` ({ on, max, only, ends_on }); `talkOn` from talkLinkOn.
  * Order: past clients, then the network list, each in the batch's own order;
  * one ask a person; at most the spec's max and never over ASKS_MAX. Each
- * note's body must carry every approved line word for word (the fee or first
- * instalment, the deliverable, the credit rule), no address and no link
+ * note's body must carry every approved line word for word (the deliverable,
+ * the credit rule), no price, no address and no link
  * unless the link rules allow it. Pure: rows carry no name.
  */
 export function askRows({ batch, context, caps, at, talkOn = false }) {
@@ -237,6 +240,7 @@ export function askRows({ batch, context, caps, at, talkOn = false }) {
     if (!subject || subject.length > 120 || /[\r\n]/.test(subject) || !body || body.length > 4000) { hold('ask_words_invalid'); continue; }
     if ((subject + body).includes(EM_DASH)) { hold('ask_em_dash'); continue; }
     if (/@/.test(subject + body)) { hold('ask_address_in_note'); continue; }
+    if (ASK_PRICE.test(`${subject}\n${body}`)) { hold('ask_price_in_note'); continue; }
     const ref = askRef({ batch: batch.batch, contactId: id });
     const link = askLinkHold(body, ref, { talkOn });
     if (link) { hold(link); continue; }
@@ -254,7 +258,7 @@ export function askRows({ batch, context, caps, at, talkOn = false }) {
     rows.push({
       proposal_id: `${ASK_PREFIX}${seal({ lane: ASK_LANE, batch: batch.batch, contact: id }).slice(0, 32)}`,
       title: `Personal ask: a paid first session on one AI call (${a.order === 'past_client' ? 'a past client' : 'your network'})`,
-      why: `One of your personal asks: a note in your own words from your own box, asking for a paid first session on one AI call, with the fee, what they leave with and the credit to the Sprint written in the note. ${talkOn ? 'Its one link is the Talk page, carrying only the note\'s own reference.' : 'It asks only for a reply, with no link, until the Talk page\'s offer is settled.'} These drafts are not binned after 3 days, and you send it yourself from Gmail.`,
+      why: `One of your personal asks: a note in your own words from your own box, asking for a paid first session on one AI call, with what they leave with and the credit to the Sprint written in the note. No price is in it: you give the price when they ask. ${talkOn ? 'Its one link is the Talk page, carrying only the note\'s own reference.' : 'It asks only for a reply, with no link, until the Talk page\'s offer is settled.'} These drafts are not binned after 3 days, and you send it yourself from Gmail.`,
       kind: 'prepared', wall: 'send', channel: 'email', amount_usd: 0, objective_key: ASK_OBJECTIVE,
       exact_payload: JSON.stringify(action), target: id, evidence: [],
       close_condition: { event: 'outreach_sent', reference: `${ASK_LANE}:${ref}` },

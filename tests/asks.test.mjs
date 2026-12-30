@@ -17,7 +17,7 @@ const root = new URL('../', import.meta.url);
 const policy = JSON.parse(await readFile(new URL('config/policy.json', root), 'utf8'));
 const id = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const NOW = '2026-12-09T10:00:00Z';
-const LINES = ['The first session is a synthetic fee line.', 'You leave with a synthetic deliverable line.', 'It is credited in full to the synthetic Sprint.'];
+const LINES = ['The first session is a synthetic opening line.', 'You leave with a synthetic deliverable line.', 'It is credited in full to the synthetic Sprint.'];
 const note = (extra = '') => `Hi Sam,\n\nA synthetic opening about one AI call you are weighing.${extra}\n\n${LINES.join(' ')}\n\nWould a first session help? Just reply.\n\nCheers,\nKrish`;
 // A note of its own for the walls: its own opening and its own close; only the approved offer lines are shared.
 const CLOSES = ['Shall we find an hour?', 'Worth a first session before the weekend?', 'Could that hour be useful to you?', 'Is this the week to look at it?', 'Would that help before the board meets?'];
@@ -38,7 +38,7 @@ test('an ask ref is opaque and stable: sealed from the lane, the batch and the c
   assert.notEqual(a, askRef({ batch: 'b-2', contactId: id(1) }));
   assert.notEqual(a, askRef({ batch: 'b-1', contactId: id(2) }));
   assert.ok(!a.includes(id(1).slice(-6)), 'no part of the contact id rides in it');
-  assert.equal(talkLink(a), `https://mindmake.co/talk?from=ask&a=${a}`);
+  assert.equal(talkLink(a), `https://mindmake.co/?talk=1&from=ask&a=${a}`);
   assert.throws(() => talkLink('sam@example.com'), /opaque ask_ref only/);
   assert.throws(() => talkLink('Sam Sample'), /opaque ask_ref only/);
 });
@@ -92,6 +92,14 @@ test('the batch is read by shape only, and a bad one names a reason, never its w
   assert.deepEqual(parseBatch(batch([ask(1)], { approved_lines: [] })), { ok: false, reason: 'batch_approved_lines' });
   assert.deepEqual(parseBatch(batch([ask(1)], { send_window: { opens_at: 'soon' } })), { ok: false, reason: 'batch_send_window' });
   assert.deepEqual(parseBatch(batch([ask(1, { order: 'cold' })])), { ok: false, reason: 'batch_ask_shape' });
+});
+
+test('a note that names an amount of money is held: the price comes when they ask', () => {
+  for (const words of [' It is £500.', ' The first session is $1,500.', ' It costs 900 pounds.']) {
+    const run = askRows({ batch: batch([ask(1, { body: note(words) })]), context: ctxFor([1]), caps: LANE, at: NOW });
+    assert.deepEqual(run.held.map(h => h.reason), ['ask_price_in_note'], words);
+  }
+  assert.equal(askRows({ batch: batch([ask(1, { body: note(' It takes 90 minutes.') })]), context: ctxFor([1]), caps: LANE, at: NOW }).rows.length, 1);
 });
 
 test('the lane runs only on its signed spec, inside its 14 days, with a send window of 3 days at most', () => {
@@ -176,7 +184,7 @@ test('the batch approval lists each note by its ask ref and digest, behind the s
   assert.equal(exact.lane, 'lane_a');
   assert.deepEqual(exact.asks.map(a => a.ask_ref), finished.map(f => action(f).ask_ref));
   assert.deepEqual(exact.asks.map(a => a.payload_sha256), finished.map(f => f.payload_sha256));
-  assert.doesNotMatch(p.exact_payload, /Hi Sam|synthetic fee/, 'the words travel in the notes, never in the batch approval');
+  assert.doesNotMatch(p.exact_payload, /Hi Sam|synthetic opening/, 'the words travel in the notes, never in the batch approval');
   assert.match(p.title, /to send 2026-12-10 to 2026-12-12/);
   assert.doesNotMatch(`${p.title} ${p.why}`, /Lane A|ask ref|digest/, 'plain words on his list');
   assert.equal(askWordText(b), JSON.stringify(LINES));
