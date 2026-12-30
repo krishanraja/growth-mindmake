@@ -186,6 +186,9 @@ export function engineClient(base, token, { fetcher = fetch, slug = ENGINE_SLUG,
       if (!value || value.ok !== true || !value.check || typeof value.check !== 'object') throw new Error('Control Center returned no voice check');
       return value.check;
     },
+    /** features.earlier_answers (30 December 2026): what Krish already decided about these questions, as codes, dates and this
+     *  engine's own proposal ids, never his words (src/stages/earlier.mjs). */
+    async earlier(body) { return call('POST', 'earlier', body); },
     /** 1.22.0 (`features.ai_answers`): ask answers-engine, the one AI-answers specialist, to track this product's buyer questions. */
     async answers(body) {
       const value = await call('POST', 'answers', body);

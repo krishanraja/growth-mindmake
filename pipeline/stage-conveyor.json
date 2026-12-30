@@ -492,6 +492,7 @@
         "src/protocol-bundle.mjs",
         "src/stages/instruction.mjs",
         "src/stages/shownotes.mjs",
+        "src/stages/earlier.mjs",
         "src/stages/voice.mjs",
         "src/stages/unnamed.mjs",
         "src/stages/divergent.mjs",

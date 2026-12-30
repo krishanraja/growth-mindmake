@@ -58,6 +58,7 @@ import { wins as readWins, winsLine } from './stages/wins.mjs';
 import { poolOf, lanesLine, laneHistory, starvedLanes, poolFlat, starvedProposal, sourcingRequests, checkIn, stoppedPlans, STARVED_RUNS, CHECK_IN_DAYS, CHECK_IN_PREFIX, STARVED_PREFIX, CAPPED } from './stages/momentum.mjs';
 import { readProofRuns, readiness, readinessLine, route, enforce } from './crew/switch.mjs';
 import { voiceHolds, voiceHoldLine } from './stages/voice.mjs';
+import { askEarlier } from './stages/earlier.mjs';
 import { unnamedHeld, unnamedHoldLine, decisionNamesUnnamed } from './stages/unnamed.mjs';
 import { readGate, coldGateFor, gateLine, isColdHold, footerOf } from './stages/compliance.mjs';
 import { coldRows, coldCandidates, coldLine, coldHolds, takesCold, isColdProposal, COLD_VERSION } from './stages/cold.mjs';
@@ -1133,6 +1134,12 @@ export async function readSpecFile(week) {
   catch (e) { if (e?.code === 'ENOENT') return null; throw e; }
 }
 
+/** Asks whose title comes back over other content, so a No to one says nothing about the next: a numbered work item, whose
+ *  title names no one, and the counts of idle lanes, wrong pitches and waiting drafts, whose title is the count alone. */
+export const sameTitleAgain = p => p.proposal_id.startsWith('gwp-') || /^\d+ lanes have made nothing |^The .+ lane has made nothing |^Review the words on the |^\d+ drafts? waiting /.test(p.title);
+/** What Krish already decided about each ask in this report: src/stages/earlier.mjs with this engine's own client. */
+export const alreadyDecided = (proposals, { cc, capabilities, withdrawn }) => askEarlier(proposals, { features: capabilities?.features, post: body => cc.earlier(body), withdrawn: withdrawn.map(w => w.proposal_id), repeats: sameTitleAgain });
+
 export async function runDispatch({ cc, source, context = null, policy, registry, mode = 'live', kind = 'dispatch', githubActor, attemptId, revision = 'unrecorded', wakeDirectiveId = null, clock = () => new Date().toISOString(), pagesReader = readAnswerPages, canonReader = readCanon, wordFiles = engineFiles, recordReader = readRecord, ladder = LADDER, specReader = readSpecFile, northStarSha = NORTH_STAR_SHA, proofReader = readProofRuns, historyReader = readHistory, northStarText = NORTH_STAR_TEXT, stateReader = readStateFiles, complianceReader = readGate, coldGateOf = coldGateFor, morningCheck = morningQa, coldEligibility = undefined, reportSchema = REPORT_SCHEMA }) {
   if (!['live','synthetic'].includes(mode) || !/^[a-z][a-z0-9-]{0,40}$/.test(kind) || !/^gma-[A-Za-z0-9-]{8,80}$/.test(attemptId)) throw new Error('Invalid dispatch options');
   // operate.yml calls a source push merge-N. Auto-merge starts the same
@@ -1739,6 +1746,10 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     // Kept messages go in last: they are in no batch, no lane count and no cut.
     if (kept.proposals.length) mapped.proposals = [...cutReport(mapped.proposals, reportMax).kept, ...kept.proposals];
     schema_version = kept.versions.reduce(laterVersion, schema_version);
+    // What he already decided about each ask, before the report goes (src/stages/earlier.mjs).
+    const earlier = await alreadyDecided(mapped.proposals, { cc, capabilities, withdrawn });
+    mapped.proposals = earlier.kept;
+    if (earlier.line) { activity.splice(Math.min(activity.length, 39), activity.length > 39 ? 1 : 0, earlier.line); outcome.earlier = { left_out: earlier.held.length }; }
     const report = buildReport({
       schema: reportSchema, run_id, mode, observed_at, status: !snapshot && !strategic ? 'degraded' : holds.some(h => !STANDING_HOLDS.has(h.reason)) ? 'held' : 'ready',
       source: strategicSource ?? { revision: snapshot && snapshot.source_revision.length <= 128 ? snapshot.source_revision : revision, captured_at: snapshot?.generated_at ?? observed_at },
