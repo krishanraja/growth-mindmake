@@ -169,5 +169,5 @@ The build steps and their checks are in [GET-GOING.md](GET-GOING.md). [OWNERS.md
 - **Replies.** No note has a measured reply rate. Krish and Jonny: send what is waiting.
 - **Last week's count.** Krish: rate each held meeting in Control Center.
 - **The 40 openings.** The next session collects them privately from drafts he passed or refused, with invented twins here. It costs him one reading of about 40 lines.
-- **Evidence figures.** [EVIDENCE.md](EVIDENCE.md) asks for a re-check every 30 days and was last checked on 17 November. The next session.
+- **Evidence figures.** [EVIDENCE.md](EVIDENCE.md) asks for a re-check every 30 days and was last checked on 30 December. Next due 29 January 2027.
 - **Built and not reaching anyone.** The cold email lane, the personal asks waiting on a signed week spec, the list of people who answered his own posts, and LinkedIn posts. Speaker forms are ready, and none has been submitted yet. Leave them until sending moves.
