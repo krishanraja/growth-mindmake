@@ -21,5 +21,5 @@ From 10-copy-and-offer-doctrine.md, Rule of One for every note:
 
 ## Sources
 
-- docs/playbooks/01-network-and-introductions.md, "Protect the connector": sha256 805a597c1806beda
-- docs/playbooks/10-copy-and-offer-doctrine.md, "Rule of One for every note": sha256 a37e68c2ad4ec4e4
+- docs/playbooks/01-network-and-introductions.md, "Protect the connector": sha256 714e4b74d03ede84
+- docs/playbooks/10-copy-and-offer-doctrine.md, "Rule of One for every note": sha256 bc7b775ed4a0597c

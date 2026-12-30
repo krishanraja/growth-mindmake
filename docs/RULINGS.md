@@ -491,3 +491,19 @@ On 28 December 2026 a session asked Krish: "Do you agree to all three for the Mi
 - **Ruling (Krish, 2026-12-28): a limit of 25 cents a day for searches that find the page behind each fact.** It is a limit and never a target. Control Center holds it. The searches are counted for a week first, and until Krish decides on that count, `proposal_facts.on` in config/policy.json is false and no message carries a fact's page, whatever Control Center says it takes.
 - **Ruling (Krish, 2026-12-28): follow-ups only on messages from the last 28 days.** It holds for both kinds of follow-up, after silence and after an opened link. An older message is never followed up and takes none of the day's cold places.
 - **Ruling (Krish, 2026-12-28): leaving Jonny's drafts alone until Jonny agrees.** `jonny_drafts.rewrite_unsent` in config/policy.json is false until Krish says Jonny has agreed. An unsent draft in Jonny's box is not written again, replaced or sent back after a skip. For his box only, this holds back what the ruling of 16 November 2026 allowed. New pitches and invites go to his box as they did before.
+
+## One buyer and the offer as spoken (Rulings, Krish, 2026-12-08 to 2026-12-30)
+
+Krish made these rulings in mindmake, whose files are their one home. This section only points there, so a session here can find them; it copies no ruling.
+
+- **8 December 2026:** one buyer, and "AI Chief of Staff" as the name of the Talk door (mindmake `project-documentation/00_NORTH_STAR.md` and `01_CANON.md`). src/stages/canon.mjs reads both files live each run.
+- **10 December 2026:** the offer as it is spoken (`OFFER_SPOKEN` in mindmake `src/lib/offer.ts`).
+- **17 December 2026:** price stays out of conversations and pages until the buyer raises it; lead with capability and the first meeting; and "I'll reply myself within two working days." (mindmake `01_CANON.md`, "The conversion path").
+- **30 December 2026:** asked whether the personal asks for a paid first session should state the fee, Krish chose "No price in the note (Recommended)". A note that names an amount is held (`ask_price_in_note`, src/stages/asks.mjs), and the fee comes when they ask.
+- No wall moves.
+
+## The North Star's words (Ruling, Krish, 2026-12-30)
+
+Asked whether "never a list" in docs/NORTH_STAR.md may become "never a bought list", with one line saying that good meetings lead to paid work, which becomes the cash Mindmake counts, Krish answered "Yes, both changes (Recommended)".
+
+- The number and its date stay as they are, and so does every wall.

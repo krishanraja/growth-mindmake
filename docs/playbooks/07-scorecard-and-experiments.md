@@ -1,6 +1,6 @@
 # Scorecard and experiments
 
-The outcome targets are five qualified conversations per week and at least one paid proof in the first 30 days after activation. Report the actual count, denominator, window and evidence coverage. Do not claim the engine produces these results because the code runs.
+The number is good meetings a week (docs/NORTH_STAR.md). The original targets, five qualified conversations per week and at least one paid proof in the first 30 days after activation, had a window that has closed. Report the actual count, denominator, window and evidence coverage. Do not claim the engine produces these results because the code runs.
 
 ## Counting rules
 

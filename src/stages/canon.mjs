@@ -39,7 +39,7 @@ export function parseCanon({ northStar, canon }) {
   const ask = one(canon, /^1\. \*\*([^*]{3,80})\*\*, at `(https:\/\/[^`\s]+)`\. The main ask/m, 'main_ask_unreadable');
   // "2. **Subscribe to Make Your Mind Up**, at `https://makeyourmindup.ai`"
   const pub = one(canon, /^2\. \*\*([^*]{3,80})\*\*, at `(https:\/\/[^`\s]+)`/m, 'publication_unreadable');
-  // "Describe it as the site does: answer a few questions, keep the brief, then a free consultation."
+  // "Describe it as the site does: give a work email, pick the choice closest to your week and read your brief on screen, then a free consultation."
   const describe = one(canon, /Describe\s+it\s+as\s+the\s+site\s+does:\s+([^.]{10,200})\./, 'main_ask_description_unreadable');
   // "- **Build your AI brain.** Your taste, standards and judgement, running as a system you own."
   const brain = one(northStar, /^- \*\*Build your AI brain\.\*\* ([\s\S]{10,200}?\.)\s*$/m, 'brain_door_unreadable');

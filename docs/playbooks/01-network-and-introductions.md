@@ -21,7 +21,7 @@ The first request asks for permission. It does not also ask the connector to pit
 
 ## Follow the relationship
 
-Record replies, each opt-in, the agreed next step and any timing promise in Control Center. A future review date prompts the operator to reconsider; it does not schedule a send. When the timing changes, capture that fact. Do not manufacture a follow-up because a fixed number of days passed.
+Record replies, each opt-in, the agreed next step and any timing promise in Control Center. A future review date prompts the operator to reconsider; it does not schedule a send. When the timing changes, capture that fact. Do not manufacture a follow-up because a fixed number of days passed: one may be drafted after 14 silent days only when there is something new to say, and never past 28 days (Ruling, Krish, 2026-12-28).
 
 Stop on a no, objection or suppression. Close a silent introduction attempt without guilt or escalating pressure. A different address, new channel or mutual contact never circumvents a person's preference.
 

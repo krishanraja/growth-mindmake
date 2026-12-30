@@ -35,13 +35,13 @@ export const CIRCLE_KINDS = ['exited_founder', 'investor_partner', 'public_figur
 /** Every circle person is invited onto Make Your Mind Up, Krish's own channel in his own name: the lane is his, not the co-hosted show's. */
 export const CIRCLE_SHOW = 'makeyourmindup';
 
-/** The sourcing brief, one question a kind: who, and the line shape the engine reads. Sector bias to media, adtech and data, his horizon. */
+/** The sourcing brief, one question a kind: who, and the line shape the engine reads. Sector bias to media, entertainment, sport and creative work, his horizon, with the adtech and data rooms he knows. */
 const LINE_SHAPE = 'Give five people, one per line, exactly as: Full name | Company | Role | One sentence on why they matter now. Cite each line with at least two different sources. Public facts only: no contact details.';
 export const CIRCLE_ASKS = {
-  exited_founder: { query: `Founders who sold or took public a media, advertising technology, data or internet company in the last eight years and now invest in or advise founders. ${LINE_SHAPE}`, why: 'The circle lane: very rich, very influential people Krish should meet about AI, starting with founders who exited in his sectors.' },
-  investor_partner: { query: `General partners and operating partners at private equity or venture capital firms that back media, advertising technology or data companies, who speak in public about AI. ${LINE_SHAPE}`, why: 'The circle lane: the partners whose portfolios Mindmake\'s horizon names, so Krish is the first name they hear about AI.' },
+  exited_founder: { query: `Founders who sold or took public a media, entertainment, sport, advertising technology or data company in the last eight years and now invest in or advise founders. ${LINE_SHAPE}`, why: 'The circle lane: very rich, very influential people Krish should meet about AI, starting with founders who exited in his sectors.' },
+  investor_partner: { query: `General partners and operating partners at private equity or venture capital firms that back media, entertainment, sport or creative companies, who speak in public about AI. ${LINE_SHAPE}`, why: 'The circle lane: the partners whose portfolios Mindmake\'s horizon names, so Krish is the first name they hear about AI.' },
   public_figure: { query: `Widely followed business authors, broadcasters and creators with a large audience of senior leaders, who talk in public about technology changing work. ${LINE_SHAPE}`, why: 'The circle lane: public figures whose word travels, for a guest seat on his shows.' },
-  family_office: { query: `Principals and heads of single family offices who are publicly known for investing in technology, media or data businesses. ${LINE_SHAPE}`, why: 'The circle lane: family office principals, whose judgement is the asset an AI brain extends.' }
+  family_office: { query: `Principals and heads of single family offices who are publicly known for investing in media, entertainment, sport or technology businesses. ${LINE_SHAPE}`, why: 'The circle lane: family office principals, whose judgement is the asset an AI brain extends.' }
 };
 
 const day = at => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(at));

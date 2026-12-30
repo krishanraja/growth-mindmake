@@ -22,5 +22,5 @@ From 10-copy-and-offer-doctrine.md, Diagnose the weakest link first:
 
 ## Sources
 
-- docs/playbooks/07-scorecard-and-experiments.md, "The reader check": sha256 b44448082302787c
-- docs/playbooks/10-copy-and-offer-doctrine.md, "Diagnose the weakest link first": sha256 a37e68c2ad4ec4e4
+- docs/playbooks/07-scorecard-and-experiments.md, "The reader check": sha256 e7f0c9c6b9170c29
+- docs/playbooks/10-copy-and-offer-doctrine.md, "Diagnose the weakest link first": sha256 bc7b775ed4a0597c

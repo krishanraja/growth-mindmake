@@ -961,7 +961,7 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, ref
   // A cold note is read by the same QA, with the cold lane's own fixed words beside the rest (GET-GOING 1.3).
   const coldWords = p => isColdProposal(p) || isSilentId(p.proposal_id);
   const coldChecked = toCheck.filter(coldWords);
-  // A Lane A note is read with his approved offer lines (the fee, the deliverable, the credit rule) as fixed words beside the rest (GET-GOING 1.11).
+  // A Lane A note is read with his approved offer lines (the deliverable, the credit rule) as fixed words beside the rest (GET-GOING 1.11).
   const askChecked = toCheck.filter(isAskProposal);
   const morning = [
     ...morningCheck(toCheck.filter(p => !coldWords(p) && !isAskProposal(p)), { context: qaContext, vocabulary: engineVocabulary(MORNING_WORD_TEXT, canon) }),
