@@ -6,6 +6,12 @@ The dated records of this engine's sessions, newest first. NOW.md names this fil
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-30, to keep the session pack under 36 KB; newest first.
 
+- Every row in docs/EVIDENCE.md was checked against its source on 30 December 2026. Four figures moved to their newest edition (E2, E8, E10, E12), E7 may now be quoted because Charter's own report was read, and the limits on the others are fuller. The unused free pilot block is gone from config/policy.json; no code read it. (2026-12-30)
+
+## 2026-12-30: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-30, to keep the session pack under 36 KB; newest first.
+
 - The growth engine's documents now describe Mindmake as mindmake's own canon does: one buyer, one door, AI Immersion and the 30-day Sprint, and the live lead magnet names. The Talk link in personal notes points at mindmake.co/?talk=1, because the old /talk page is retired; the switch that would use it is still off. Signals and the circle lane now look at entertainment, sport, arts and creative work as well as media. The December rulings kept in mindmake have a pointer in docs/RULINGS.md. (2026-12-30)
 
 ## 2026-12-30: older NOW.md lines
