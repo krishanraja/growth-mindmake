@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { engineClient } from '../src/control-center.mjs'
-import { alreadyDecided, runDispatch, sameTitleAgain } from '../src/dispatch.mjs'
+import { alreadyDecided, fitActivity, runDispatch, sameTitleAgain } from '../src/dispatch.mjs'
 import { askEarlier } from '../src/stages/earlier.mjs'
 import { startProtocolService } from './support/engine-protocol-service.mjs'
 import { AT, OPEN_COLD, POLICY, snapshot } from './helpers.mjs'
@@ -127,4 +127,15 @@ test('a title that comes back over other content is known, and one that names it
   const cc = { earlier: desk({ lanes: [no()], plain: [no()], taken: [no({ outcome: 'waiting' })] }).post };
   const r = await alreadyDecided([lanes, ask('plain'), taken], { cc, capabilities: { features: served }, withdrawn: [{ proposal_id: 'older' }] });
   assert.deepEqual(ids(r), ['lanes', 'taken']);
+});
+
+// 31 December 2026: Mindmake's first three runs asked about every question, and the line saying so was cut from each report.
+test('a full report still says what was asked, and saying it costs no other line its place by position', async () => {
+  const { line } = await askEarlier([ask('a')], { features: served, post: desk({ a: [no()] }).post });
+  const many = Array.from({ length: 57 }, (_, i) => `Line ${i}.`);
+  const fitted = fitActivity([...many, line]);
+  assert.equal(fitted.length, 40);
+  assert.ok(fitted.includes(line));
+  assert.ok(!fitActivity([...many, 'Line 57.']).includes('Line 57.'), 'an ordinary last line is cut');
+  assert.deepEqual(fitted.slice(0, 38), many.slice(0, 38));
 });

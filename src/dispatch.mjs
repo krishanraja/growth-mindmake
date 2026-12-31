@@ -536,7 +536,7 @@ export function assetsHold(a, { allowed = false } = {}) {
 export const ACTIVITY_MAX = 40, HOLDS_MAX = 40;
 // The lines a full report must still carry: the gap line, the AI answers and kits, the switch's lines and the crew's
 // (later runs count proof runs from the crew's lines). Audit gm-2, 14 November 2026: the cap had cut the AI-answer lines.
-export const KEPT_LINE = /^(?:Gap: |Warm buyers |Sends this (?:London )?week: |Forecast: |Money path: |Market watch: |Day batches: |Answer pages: |Source refresh\. |Meeting coverage |AI answers|AI-answer kits|Switch (?:readiness|route): |Crew (?:lints|checks), |Cold lane: |Pages behind facts since |Recovery plays?:? |Consensus map: |Sentiment counts )/;
+export const KEPT_LINE = /^(?:Gap: |Warm buyers |Sends this (?:London )?week: |Forecast: |Money path: |Market watch: |Day batches: |Answer pages: |Source refresh\. |Meeting coverage |AI answers|AI-answer kits|Switch (?:readiness|route): |Crew (?:lints|checks), |Cold lane: |Pages behind facts since |Asked Control Center what Krish already decided |Recovery plays?:? |Consensus map: |Sentiment counts )/;
 // The ported standards' one line each, in shadow beside Control Center's own verdicts (plan section 12).
 export const STANDARD_LINE = /^(?:Guest standard|Visibility standard|Room scoring|Pilot machine|Outreach briefs|Ingest gate|Focus playbooks|Suppression|Places and questions), in shadow: |^(?:guestsShadow|visibilityShadow|roomsShadow|pilotsShadow|briefsShadow|qualifyShadow|playsShadow|suppressionShadow|placesShadow): /;
 
@@ -1749,7 +1749,7 @@ export async function runDispatch({ cc, source, context = null, policy, registry
     // What he already decided about each ask, before the report goes (src/stages/earlier.mjs).
     const earlier = await alreadyDecided(mapped.proposals, { cc, capabilities, withdrawn });
     mapped.proposals = earlier.kept;
-    if (earlier.line) { activity.splice(Math.min(activity.length, 39), activity.length > 39 ? 1 : 0, earlier.line); outcome.earlier = { left_out: earlier.held.length }; }
+    if (earlier.line) { activity.push(earlier.line); outcome.earlier = { left_out: earlier.held.length }; }
     const report = buildReport({
       schema: reportSchema, run_id, mode, observed_at, status: !snapshot && !strategic ? 'degraded' : holds.some(h => !STANDING_HOLDS.has(h.reason)) ? 'held' : 'ready',
       source: strategicSource ?? { revision: snapshot && snapshot.source_revision.length <= 128 ? snapshot.source_revision : revision, captured_at: snapshot?.generated_at ?? observed_at },
