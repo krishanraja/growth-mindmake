@@ -6,6 +6,12 @@ The dated records of this engine's sessions, newest first. NOW.md names this fil
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-31, to keep the session pack under 36 KB; newest first.
 
+- Two faults that kept notes back are fixed. Every run asked for the same thirty opening lines, because Control Center shows only the last fourteen days of answers, so nobody ranked below them was ever reached; a run now goes back until each quiet close tie has one, inside the desk's cap for the day. And people whose note waits unsent, or was sent or cleared in the last fourteen days, were using places on the rows; now only people who can be written to use a place. (2026-12-31)
+
+## 2026-12-31: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-31, to keep the session pack under 36 KB; newest first.
+
 - Every run since 30 December asked Control Center what Krish already decided, but the line saying so was cut from full reports. The line is now one of those a full report keeps. (2026-12-31)
 
 ## 2026-12-30: older NOW.md lines
