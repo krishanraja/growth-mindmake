@@ -13,7 +13,7 @@ import { plan } from './orchestrator.mjs';
 import { enginePlan } from './engine.mjs';
 import { validateStrategicRead, strategicPlan, outcomeScorecard } from './strategy.mjs';
 import { readVoice } from './stages/draft.mjs';
-import { amplifierRows, rankRows, pitchOffReviews, sharedBodies, brokenEmails, shownLine, shownHistory, ROWS, PER_ROW, TITLE_MAX, TITLE_MAX_BRIEF, skippedPeople, withoutBounced, withoutOldEmployer } from './stages/rows.mjs';
+import { amplifierRows, rankRows, rankFree, REST_DAYS, pitchOffReviews, sharedBodies, brokenEmails, shownLine, shownHistory, ROWS, PER_ROW, TITLE_MAX, TITLE_MAX_BRIEF, skippedPeople, withoutBounced, withoutOldEmployer } from './stages/rows.mjs';
 import { signalRequests, signalRows, sentimentCounts, sentimentLine } from './stages/signals.mjs';
 import { ownPostRequests, ownPostLine, ownPostsProfile } from './stages/ownposts.mjs';
 import { circleRequests, circlePeople, circleFromNetwork, takesCircle, circleAnswer, CIRCLE_VERSION } from './stages/circle.mjs';
@@ -288,6 +288,11 @@ export function cutReport(list, max) {
 const ASKS_AFTER_ROWS = 2;
 /** Control Center's research desk takes 1 to 10 requests a call (ENGINE-PROTOCOL.md, "The research desk"). */
 export const RESEARCH_BATCH = 10;
+/**
+ * How many times a run goes back for the openings still missing, WRITES_PER_RUN at most each time. A stored opening costs
+ * nothing to read again, and Control Center holds the new ones to its own cap a day.
+ */
+export const OPENING_PASSES = 5;
 /** The first research round: the run's lookups (LOOKUPS_PER_RUN, 12) first, then sourcing, reach and signals, two calls at most. */
 export const RESEARCH_ROUND = 20;
 /** Address lookups a run for row people with none (features.person_routes), after the pitches' and invites' twelve. */
@@ -856,6 +861,27 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, ref
         .research.filter(r => isOpening(r) && !openings.some(o => o.subject_ref === r.subject_ref)) : [];
       pending = fit(once([...[...openings, ...pilotNotes, ...siteNotes, ...pilotAsks, ...reads, ...coldAsks].filter(r => !askedIds.has(r.request_id)), ...ownPostRequests({ research, at, profile: ownProfileRead }), ...signalRequests({ voices: ctx.voices, research, at })]).slice(0, RESEARCH_ROUND));
     }
+    // The openings are asked for until each close tie has one. Control Center's context holds only the last fourteen days of
+    // answers, so every run asked again for the same best-ranked ones and stopped there: nobody below them, and no second try
+    // at one that broke a rule, was ever reached (found 31 December 2026).
+    for (let pass = 0; pass < OPENING_PASSES && !down; pass++) {
+      const had = new Set([...research.map(r => r.request_id), ...refused.map(r => r.request_id)]);
+      const missing = once(amplifierRows({ context: ctx, weekGoals: directive.week_goals, canon, files, at, titleMax, fitFloor: caps.fit_floor, wins, research: mergeResearch(research, ctx.research ?? []), openingsRequired, personRoutes, openingKind, dealCatchups, quotes: quotesOf(mergeResearch(research, ctx.research ?? [])) })
+        .research.filter(r => isOpening(r) && !had.has(r.request_id)));
+      if (!missing.length) break;
+      let spent = false;
+      for (let i = 0; i < missing.length && !spent && !down; i += RESEARCH_BATCH) {
+        try {
+          const got = await ask(missing.slice(i, i + RESEARCH_BATCH));
+          counts.research_asked += got.length;
+          counts.research_answered += got.filter(r => r.status === 'answered').length;
+          counts.openings_more = (counts.openings_more ?? 0) + got.filter(r => r.status === 'answered').length;
+          research = mergeResearch(got, research);
+          spent = !got.length || got.some(r => r.status === 'over_cap');
+        } catch { down = true; holds.push({ reason: 'research_unavailable', detail: 'Control Center could not write the rest of the opening lines this run; rows use what was already known.' }); }
+      }
+      if (spent) break;
+    }
     if (refused.length) holds.push({ reason: 'research_refused', detail: `${refused.length} research request${refused.length === 1 ? '' : 's'} Control Center refused ${refused.length === 1 ? 'was' : 'were'} left out, each holding only its own row; the rest of the round ran.` });
     // Someone filed this run has no routes in the context read before it: read it again once.
     if (research.some(r => r.kind === 'person_route' && r.status === 'answered' && !(ctx.research ?? []).some(x => x.request_id === r.request_id))) {
@@ -924,7 +950,8 @@ export async function fiveRows({ cc, context, directive, capabilities, mode, ref
   counts.offsite = offsite ? offsite.counts.proposed : null;
   // A note of his still unsent in his Gmail is redrafted in the new words under its own id (Krish, 2026-11-16), so it is not rotated behind the unseen.
   const unsentMorning = new Set((Array.isArray(ctx?.records?.drafts) ? ctx.records.drafts : []).filter(d => d?.job === 'morning' && ownId(d) !== null && !['sent_at', 'replied_at', 'booked_at', 'bounced_at', 'opted_out_at', 'binned_at'].some(k => d[k] != null)).map(ownId));
-  const { kept, dropped, off } = rankRows([...amplifiers.rows, ...signals.rows, ...krishRows, ...pilots.rows, ...(cited?.rows ?? []), ...(offsite?.rows ?? []), ...silent.rows], caps.rows, typeof shown === 'function' ? id => (unsentMorning.has(id) ? 0 : shown(id)) : shown);
+  const { kept, dropped, off, rested } = rankFree([...amplifiers.rows, ...signals.rows, ...krishRows, ...pilots.rows, ...(cited?.rows ?? []), ...(offsite?.rows ?? []), ...silent.rows], caps.rows, typeof shown === 'function' ? id => (unsentMorning.has(id) ? 0 : shown(id)) : shown, { drafts: ctx?.records?.drafts, at: at ?? ctx?.observed_at ?? null });
+  if (rested) holds.push({ reason: 'row_resting', detail: `${rested} ${rested === 1 ? 'person' : 'people'} left off the rows: a note for them was sent from Krish's box or cleared unsent in the last ${REST_DAYS} days, so nothing new can be drafted for them yet.` });
   // A stage that asked leads its row, one tap from done: the people ranked on that row come after its forms (at most two a row).
   const lead = {};
   for (const p of pitched.proposals.filter(isForm)) lead[p.row] = (lead[p.row] ?? 0) + 1;

@@ -1959,9 +1959,10 @@ export const LANES = Object.freeze(Object.fromEntries(ROWS.map(r => [r, Object.f
 /**
  * Rank inside each row, keep the row's cap (PER_ROW unless the week spec says
  * otherwise; none on a row it turned off), and drop the engine's own field
- * that names the person. A row turned off counts apart from the cap.
+ * that names the person. A row turned off counts apart from the cap, and an
+ * entry `uncounted` names is kept at its own rank without using a place.
  */
-export function rankRows(entries, lanes = LANES, shown = null) {
+export function rankRows(entries, lanes = LANES, shown = null, uncounted = null) {
   const byRow = new Map(ROWS.map(r => [r, []]));
   for (const e of entries) byRow.get(e.proposal.row)?.push(e);
   const kept = [];
@@ -1972,7 +1973,45 @@ export function rankRows(entries, lanes = LANES, shown = null) {
     if (!lane.on) { off += list.length; continue; }
     // What recent runs showed and he has not acted on goes behind what he has not seen (rotation, Krish 2026-11-06).
     list.sort((a, b) => times(a.proposal.proposal_id) - times(b.proposal.proposal_id) || b.score - a.score || a.proposal.proposal_id.localeCompare(b.proposal.proposal_id));
-    list.forEach((e, i) => { const { name, ...p } = e.proposal; if (i < lane.max) kept.push({ ...p, rank: i + 1 }); else dropped++; });
+    let taken = 0, rank = 0;
+    for (const e of list) {
+      const { name, ...p } = e.proposal;
+      if (uncounted?.(e)) kept.push({ ...p, rank: ++rank });
+      else if (taken < lane.max) { taken++; kept.push({ ...p, rank: ++rank }); } else dropped++;
+    }
   }
   return { kept, dropped, off };
+}
+
+/** Control Center writes nobody a second note this soon after a draft for them was cleared unsent, or a note was sent (its CLEARED_REST_DAYS and SENT_HOLD_DAYS). */
+export const REST_DAYS = 14;
+/**
+ * Who can take a new note in Krish's box now, from the drafts Control Center serves: `waiting` has one unsent there, and
+ * `resting` had one cleared unsent or sent in the last REST_DAYS. A draft with no contact, and a record not served, name
+ * nobody. Pure.
+ */
+export function boxState(drafts, at) {
+  const waiting = new Set(), resting = new Set(), now = Date.parse(at ?? '');
+  const time = v => { const t = Date.parse(v ?? ''); return Number.isFinite(t) ? t : null; };
+  const lately = v => { const t = time(v); return t !== null && now - t < REST_DAYS * 86400000; };
+  for (const d of Number.isFinite(now) && Array.isArray(drafts) ? drafts : []) {
+    if (typeof d?.contact_id !== 'string' || d.mailbox === 'jonny') continue;
+    const id = d.contact_id.toLowerCase();
+    if (d.sent_at == null && d.binned_at == null) waiting.add(id);
+    else if (d.sent_at != null ? lately(d.sent_at) : lately(d.created_at)) resting.add(id);
+  }
+  for (const id of waiting) resting.delete(id);
+  return { waiting, resting };
+}
+/**
+ * rankRows with each row's places kept for people a note can be written to (Krish, 2026-12-31: "get the growth engine
+ * writing more messages for my mailbox"). Somebody whose draft waits in his box keeps their rank, since that draft needs
+ * its proposal, but uses none of the row's places. Somebody resting is left off: Control Center would not draft them, and
+ * they were taking the place of somebody it would. Pure.
+ */
+export function rankFree(entries, lanes = LANES, shown = null, { drafts = null, at = null } = {}) {
+  const { waiting, resting } = boxState(drafts, at);
+  const who = e => String(e?.proposal?.target ?? '').toLowerCase();
+  const open = entries.filter(e => !resting.has(who(e)));
+  return { ...rankRows(open, lanes, shown, e => waiting.has(who(e))), rested: entries.length - open.length };
 }
