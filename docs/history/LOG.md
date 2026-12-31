@@ -2,6 +2,12 @@
 
 The dated records of this engine's sessions, newest first. NOW.md names this file as its history log; scripts/check-drift.mjs fails when it is missing. The completion record stays docs/RELEASE.md.
 
+## 2026-12-31: older NOW.md lines
+
+Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-31, to keep the session pack under 36 KB; newest first.
+
+- Every run since 30 December asked Control Center what Krish already decided, but the line saying so was cut from full reports. The line is now one of those a full report keeps. (2026-12-31)
+
 ## 2026-12-30: older NOW.md lines
 
 Moved here word for word from NOW.md by scripts/trim-now.mjs on 2026-12-30, to keep the session pack under 36 KB; newest first.
